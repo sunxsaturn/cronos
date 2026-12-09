@@ -1,0 +1,2 @@
+# No Flatpak fallbacks are approved at baseline.
+# Add a Flatpak only after documenting why no suitable official Arch package exists.
