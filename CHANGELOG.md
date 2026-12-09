@@ -15,4 +15,6 @@ All notable cronos changes will be documented here.
 - Added DMS-native XDG autostart entries for Firefox, Spotify, Steam and Discord, with staggered launches, process checks, and a graphical toggle path.
 - Added a guarded DMS session setup helper and tests for the Hyprland 0.57+ version requirement.
 - Added a Swayimg 5.7 profile and Lua tests for fullscreen, 100% scale, image navigation, metadata, wheel/keyboard zoom, rotation and slideshow playback without source-file write actions.
-- Added Swayimg deployment to the user configuration deployer. Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
+- Added Swayimg deployment to the user configuration deployer.
+- Extended the read-only package checker to validate the full transitive dependency closure in pacman print-only mode, and added tests for unapproved dependency sources and resolution failures. The check uses cached sync databases; fresh-Arch validation remains outstanding.
+- Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
