@@ -10,6 +10,9 @@
 - [x] Added read-only Arch/hardware/storage preflight and a disk inventory; neither changes storage.
 - [x] Added a Hyprshot region wrapper that saves PNG and copies identical bytes to the Wayland clipboard.
 - [x] Added DMS 2.1 / Hyprland 0.57 Lua fragment templates, Kitty, Zsh and Starship starter configurations.
+- [x] Added a safe, dry-run-first user config deployer with backups, rollback, symlink containment, and repeat-run tests.
+- [x] Added DMS-native XDG autostart entries for Firefox, Spotify, Steam and Discord, with staggered launches and duplicate-process checks.
+- [x] Connected the Hyprland session target to xdg-desktop-autostart.target and validated all desktop entries.
 - [x] Added screenshot workflow tests and Lua/shell static checks to CI.
 - [ ] Validate all packages against fresh live Arch metadata and full dependency closure.
 - [ ] Implement a backup-aware, idempotent configuration deployment and installer transaction.
