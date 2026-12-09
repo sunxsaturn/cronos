@@ -19,7 +19,7 @@ note() {
   printf 'cronos runner setup: %s\n' "$*"
 }
 
-for command_name in curl tar sha256sum awk sed grep hostname getent id useradd install systemctl sudo ldd; do
+for command_name in curl tar sha256sum awk sed grep head cut tr mktemp chmod cp hostname getent useradd install systemctl sudo ldd; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing. No runner files or accounts were created."
 done
 
@@ -50,18 +50,6 @@ host_name="$(hostname -s 2>/dev/null || hostname)"
 safe_host="$(printf '%s' "$host_name" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//')"
 [[ -n "$safe_host" ]] || safe_host="arch-host"
 runner_name="cronos-arch-$safe_host"
-
-if getent passwd "$RUNNER_USER" >/dev/null 2>&1; then
-  account_record="$(getent passwd "$RUNNER_USER")"
-  account_home="$(cut -d: -f6 <<<"$account_record")"
-  account_shell="$(cut -d: -f7 <<<"$account_record")"
-  [[ "$account_home" == "$RUNNER_HOME" && "$account_shell" == "/usr/bin/nologin" ]] ||
-    fail "the existing '$RUNNER_USER' account does not match the expected isolated service account. It was left untouched."
-else
-  note "Creating a restricted service account ($RUNNER_USER) with no login shell and no sudo access."
-  sudo useradd --system --user-group --create-home --home-dir "$RUNNER_HOME" --shell /usr/bin/nologin "$RUNNER_USER"
-  sudo chmod 0750 "$RUNNER_HOME"
-fi
 
 temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/cronos-runner-setup.XXXXXXXX")"
 cleanup() { rm -rf -- "$temp_dir"; }
@@ -139,6 +127,18 @@ tar -xzf "$asset_path" -C "$temp_dir/extracted" ||
 note "Checking runtime libraries before installation."
 if ldd "$temp_dir/extracted/bin/Runner.Listener" 2>&1 | grep -q 'not found'; then
   fail "the runner is missing one or more system libraries. No runner service was installed; install the missing official Arch libraries and retry."
+fi
+
+if getent passwd "$RUNNER_USER" >/dev/null 2>&1; then
+  account_record="$(getent passwd "$RUNNER_USER")"
+  account_home="$(cut -d: -f6 <<<"$account_record")"
+  account_shell="$(cut -d: -f7 <<<"$account_record")"
+  [[ "$account_home" == "$RUNNER_HOME" && "$account_shell" == "/usr/bin/nologin" ]] ||
+    fail "the existing '$RUNNER_USER' account does not match the expected isolated service account. It was left untouched."
+else
+  note "Creating a restricted service account ($RUNNER_USER) with no login shell and no sudo access."
+  sudo useradd --system --user-group --create-home --home-dir "$RUNNER_HOME" --shell /usr/bin/nologin "$RUNNER_USER"
+  sudo chmod 0750 "$RUNNER_HOME"
 fi
 
 note "Installing the runner files in a project-specific directory. Existing runner directories are not touched."
