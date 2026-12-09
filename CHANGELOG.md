@@ -17,4 +17,5 @@ All notable cronos changes will be documented here.
 - Added a Swayimg 5.7 profile and Lua tests for fullscreen, 100% scale, image navigation, metadata, wheel/keyboard zoom, rotation and slideshow playback without source-file write actions.
 - Added Swayimg deployment to the user configuration deployer.
 - Extended the read-only package checker to validate the full transitive dependency closure in pacman print-only mode, and added tests for unapproved dependency sources and resolution failures. The check uses cached sync databases; fresh-Arch validation remains outstanding.
+- Recorded the DMS 2.1 stable feature boundary, including clipboard persistence defaults and idle-management safeguards; documented the official Vimix XCursor fallback strategy and deferred cross-toolkit runtime checks.
 - Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
