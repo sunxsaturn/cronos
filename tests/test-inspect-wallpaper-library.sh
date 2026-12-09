@@ -33,12 +33,21 @@ printf 'PASS: inventory does not inspect an unmounted data volume\n'
 MOCK_MOUNTED=1 "$SCRIPT" > "$TMP/mounted.log"
 grep -qx 'LIBRARY_MOUNTED=yes' "$TMP/mounted.log" ||
   fail "mounted volume was not recognized"
-grep -qx 'IMAGE_FILES=3' "$TMP/mounted.log" ||
-  fail "image count is inaccurate"
-grep -q '2[[:space:]]\+.*Wallpapers/Blue' "$TMP/mounted.log" ||
-  fail "directory counts were not grouped"
-grep -q '1[[:space:]]\+.*Wallpapers/Red' "$TMP/mounted.log" ||
-  fail "second directory count missing"
+grep -q '^3[[:space:]].*library/Wallpapers
+! grep -q 'blue-01.jpg' "$TMP/mounted.log" ||
+  fail "inventory must not print individual image filenames"
+printf 'PASS: image totals and candidate directories are reported without listing files\n'
+
+[[ ! -e "$HOME_DIR/.local/state/dms/session.json" ]] ||
+  fail "inventory created DMS state"
+[[ -f "$LIB/Wallpapers/Blue/blue-01.jpg" ]] ||
+  fail "inventory altered source image"
+printf 'PASS: inventory is read-only\n'
+printf '\nWallpaper inventory tests: PASS\n'
+ "$TMP/mounted.log" ||
+  fail "wallpaper candidate total is inaccurate"
+grep -qx 'WALLPAPER_CANDIDATE_COUNT=1' "$TMP/mounted.log" ||
+  fail "candidate folder count is inaccurate"
 ! grep -q 'blue-01.jpg' "$TMP/mounted.log" ||
   fail "inventory must not print individual image filenames"
 printf 'PASS: image totals and candidate directories are reported without listing files\n'
