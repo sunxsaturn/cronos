@@ -10,6 +10,14 @@ Research snapshot: 2026-12-09. These notes are evidence for planning, not proof 
 - DMS 2.1 release notes confirm clock-widget actions, bar-widget overflow priorities, notification-center button customization, and a widget editor. The exact requested module ordering, positioning, and appearance controls still need hands-on validation against the installed 2.1.2 package before acceptance. Do not copy 2.2-only IPC or settings instructions into the 2.1 configuration. [DMS 2.1 release notes](https://duxlabs.dev/blog/v2-1-release)
 - DMS provides idle and power management as well as a lock screen. cronos must explicitly keep idle-triggered blanking, automatic lock, suspend, and hibernation disabled while retaining manual locking. This needs runtime verification in DMS Settings and system policy; merely omitting Hypridle/Swayidle is not sufficient evidence.
 
+## Cursor theme
+
+- Arch Extra provides `vimix-cursors` as an XCursor theme and `hyprcursor` as the Hyprcursor format/runtime. The Vimix package itself is XCursor-only; it does not supply a matching Hyprcursor theme. [Vimix package](https://archlinux.org/packages/extra/any/vimix-cursors/) · [Hyprcursor package](https://archlinux.org/packages/extra/x86_64/hyprcursor/)
+- Hyprland documents that it falls back to XCursor when no Hyprcursor theme is installed. GTK applications may also use the XCursor fallback even when other applications support server-side Hyprcursor; GTK's cursor theme can be set through GSettings. Flatpak applications may need read-only access to the relevant icon/theme directories. [Hyprcursor user guide](https://wiki.hypr.land/hypr-ecosystem/user/hyprcursor/)
+- The safest single-identity plan is therefore to install the official Vimix XCursor theme, set `XCURSOR_THEME` consistently, configure GTK's cursor preference, and leave `HYPRCURSOR_THEME` unset unless a validated Vimix-compatible Hyprcursor theme is actually available. This avoids mixing Vimix with an unrelated Hyprcursor theme.
+- Upstream provides `hyprcursor-util` to convert XCursor themes, but conversion is not automatically approved: it requires inspecting the extracted metadata and generated cursor assets. Do not introduce a converted theme until its runtime dependencies, visual quality, and compatibility have been validated on the target system. [Hyprcursor theme porting guide](https://github.com/hyprwm/hyprcursor/blob/main/docs/MAKING_THEMES.md) · [hyprcursor-util](https://github.com/hyprwm/hyprcursor/blob/main/hyprcursor-util/README.md)
+- GTK, Qt, Electron/Chromium, Steam/XWayland, and any future Flatpak apps still need runtime checks after the fresh installation. Do not mark cross-toolkit consistency complete based only on environment variables.
+
 ## Swayimg
 
 - Upstream describes Swayimg as a lightweight Wayland image viewer optimized for Sway/Hyprland and documents viewer, gallery, and slideshow modes. [Usage](https://github.com/artemsen/swayimg/blob/master/USAGE.md)
