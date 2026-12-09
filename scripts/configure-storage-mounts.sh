@@ -125,8 +125,17 @@ if [[ -n "$existing" ]]; then
     fail "existing approved UUID uses mountpoint ${existing_target}; expected ${FSTAB_MOUNTPOINT}; fstab entry preserved."
   [[ "$existing_type" == "$fstype" ]] ||
     fail "existing approved UUID uses filesystem ${existing_type}; expected ${fstype}; fstab entry preserved."
-  [[ "$existing_options" == "$options" ]] ||
-    fail "existing approved UUID has mount options ${existing_options}; expected ${options}; fstab entry preserved."
+  IFS=, read -r -a existing_option_list <<< "$existing_options"
+  declare -A existing_option_set=()
+  for existing_option in "${existing_option_list[@]}"; do
+    existing_option_set["$existing_option"]=1
+  done
+  [[ -n "${existing_option_set[defaults]+x}" && -n "${existing_option_set[nofail]+x}" ]] ||
+    fail "existing approved UUID must retain defaults,nofail; found options ${existing_options}; fstab entry preserved."
+  for forbidden_option in ro noauto noexec; do
+    [[ -z "${existing_option_set[$forbidden_option]+x}" ]] ||
+      fail "existing approved UUID includes incompatible option ${forbidden_option}; fstab entry preserved."
+  done
   fstab_action="already-configured"
 fi
 
