@@ -49,6 +49,7 @@ declare -a sources=(
   "$ROOT/config/kitty/cronos-matugen.conf"
   "$ROOT/config/zsh/.zshrc"
   "$ROOT/config/starship/starship.toml"
+  "$ROOT/config/swayimg/init.lua"
   "$ROOT/scripts/cronos-screenshot.sh"
   "$ROOT/config/autostart/cronos-firefox.desktop"
   "$ROOT/config/autostart/cronos-spotify.desktop"
@@ -65,6 +66,7 @@ declare -a destinations=(
   ".config/kitty/cronos-matugen.conf"
   ".zshrc"
   ".config/starship.toml"
+  ".config/swayimg/init.lua"
   ".local/bin/cronos-screenshot"
   ".config/autostart/cronos-firefox.desktop"
   ".config/autostart/cronos-spotify.desktop"
@@ -73,7 +75,7 @@ declare -a destinations=(
   ".config/systemd/user/hyprland-session.target.d/30-cronos-autostart.conf"
 )
 declare -a modes=(
-  "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0755"
+  "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0755"
   "0644" "0644" "0644" "0644" "0644"
 )
 declare -a actions=()
