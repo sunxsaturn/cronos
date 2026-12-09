@@ -58,6 +58,9 @@ jobs:
       - name: Test DMS session integration
         run: bash tests/test-configure-dms-session.sh
 
+      - name: Test DMS Matugen and toolkit theme integration
+        run: bash tests/test-theme-config.sh
+
       - name: Test reversible Thunar preferences
         run: bash tests/test-configure-thunar.sh
 
