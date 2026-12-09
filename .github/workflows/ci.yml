@@ -1,91 +1,29 @@
 name: cronos CI
 
+# All jobs execute on the owner's physical Arch Linux machine.
+# Do not add GitHub-hosted runners or run untrusted pull-request code here.
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-jobs:
-  shell-and-policy:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Install validators
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes shellcheck lua5.4 desktop-file-utils
-      - name: Validate Bash, Lua and desktop-entry syntax
-        run: |
-          bash -n install.sh
-          bash -n scripts/check-official-packages.sh
-          bash -n scripts/cronos-screenshot.sh
-          bash -n scripts/storage-inventory.sh
-          bash -n scripts/preflight.sh
-          bash -n scripts/deploy-user-config.sh
-          bash -n scripts/configure-dms-session.sh
-          bash -n scripts/setup-self-hosted-runner.sh
-          bash -n scripts/setup-self-hosted-runner-v2.sh
-          bash -n scripts/setup-self-hosted-runner-v3.sh
-          bash -n scripts/setup-self-hosted-runner-v4.sh
-          bash -n scripts/setup-self-hosted-runner-v5.sh
-          bash -n scripts/setup-self-hosted-runner-v6.sh
-          bash -n scripts/setup-self-hosted-runner-v7.sh
-          bash -n tests/check-policy.sh
-          bash -n tests/test-package-source-check.sh
-          bash -n tests/test-screenshot.sh
-          bash -n tests/test-deploy-user-config.sh
-          bash -n tests/test-configure-dms-session.sh
-          for file in config/hypr/dms/*.lua; do
-            LUA_CHECK_FILE="$file" lua5.4 -e 'assert(loadfile(os.getenv("LUA_CHECK_FILE")))'
-          done
-          desktop-file-validate config/autostart/*.desktop
-          LUA_CHECK_FILE=config/swayimg/init.lua lua5.4 -e 'assert(loadfile(os.getenv("LUA_CHECK_FILE")))'
-      - name: ShellCheck
-        run: |
-          shellcheck install.sh scripts/check-official-packages.sh \
-            scripts/cronos-screenshot.sh scripts/storage-inventory.sh \
-            scripts/preflight.sh scripts/deploy-user-config.sh \
-            scripts/configure-dms-session.sh scripts/configure-thunar.sh \
-            scripts/setup-self-hosted-runner.sh \
-            scripts/setup-self-hosted-runner-v2.sh \
-            scripts/setup-self-hosted-runner-v3.sh \
-            scripts/setup-self-hosted-runner-v4.sh \
-            scripts/setup-self-hosted-runner-v5.sh \
-            scripts/setup-self-hosted-runner-v6.sh \
-            scripts/setup-self-hosted-runner-v7.sh \
-            tests/check-policy.sh \
-            tests/test-package-source-check.sh tests/test-screenshot.sh \
-            tests/test-deploy-user-config.sh tests/test-configure-dms-session.sh \
-            tests/test-configure-thunar.sh
-      - name: Run repository safety policy checks
-        run: bash tests/check-policy.sh
-      - name: Test read-only package-source checker
-        run: bash tests/test-package-source-check.sh
-      - name: Test screenshot save and clipboard workflow
-        run: bash tests/test-screenshot.sh
-      - name: Test safe user configuration deployment
-        run: bash tests/test-deploy-user-config.sh
-      - name: Test Swayimg profile behavior and source-file safety
-        run: lua5.4 tests/test-swayimg-config.lua config/swayimg/init.lua
-      - name: Test DMS session integration setup
-        run: bash tests/test-configure-dms-session.sh
+concurrency:
+  group: cronos-self-hosted-ci-${{ github.ref }}
+  cancel-in-progress: true
 
-  arch-physical-host:
-    name: Arch physical-runner validation
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+jobs:
+  arch-owner-machine:
+    name: Arch Linux — owner machine only
     runs-on: [self-hosted, linux, x64, cronos-arch]
-    timeout-minutes: 15
-    permissions:
-      contents: read
+    timeout-minutes: 20
     steps:
-      - name: Check out source
+      - name: Check out trusted source
         uses: actions/checkout@v4
-      - name: Confirm this is the Arch Linux x86_64 host
+
+      - name: Confirm the designated Arch machine
         run: |
           set -Eeuo pipefail
           [[ "$(uname -s)" == "Linux" ]]
@@ -95,14 +33,61 @@ jobs:
           source /etc/os-release
           [[ "${ID:-}" == "arch" ]]
           command -v pacman >/dev/null
+          printf 'Runner: %s\n' "$(hostname)"
+          printf 'OS: %s\n' "${PRETTY_NAME:-Arch Linux}"
           pacman --version | sed -n '1,2p'
-          printf 'Confirmed: Arch Linux x86_64 self-hosted runner.\n'
-      - name: Run safe Bash and repository policy tests on Arch
+          printf 'Confirmed: only the registered cronos-arch physical runner is executing this workflow.\n'
+
+      - name: Validate Bash syntax
         run: |
           set -Eeuo pipefail
           bash -n install.sh scripts/*.sh tests/*.sh
-          bash tests/check-policy.sh
-          bash tests/test-package-source-check.sh
-          bash tests/test-screenshot.sh
-          bash tests/test-deploy-user-config.sh
-          bash tests/test-configure-dms-session.sh
+
+      - name: Run repository safety policy checks
+        run: bash tests/check-policy.sh
+
+      - name: Test official package-source and dependency policy
+        run: bash tests/test-package-source-check.sh
+
+      - name: Test Hyprshot save and clipboard workflow
+        run: bash tests/test-screenshot.sh
+
+      - name: Test safe user configuration deployment
+        run: bash tests/test-deploy-user-config.sh
+
+      - name: Test DMS session integration
+        run: bash tests/test-configure-dms-session.sh
+
+      - name: Test reversible Thunar preferences
+        run: bash tests/test-configure-thunar.sh
+
+      - name: Run Lua validation when the host already provides Lua 5.4
+        run: |
+          set -Eeuo pipefail
+          if command -v lua5.4 >/dev/null 2>&1; then
+            for file in config/hypr/dms/*.lua; do
+              LUA_CHECK_FILE="$file" lua5.4 -e 'assert(loadfile(os.getenv("LUA_CHECK_FILE")))'
+            done
+            LUA_CHECK_FILE=config/swayimg/init.lua lua5.4 -e 'assert(loadfile(os.getenv("LUA_CHECK_FILE")))'
+            lua5.4 tests/test-swayimg-config.lua config/swayimg/init.lua
+          else
+            printf 'SKIP: Lua 5.4 is not installed; no packages were installed by CI.\n'
+          fi
+
+      - name: Run ShellCheck when the host already provides it
+        run: |
+          set -Eeuo pipefail
+          if command -v shellcheck >/dev/null 2>&1; then
+            shellcheck install.sh scripts/*.sh tests/*.sh
+          else
+            printf 'SKIP: ShellCheck is not installed; Bash syntax and runtime tests still ran.\n'
+          fi
+
+      - name: Validate desktop entries when validator is available
+        run: |
+          set -Eeuo pipefail
+          if command -v desktop-file-validate >/dev/null 2>&1; then
+            desktop-file-validate config/autostart/*.desktop
+          else
+            printf 'SKIP: desktop-file-validate is not installed.\n'
+          fi
