@@ -109,7 +109,7 @@ fi
 existing="$(awk -v id="UUID=$uuid" -v target="$mountpoint" '
   /^[[:space:]]*#/ || NF < 2 { next }
   path = $2
-  gsub(/\\\\040/, " ", path)
+  gsub(/\\040/, " ", path)
   $1 == id || path == target { print }
 ' "$FSTAB")"
 fstab_action="add"
