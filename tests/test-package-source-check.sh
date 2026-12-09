@@ -34,7 +34,7 @@ case "${1:-}" in
     ;;
   --sync)
     [[ "${CRONOS_TEST_RESOLVE_FAIL:-0}" != 1 ]] || {
-      printf 'mock dependency resolution failure\\n' >&2
+      printf 'mock dependency resolution failure\n' >&2
       exit 93
     }
     shift
@@ -44,17 +44,17 @@ case "${1:-}" in
         --print|--noconfirm) shift ;;
         --print-format) shift 2 ;;
         */*) targets+=("$1"); shift ;;
-        *) printf 'unexpected resolver argument: %s\\n' "$1" >&2; exit 94 ;;
+        *) printf 'unexpected resolver argument: %s\n' "$1" >&2; exit 94 ;;
       esac
     done
-    printf '%s\\n' "${targets[@]}"
-    printf 'core/glibc\\n'
+    printf '%s\n' "${targets[@]}"
+    printf 'core/glibc\n'
     if [[ "${CRONOS_TEST_BAD_CLOSURE:-0}" == 1 ]]; then
-      printf 'aur/foreign-dependency\\n'
+      printf 'aur/foreign-dependency\n'
     fi
     ;;
   *)
-    printf 'unexpected pacman invocation\\n' >&2
+    printf 'unexpected pacman invocation\n' >&2
     exit 95
     ;;
 esac
@@ -128,4 +128,4 @@ fi
 grep -q "full dependency closure" "$TEMP_ROOT/resolve-fail.log" || fail "resolver failure error was not identified"
 pass "incomplete dependency resolution fails closed"
 
-printf '\\nAll package-source resolver tests passed.\\n'
+printf '\nAll package-source resolver tests passed.\n'
