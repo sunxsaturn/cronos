@@ -12,11 +12,13 @@
 - [x] Added DMS 2.1 / Hyprland 0.57 Lua fragment templates, Kitty, Zsh and Starship starter configurations.
 - [x] Added a safe, dry-run-first user config deployer with backups, rollback, symlink containment, and repeat-run tests.
 - [x] Added DMS-native XDG autostart entries for Firefox, Spotify, Steam and Discord, with staggered launches and duplicate-process checks.
+- [x] Added a version-gated DMS setup helper that attaches DMS to Hyprland's native session target without global desktop autostart.
 - [x] Connected the Hyprland session target to xdg-desktop-autostart.target and validated all desktop entries.
 - [x] Added screenshot workflow tests and Lua/shell static checks to CI.
 - [ ] Validate all packages against fresh live Arch metadata and full dependency closure.
-- [ ] Implement a backup-aware, idempotent configuration deployment and installer transaction.
-- [ ] Complete the base Hyprland + DMS session and verify it on a clean physical Arch installation.
+- [x] Implemented a dry-run-first, user-scoped configuration deployer with preservation, backup, rollback and path-containment tests.
+- [ ] Implement the privileged package/system configuration transaction and integrate all tested components into the public installer.
+- [ ] Complete the base Hyprland + DMS session and verify it on a clean physical Arch installation. DMS configuration/setup helpers are prepared; runtime validation remains outstanding.
 - [ ] Add remaining application integrations in validated stages.
 - [ ] Run physical-machine validation after the user's fresh Arch installation.
 - [ ] Tag and publish a v1 release only after all release gates pass.
