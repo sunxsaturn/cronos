@@ -27,7 +27,9 @@
 - [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
 - [x] Added a read-only inventory of the expected local wallpaper volume; it refuses to inspect the path unless the data volume is mounted, confirms the expected disk UUID, and reports only counts for plausible wallpaper directories.
-- [ ] Use the physical runner's wallpaper inventory to select the confirmed source folder and configure DMS cycling at 60 seconds without touching original images.
+- [x] Added a first-run DMS wallpaper initializer that creates exactly 100 symlinks and configures sequential 60-second DMS cycling only when 100 source images are available; it refuses underfilled libraries and preserves existing DMS sessions.
+- [ ] Add 52 non-AI wallpaper files to the approved source folder, or select a second user-approved local wallpaper folder; the current library contains 48 and the initializer correctly skips rather than creating an incomplete 100-image catalogue.
+- [ ] Verify DMS wallpaper rotation and Matugen refresh/persistence in the graphical session after a valid 100-image library exists.
 - [ ] Verify no idle lock, monitor blanking/power-off, or suspend in the real DMS/Hyprland session after first-run defaults apply.
 - [ ] Complete audio-device behavior and verify Easy Effects profile persistence/background processing; add remaining integrations (Papers/OCR, Papirus safe overlay, appearance, updates and snapshots).
 - [ ] Validate GTK/Qt/Kitty theme propagation and Papirus icon consistency across native/Flatpak/XWayland apps in the physical session.

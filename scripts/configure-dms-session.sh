@@ -91,6 +91,9 @@ fi
 # DMS generates hyprland.lua and wires dms.service to the compositor session.
 dms setup
 
+# Create the first-run DMS wallpaper profile only when the approved data disk has 100+ images.
+bash "$ROOT/scripts/configure-dms-wallpapers.sh"
+
 # This is idempotent. On Hyprland 0.57+, DMS adds a Wants link from
 # hyprland-session.target to dms.service; do not enable dms.service globally.
 dms systemd enable --compositor hyprland

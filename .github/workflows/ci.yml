@@ -67,6 +67,9 @@ jobs:
       - name: Test DMS session integration
         run: bash tests/test-configure-dms-session.sh
 
+      - name: Test first-run DMS wallpaper catalogue and 60-second rotation
+        run: bash tests/test-configure-dms-wallpapers.sh
+
       - name: Test one-time DMS power and screen safety defaults
         run: bash tests/test-configure-dms-safety-defaults.sh
 

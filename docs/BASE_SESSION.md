@@ -104,6 +104,16 @@ Validation: CI tests the configuration/deployment contract. GTK/Qt/Kitty runtime
 
 The physical-runner diagnostic inspects the expected `/mnt/SSD SATA` data volume only when that path is itself a mount point. It reports the expected disk UUID/mount metadata plus aggregate image counts for candidate wallpaper/background folders and common user wallpaper locations. It never prints individual filenames and never writes, mounts, deletes, or reorganizes anything. This is used to select the existing folder before the DMS 60-second rotation profile is configured. The originals remain in place.
 
+## DMS first-run wallpaper profile
+
+The first-run wallpaper helper reads only the approved secondary data volume at `/mnt/SSD SATA`, verifies its UUID, and uses the existing `Wallpapers Sun` folder. It refuses to proceed unless at least 100 supported, regular image files are present. It ignores symbolic links in the source directory and never copies, deletes, renames, or modifies original images.
+
+When the source has 100 or more images and no DMS session profile exists, cronos creates a separate user-owned directory containing exactly 100 numbered symlinks and a DMS `session.json` profile. The first 100 paths are selected in stable bytewise order. DMS is configured for sequential cycling every 60 seconds through its built-in wallpaper service. DMS remains the sole wallpaper manager and Matugen engine; each wallpaper change drives its normal theme regeneration path.
+
+The helper is first-run-only: an existing DMS session file or an existing catalogue is preserved. When fewer than 100 source images exist or the expected disk is missing/wrong, it skips without touching DMS or the source library. The current physical inventory found **48** supported files in `/mnt/SSD SATA/Wallpapers Sun`, so the 100-image profile is intentionally not yet seeded. The 48-image source remains untouched; the 72 images found in the system Trash are excluded.
+
+DMS 2.1 stores this session data at `$XDG_STATE_HOME/dms/session.json`; its version-7 session schema uses `wallpaperCyclingInterval` in seconds. The implementation follows that upstream contract: [DMS 2.1 session data](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Common/SessionData.qml), [session specification](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Common/settings/SessionSpec.js), and [wallpaper cycling UI/service](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Modules/Settings/WallpaperCyclingTab.qml).
+
 ## DMS first-run power and screen policy
 
 DMS 2.1 exposes monitor-off, auto-lock and suspend timeouts for AC and battery operation through Settings → Power & battery. Cronos applies and verifies these safety values once on a fresh DMS profile.

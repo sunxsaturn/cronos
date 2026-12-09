@@ -51,6 +51,8 @@ pass "DMS setup, compositor-session integration and user unit reload run in orde
 [[ -f "$TEMP_ROOT/home/.local/state/cronos/dms-safety-defaults.pending" ]] ||
   fail "fresh DMS configuration did not queue first-run safety defaults"
 pass "fresh DMS configuration queues the one-time power/screen safety policy"
+grep -q "data volume directory is unavailable" "$TEMP_ROOT/output.log" ||
+  fail "DMS wallpaper setup did not safely skip an absent data disk"
 
 EXISTING_HOME="$TEMP_ROOT/existing-home"
 mkdir -p "$EXISTING_HOME/.config/dms" "$EXISTING_HOME/.local/state"
@@ -91,6 +93,8 @@ pass "symlinked XDG config destinations outside HOME are rejected"
 if HOME="$TEMP_ROOT/home" \
   XDG_CONFIG_HOME="$TEMP_ROOT/home/.config" \
   XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
+  CRONOS_WALLPAPER_LIBRARY_ROOT="$TEMP_ROOT/not-mounted" \
+  CRONOS_WALLPAPER_SOURCE="$TEMP_ROOT/not-mounted/Wallpapers Sun" \
   CRONOS_TEST_LOG="$TEMP_ROOT/old-version.log" \
   CRONOS_TEST_HYPRLAND_VERSION="0.56.1" \
   PATH="$TEMP_ROOT/bin:$PATH" \

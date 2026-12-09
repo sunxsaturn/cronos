@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT="$ROOT/scripts/configure-dms-wallpapers.sh"
+TMP="$(mktemp -d)"
+trap 'rm -rf -- "$TMP"' EXIT
+BIN="$TMP/bin"
+HOME_DIR="$TMP/home"
+LIB="$TMP/library"
+SOURCE="$LIB/Wallpapers Sun"
+mkdir -p "$BIN" "$HOME_DIR" "$SOURCE"
+
+fail() { printf 'Wallpaper setup test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
+
+cat > "$BIN/mountpoint" <<'MOCK'
+#!/usr/bin/env bash
+[[ "${MOCK_MOUNTED:-0}" == 1 ]]
+MOCK
+cat > "$BIN/findmnt" <<'MOCK'
+#!/usr/bin/env bash
+[[ "${MOCK_UUID:-}" == "${EXPECTED_UUID:-}" ]] || exit 1
+printf '%s\n' "$MOCK_UUID"
+MOCK
+chmod +x "$BIN/mountpoint" "$BIN/findmnt"
+
+export HOME="$HOME_DIR"
+export XDG_STATE_HOME="$HOME_DIR/.local/state"
+export CRONOS_WALLPAPER_LIBRARY_ROOT="$LIB"
+export CRONOS_WALLPAPER_SOURCE="$SOURCE"
+export CRONOS_WALLPAPER_UUID="test-wallpaper-uuid"
+export CRONOS_WALLPAPER_REQUIRED_COUNT=100
+export EXPECTED_UUID="$CRONOS_WALLPAPER_UUID"
+export PATH="$BIN:$PATH"
+export MOCK_MOUNTED=1
+export MOCK_UUID="$CRONOS_WALLPAPER_UUID"
+
+# 99 valid images plus a symlink to an external image must not be enough.
+for i in $(seq -w 1 99); do : > "$SOURCE/image-$i.jpg"; done
+printf 'outside\n' > "$TMP/outside.jpg"
+ln -s "$TMP/outside.jpg" "$SOURCE/external.jpg"
+"$SCRIPT" > "$TMP/short.log"
+grep -q 'found 99 supported image files' "$TMP/short.log" ||
+  fail "underfilled library was not reported accurately"
+[[ ! -e "$HOME_DIR/.local/share/cronos/wallpapers-100" ]] ||
+  fail "underfilled library created a catalogue"
+[[ ! -e "$XDG_STATE_HOME/dms/session.json" ]] ||
+  fail "underfilled library created DMS session state"
+pass "fewer than 100 physical source images are rejected without changes"
+
+: > "$SOURCE/image-100.jpg"
+"$SCRIPT" > "$TMP/configure.log"
+CATALOG="$HOME_DIR/.local/share/cronos/wallpapers-100"
+SESSION="$XDG_STATE_HOME/dms/session.json"
+[[ -d "$CATALOG" && -f "$CATALOG/.cronos-managed" ]] ||
+  fail "managed wallpaper catalogue was not created"
+[[ "$(find "$CATALOG" -maxdepth 1 -type l | wc -l)" -eq 100 ]] ||
+  fail "catalogue must contain exactly 100 symlinks"
+[[ "$(find "$CATALOG" -maxdepth 1 -type f | wc -l)" -eq 1 ]] ||
+  fail "catalogue must contain only its manifest, not copied image files"
+[[ -f "$SESSION" ]] || fail "DMS session was not created"
+
+python3 - "$SESSION" "$CATALOG" <<'PY'
+import json, pathlib, sys
+profile = json.loads(pathlib.Path(sys.argv[1]).read_text())
+catalog = pathlib.Path(sys.argv[2])
+assert profile["configVersion"] == 7
+assert profile["wallpaperCyclingEnabled"] is True
+assert profile["wallpaperCyclingRandom"] is False
+assert profile["wallpaperCyclingMode"] == "interval"
+assert profile["wallpaperCyclingInterval"] == 60
+assert profile["wallpaperCyclingFolderPath"] == str(catalog)
+assert pathlib.Path(profile["wallpaperPath"]).is_symlink()
+assert pathlib.Path(profile["wallpaperPath"]).parent == catalog
+PY
+grep -q 'sequential wallpaper rotation every 60 seconds' "$TMP/configure.log" ||
+  fail "60-second sequential rotation was not reported"
+pass "exactly 100 symlinks and DMS 60-second sequential rotation are configured"
+pass "catalogue links to source files; original images remain in place"
+
+# A second setup run must not change or replace the user's DMS state.
+cp "$SESSION" "$TMP/session.before"
+"$SCRIPT" > "$TMP/repeat.log"
+cmp -s "$TMP/session.before" "$SESSION" || fail "repeat setup changed DMS session state"
+grep -q 'existing DMS session profile' "$TMP/repeat.log" ||
+  fail "repeat setup did not preserve the existing profile"
+pass "repeat setup preserves an existing DMS session"
+
+# An incorrect volume UUID must not create any home data.
+BAD_HOME="$TMP/bad-home"
+mkdir -p "$BAD_HOME"
+HOME="$BAD_HOME" XDG_STATE_HOME="$BAD_HOME/.local/state" \
+  MOCK_UUID="wrong-uuid" "$SCRIPT" > "$TMP/wrong-volume.log"
+[[ ! -e "$BAD_HOME/.local/share/cronos/wallpapers-100" ]] ||
+  fail "wrong disk UUID created a catalogue"
+pass "unexpected data volumes are refused"
+printf '\nWallpaper setup tests: PASS\n'
