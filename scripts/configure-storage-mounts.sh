@@ -83,8 +83,10 @@ done
 mounted_targets="$(findmnt --noheadings --raw --source "$device" --output TARGET 2>/dev/null || true)"
 if [[ -n "$mounted_targets" ]]; then
   while IFS= read -r target; do
-    [[ -z "$target" || "$target" == "$mountpoint" ]] ||
-      fail "approved data volume is already mounted elsewhere at '$target'; it will not be remounted."
+    # findmnt escapes spaces as \x20 even with --raw; decode before comparing.
+    normalized_target="$(printf '%b' "$target")"
+    [[ -z "$normalized_target" || "$normalized_target" == "$mountpoint" ]] ||
+      fail "approved data volume is already mounted elsewhere at '$normalized_target'; it will not be remounted."
   done <<< "$mounted_targets"
 fi
 

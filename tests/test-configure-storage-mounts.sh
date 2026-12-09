@@ -8,7 +8,7 @@ trap 'rm -rf -- "$TMP"' EXIT
 BIN="$TMP/bin"
 PLAN="$TMP/storage.tsv"
 FSTAB="$TMP/fstab"
-MOUNTPOINT="/mnt/cronos-test-data"
+MOUNTPOINT="/mnt/cronos test-data"
 mkdir -p "$BIN"
 
 fail() { printf 'Storage mount test: FAIL: %s\n' "$*" >&2; exit 1; }
@@ -86,6 +86,12 @@ grep -q 'fstab action: already-configured' "$TMP/configured.log" ||
 cmp -s "$FSTAB" "$TMP/fstab.configured" ||
   fail "existing fstab entry was changed"
 printf 'PASS: existing approved fstab entry is preserved\n'
+
+# findmnt escapes spaces in mount targets; normalize before comparison.
+MOCK_OTHER_TARGETS="/mnt/cronos\x20test-data" "$SCRIPT" --dry-run > "$TMP/escaped-target.log"
+grep -q 'fstab action: already-configured' "$TMP/escaped-target.log" ||
+  fail "an existing mountpoint with escaped spaces was not recognized"
+printf 'PASS: escaped findmnt mount targets are normalized safely\n'
 
 # A mountpoint conflict must fail without changing the fstab.
 cat > "$FSTAB" <<'FSTAB'
