@@ -32,6 +32,8 @@ chmod +x "$TEMP_ROOT/bin/Hyprland" "$TEMP_ROOT/bin/dms" "$TEMP_ROOT/bin/systemct
 HOME="$TEMP_ROOT/home" \
 XDG_CONFIG_HOME="$TEMP_ROOT/home/.config" \
 XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
+CRONOS_WALLPAPER_LIBRARY_ROOT="$TEMP_ROOT/not-mounted" \
+CRONOS_WALLPAPER_SOURCE="$TEMP_ROOT/not-mounted/Wallpapers Sun" \
 CRONOS_TEST_LOG="$TEMP_ROOT/commands.log" \
 PATH="$TEMP_ROOT/bin:$PATH" \
   bash "$SCRIPT" > "$TEMP_ROOT/output.log"
@@ -60,6 +62,8 @@ printf '{"userSetting":true}\n' > "$EXISTING_HOME/.config/dms/settings.json"
 HOME="$EXISTING_HOME" \
   XDG_CONFIG_HOME="$EXISTING_HOME/.config" \
   XDG_STATE_HOME="$EXISTING_HOME/.local/state" \
+  CRONOS_WALLPAPER_LIBRARY_ROOT="$TEMP_ROOT/not-mounted" \
+  CRONOS_WALLPAPER_SOURCE="$TEMP_ROOT/not-mounted/Wallpapers Sun" \
   CRONOS_TEST_LOG="$TEMP_ROOT/existing-commands.log" \
   PATH="$TEMP_ROOT/bin:$PATH" \
   bash "$SCRIPT" > "$TEMP_ROOT/existing-output.log"
