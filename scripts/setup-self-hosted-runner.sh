@@ -19,7 +19,7 @@ note() {
   printf 'cronos runner setup: %s\n' "$*"
 }
 
-for command_name in curl tar sha256sum awk sed grep head cut tr mktemp chmod cp hostname getent useradd install systemctl sudo ldd; do
+for command_name in curl tar sha256sum awk sed grep head cut tr mktemp chmod cp mkdir rm hostname getent useradd install systemctl sudo ldd; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing. No runner files or accounts were created."
 done
 
@@ -35,7 +35,8 @@ command -v systemctl >/dev/null 2>&1 || fail "systemd is required."
 
 if [[ -f "$RUNNER_DIR/.runner" ]]; then
   note "A runner is already configured at $RUNNER_DIR."
-  sudo "$RUNNER_DIR/svc.sh" status || true
+  sudo "$RUNNER_DIR/svc.sh" status ||
+    fail "the existing runner registration is present, but its service status check failed. No files or registrations were changed."
   note "No files, accounts, or runner registrations were changed."
   exit 0
 fi
