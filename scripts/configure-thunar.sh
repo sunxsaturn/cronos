@@ -54,15 +54,18 @@ declare -a paths=(
   "/misc-single-click"
   "/misc-show-delete-action"
   "/last-restore-tabs"
+  "/last-sort-column"
+  "/last-sort-order"
+  "/misc-folders-first"
 )
 declare -a types=(
-  "string" "string" "string" "bool" "bool" "bool" "bool"
+  "string" "string" "string" "bool" "bool" "bool" "bool" "string" "string" "bool"
 )
 declare -a values=(
   "ThunarDetailsView"
   "THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED"
   "THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED"
-  "false" "false" "false" "true"
+  "false" "false" "false" "true" "THUNAR_COLUMN_NAME" "GTK_SORT_ASCENDING" "true"
 )
 declare -a descriptions=(
   "Detailed list view"
@@ -72,6 +75,9 @@ declare -a descriptions=(
   "Use double-click to open items"
   "Hide permanent-delete action; use Trash instead"
   "Restore the previous tabs on restart"
+  "Sort by file name"
+  "Sort in ascending order"
+  "Place folders before files"
 )
 declare -a was_present=()
 declare -a old_types=()
@@ -90,6 +96,9 @@ case "$STATE_ROOT/" in
   "$HOME_REAL/"*) ;;
   *) fail "Thunar backup directory resolves outside HOME and was refused: $STATE_ROOT" ;;
 esac
+
+"$XFCONF_BIN" --channel thunar --list >/dev/null 2>&1 ||
+  fail "could not access the Thunar Xfconf channel in this user session."
 
 if [[ "$MODE" == "apply" ]]; then
   if [[ "$CONFIRM_YES" -eq 0 ]]; then
@@ -137,6 +146,18 @@ done
 
 if [[ "$MODE" == "dry-run" ]]; then
   printf '\nPreview only. No Thunar preference or backup file was changed.\n'
+  exit 0
+fi
+
+has_changes=0
+for i in "${!paths[@]}"; do
+  if [[ "${needs_change[i]}" == "1" ]]; then
+    has_changes=1
+    break
+  fi
+done
+if [[ "$has_changes" == "0" ]]; then
+  printf '\nAll selected Thunar preferences are already correct. No backup or changes were needed.\n'
   exit 0
 fi
 

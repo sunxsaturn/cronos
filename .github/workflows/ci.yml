@@ -50,7 +50,8 @@ jobs:
           shellcheck install.sh scripts/check-official-packages.sh \
             scripts/cronos-screenshot.sh scripts/storage-inventory.sh \
             scripts/preflight.sh scripts/deploy-user-config.sh \
-            scripts/configure-dms-session.sh scripts/setup-self-hosted-runner.sh \
+            scripts/configure-dms-session.sh scripts/configure-thunar.sh \
+            scripts/setup-self-hosted-runner.sh \
             scripts/setup-self-hosted-runner-v2.sh \
             scripts/setup-self-hosted-runner-v3.sh \
             scripts/setup-self-hosted-runner-v4.sh \
@@ -59,7 +60,8 @@ jobs:
             scripts/setup-self-hosted-runner-v7.sh \
             tests/check-policy.sh \
             tests/test-package-source-check.sh tests/test-screenshot.sh \
-            tests/test-deploy-user-config.sh tests/test-configure-dms-session.sh
+            tests/test-deploy-user-config.sh tests/test-configure-dms-session.sh \
+            tests/test-configure-thunar.sh
       - name: Run repository safety policy checks
         run: bash tests/check-policy.sh
       - name: Test read-only package-source checker
