@@ -1,0 +1,22 @@
+package	repository	status	purpose
+hyprland	extra	required	Wayland compositor
+dux-shell	extra	required	Primary desktop shell, panel, launcher, clipboard and settings
+sddm	extra	required	Display manager
+hyprpolkitagent	extra	required	Graphical privilege authentication
+polkit	extra	required	Privilege authorization framework
+xdg-desktop-portal	extra	required	Desktop portal framework
+xdg-desktop-portal-hyprland	extra	required	Hyprland portal backend
+xdg-desktop-portal-gtk	extra	required	GTK file chooser and portal fallback
+networkmanager	extra	required	Network management
+bluez	extra	required	Bluetooth stack
+bluez-utils	extra	required	Bluetooth command-line utilities used by desktop integration
+pipewire	extra	required	Audio/video server
+pipewire-audio	extra	required	PipeWire audio session components
+pipewire-alsa	extra	required	ALSA compatibility through PipeWire
+pipewire-pulse	extra	required	PulseAudio compatibility through PipeWire
+pipewire-jack	extra	required	JACK compatibility for REAPER and Guitarix
+wireplumber	extra	required	PipeWire session manager
+mesa	extra	conditional	OpenGL support when compatible GPU detected
+vulkan-radeon	extra	conditional	AMD RADV Vulkan driver when AMD GPU detected
+lib32-vulkan-radeon	multilib	conditional	32-bit AMD Vulkan driver for Steam when AMD GPU detected
+lib32-gamemode	multilib	optional	32-bit GameMode integration if required by installed games
