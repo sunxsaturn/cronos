@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="$ROOT/scripts/configure-storage-mounts.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
@@ -25,15 +25,15 @@ cp "$FSTAB" "$TMP/fstab.original"
 cat > "$BIN/blkid" <<'BLKID'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-case "\${1:-}" in
+case "${1:-}" in
   -U)
-    [[ "\${MOCK_DEVICE_PRESENT:-1}" == 1 ]] || exit 2
+    [[ "${MOCK_DEVICE_PRESENT:-1}" == 1 ]] || exit 2
     printf '/dev/mock-sata\n'
     ;;
   -s)
-    case "\${2:-}" in
-      UUID) printf '%s\n' "\${MOCK_UUID:-17245c0f-83b2-4f51-ae23-fedac9c1c7c0}" ;;
-      TYPE) printf '%s\n' "\${MOCK_TYPE:-ext4}" ;;
+    case "${2:-}" in
+      UUID) printf '%s\n' "${MOCK_UUID:-17245c0f-83b2-4f51-ae23-fedac9c1c7c0}" ;;
+      TYPE) printf '%s\n' "${MOCK_TYPE:-ext4}" ;;
       *) exit 2 ;;
     esac
     ;;
@@ -46,17 +46,17 @@ cat > "$BIN/findmnt" <<'FINDMNT'
 set -Eeuo pipefail
 args="$*"
 case "$args" in
-  *"--target / --output UUID"*) printf '%s\n' "\${MOCK_ROOT_UUID:-root-volume}" ;;
-  *"--target /boot --output UUID"*) printf '%s\n' "\${MOCK_BOOT_UUID:-boot-volume}" ;;
-  *"--source /dev/mock-sata --output TARGET"*) printf '%s\n' "\${MOCK_OTHER_TARGETS:-}" ;;
-  *"--mountpoint "*"--output UUID,FSTYPE"*) printf '%s\n' "\${MOCK_MOUNTED_STATE:-}" ;;
+  *"--target / --output UUID"*) printf '%s\n' "${MOCK_ROOT_UUID:-root-volume}" ;;
+  *"--target /boot --output UUID"*) printf '%s\n' "${MOCK_BOOT_UUID:-boot-volume}" ;;
+  *"--source /dev/mock-sata --output TARGET"*) printf '%s\n' "${MOCK_OTHER_TARGETS:-}" ;;
+  *"--mountpoint "*"--output UUID,FSTYPE"*) printf '%s\n' "${MOCK_MOUNTED_STATE:-}" ;;
   *) exit 0 ;;
 esac
 FINDMNT
 
 cat > "$BIN/mountpoint" <<'MOUNTPOINT'
 #!/usr/bin/env bash
-[[ "\${MOCK_MOUNTED:-0}" == 1 ]]
+[[ "${MOCK_MOUNTED:-0}" == 1 ]]
 MOUNTPOINT
 
 chmod +x "$BIN/blkid" "$BIN/findmnt" "$BIN/mountpoint"
