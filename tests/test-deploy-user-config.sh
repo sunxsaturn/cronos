@@ -16,7 +16,7 @@ cp "$TEMP_ROOT/home/.config/kitty/kitty.conf" "$TEMP_ROOT/kitty.original"
 
 run_deployer() {
   HOME="$TEMP_ROOT/home" \
-  XDG_STATE_HOME="$TEMP_ROOT/state" \
+  XDG_STATE_HOME="$TEMP_ROOT/home/.state" \
     bash "$DEPLOYER" "$@"
 }
 
@@ -38,7 +38,7 @@ cmp -s "$TEMP_ROOT/kitty.original" "$TEMP_ROOT/home/.config/kitty/kitty.conf" ||
   fail "empty Zsh configuration placeholder was not populated"
 pass "apply installs missing defaults and preserves non-empty user files"
 
-backup_file="$(find "$TEMP_ROOT/state/cronos" -type f -path '*/config-backups-*/*.zshrc' -print -quit)"
+backup_file="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-backups-*/*.zshrc' -print -quit)"
 [[ -n "$backup_file" && ! -s "$backup_file" ]] ||
   fail "empty pre-existing .zshrc was not backed up"
 pass "empty configuration placeholders are backed up before replacement"
@@ -54,12 +54,18 @@ pass "repeat deployment is idempotent and preserves later user edits"
 mkdir -p "$TEMP_ROOT/outside"
 mkdir -p "$TEMP_ROOT/unsafe-home/.config"
 ln -s "$TEMP_ROOT/outside" "$TEMP_ROOT/unsafe-home/.config/hypr"
-if HOME="$TEMP_ROOT/unsafe-home" XDG_STATE_HOME="$TEMP_ROOT/unsafe-state" \
+if HOME="$TEMP_ROOT/unsafe-home" XDG_STATE_HOME="$TEMP_ROOT/unsafe-home/.state" \
   bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/unsafe.log" 2>&1; then
   fail "symlink path escaping HOME was incorrectly accepted"
 fi
 [[ ! -e "$TEMP_ROOT/outside/dms" ]] ||
   fail "deployment wrote outside HOME through a symlink"
 pass "symlinked destination paths escaping HOME are rejected"
+
+if HOME="$TEMP_ROOT/home" XDG_STATE_HOME="$TEMP_ROOT/external-state" \
+  bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/state-escape.log" 2>&1; then
+  fail "external state directory was incorrectly accepted"
+fi
+pass "backup/state directories outside HOME are rejected"
 
 printf '\nUser configuration deployment tests passed.\n'
