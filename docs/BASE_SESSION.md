@@ -44,6 +44,17 @@ scripts/cronos-screenshot.sh always requests Hyprshot --mode region --raw, write
 
 The workflow has deterministic automated tests with stub Hyprshot and clipboard programs. A real region-selection UI and clipboard round-trip still require a running physical Hyprland session.
 
+## DMS-native application autostart
+
+cronos provides four ordinary XDG desktop entries in ~/.config/autostart/ for Firefox, Spotify, Steam and Discord. DMS lists these in Settings → Applications → Autostart apps, where an entry can be disabled without deleting it. The commands use short stagger delays (2, 5, 8 and 11 seconds) and pgrep checks to avoid launching a second instance that is already running.
+
+DMS does not launch XDG entries itself. On systemd, systemd-xdg-autostart-generator creates app-*@autostart.service units, and they start when xdg-desktop-autostart.target is pulled into the graphical session. cronos supplies a drop-in for hyprland-session.target with Wants=xdg-desktop-autostart.target. This mirrors DMS's documented session integration.
+
+- DMS Autostart documentation: https://duxlabs.dev/docs/dms/autostart
+- Arch core procps-ng (provides pgrep): https://archlinux.org/packages/core/x86_64/procps-ng/
+
+The workspace placement depends on the committed DMS window rules and real application window classes. App process names, systemd target activation, and login ordering remain runtime acceptance tests; CI validates only desktop-entry syntax and deployment behavior.
+
 ## Kitty and Zsh
 
 - Kitty uses JetBrains Mono Nerd Font Mono, 100,000 lines of scrollback, clipboard interoperability, URL detection with Firefox, split/tab shortcuts, font-size shortcuts, long-command completion notifications when unfocused, and close confirmations.
