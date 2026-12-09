@@ -1,0 +1,13 @@
+package	repository	status	purpose
+steam	multilib	required	Game library and launcher
+spotify-launcher	extra	required	Spotify launcher
+firefox	extra	required	Stable Firefox browser
+reaper	extra	required	Digital audio workstation
+guitarix	extra	required	Guitar amplifier and effects
+qpwgraph	extra	required	PipeWire graph management
+prismlauncher	extra	required	Minecraft launcher
+libreoffice-fresh	extra	required	Office suite
+discord	extra	required	Native Arch package preferred for game integrations
+easyeffects	extra	required	Audio effects; starts in background
+calf	extra	required	Calf audio plugins
+gamemode	extra	required	Temporary per-game performance optimization
