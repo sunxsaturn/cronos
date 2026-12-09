@@ -3,14 +3,14 @@ command_timeout = 1000
 format = "$directory$git_branch$git_status$cmd_duration$line_break$status$character"
 
 [directory]
-style = "bold #8f82ff"
+style = "bold purple"
 truncation_length = 3
 truncate_to_repo = false
 read_only = " "
 
 [git_branch]
 symbol = "git:"
-style = "bold #84aaff"
+style = "bold cyan"
 
 [git_status]
 style = "bold #8f82ff"
@@ -18,16 +18,16 @@ format = "([$all_status$ahead_behind]($style) )"
 
 [cmd_duration]
 min_time = 2000
-style = "dimmed #94a0bd"
+style = "dimmed white"
 format = "[$duration]($style) "
 
 [status]
 disabled = false
-style = "bold #ff718d"
+style = "bold red"
 format = "[$symbol$status]($style) "
 symbol = "exit "
 
 [character]
-success_symbol = "[❯](bold #84aaff)"
-error_symbol = "[❯](bold #ff718d)"
-vimcmd_symbol = "[❮](bold #8f82ff)"
+success_symbol = "[❯](bold cyan)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold purple)"
