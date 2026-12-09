@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT="$ROOT/scripts/cronos-screenshot.sh"
+TEMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/cronos-screenshot-test.XXXXXXXX")"
+trap 'rm -rf -- "$TEMP_ROOT"' EXIT
+
+fail() { printf 'TEST FAILURE: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
+
+mkdir -p "$TEMP_ROOT/bin" "$TEMP_ROOT/pictures"
+
+cat > "$TEMP_ROOT/bin/hyprshot" <<'HYPRSHOT'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "${1:-}" == --mode && "${2:-}" == region && "${3:-}" == --raw ]] || {
+  printf 'Hyprshot was not called in raw region mode.\n' >&2
+  exit 41
+}
+printf '\211PNG\r\n\032\ncronos-test-image'
+HYPRSHOT
+
+cat > "$TEMP_ROOT/bin/wl-copy" <<'WLCOPY'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "${1:-}" == --type && "${2:-}" == image/png ]] || exit 42
+cat > "${CRONOS_TEST_CLIPBOARD:?}"
+WLCOPY
+
+chmod +x "$TEMP_ROOT/bin/hyprshot" "$TEMP_ROOT/bin/wl-copy"
+
+HOME="$TEMP_ROOT/home" \
+XDG_PICTURES_DIR="$TEMP_ROOT/pictures" \
+CRONOS_TEST_CLIPBOARD="$TEMP_ROOT/clipboard.png" \
+PATH="$TEMP_ROOT/bin:$PATH" \
+  bash "$SCRIPT" > "$TEMP_ROOT/output.log"
+
+mapfile -t screenshots < <(find "$TEMP_ROOT/pictures/Screenshots" -maxdepth 1 -type f -name 'cronos-*.png' -print)
+[[ "${#screenshots[@]}" -eq 1 ]] || fail "expected exactly one screenshot file"
+cmp -s "${screenshots[0]}" "$TEMP_ROOT/clipboard.png" || fail "clipboard bytes differ from saved PNG"
+grep -q 'Screenshot saved and copied to clipboard' "$TEMP_ROOT/output.log" ||
+  fail "success message was not printed"
+
+pass "Hyprshot uses region mode"
+pass "the PNG is saved under Pictures/Screenshots"
+pass "the exact same PNG bytes are copied to the Wayland clipboard"
+printf '\nScreenshot workflow tests passed.\n'
