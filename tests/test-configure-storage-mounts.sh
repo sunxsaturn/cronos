@@ -78,14 +78,26 @@ cmp -s "$FSTAB" "$TMP/fstab.original" ||
 [[ ! -e "$TMP/backups" ]] || fail "dry-run created backup files"
 printf 'PASS: dry-run plans the approved UUID mount and writes nothing\n'
 
-printf '\nUUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\040test-data ext4 defaults,nofail 0 2\n' >> "$FSTAB"
+printf '\nUUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\040test-data ext4 defaults,nofail,noatime,x-systemd.device-timeout=10s 0 2\n' >> "$FSTAB"
 cp "$FSTAB" "$TMP/fstab.configured"
 "$SCRIPT" --dry-run > "$TMP/configured.log"
 grep -q 'fstab action: already-configured' "$TMP/configured.log" ||
   fail "existing valid fstab entry was not recognized"
 cmp -s "$FSTAB" "$TMP/fstab.configured" ||
   fail "existing fstab entry was changed"
-printf 'PASS: existing approved fstab entry is preserved\n'
+printf 'PASS: existing approved fstab entry with additional safe options is preserved\n'
+
+# An existing entry that omits nofail must be rejected and preserved.
+printf 'UUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\040test-data ext4 defaults,noatime 0 2\n' > "$FSTAB"
+cp "$FSTAB" "$TMP/fstab.missing-nofail"
+if "$SCRIPT" --dry-run > "$TMP/missing-nofail.log" 2>&1; then
+  fail "existing fstab entry without nofail was accepted"
+fi
+cmp -s "$FSTAB" "$TMP/fstab.missing-nofail" || fail "entry missing nofail was modified"
+printf 'PASS: existing entries missing nofail are rejected and preserved\n'
+
+# Restore a compatible entry before the mount-target normalization check.
+printf 'UUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\040test-data ext4 defaults,nofail,noatime 0 2\n' > "$FSTAB"
 
 # findmnt escapes spaces in mount targets; normalize before comparison.
 MOCK_OTHER_TARGETS="/mnt/cronos\x20test-data" "$SCRIPT" --dry-run > "$TMP/escaped-target.log"
