@@ -21,7 +21,8 @@
 - [x] Changed CI so every job runs exclusively on the owner's physical Arch machine; GitHub-hosted runners and pull-request triggers are disabled.
 - [x] Added Bash syntax, repository safety, package-source, screenshot, deployer, DMS-session and Thunar tests to the owner-machine workflow.
 - [x] Confirmed the owner-machine-only CI workflow passes on the registered Arch host, including Bash syntax, ShellCheck, Lua, desktop-entry, Thunar and theme configuration checks. No GitHub-hosted jobs ran.
-- [ ] Validate all packages against freshly synchronized official Arch metadata on a fresh minimal Arch installation; the current read-only checker uses cached sync databases.
+- [x] Ran the read-only required-package and full dependency-closure check against the physical Arch runner's cached official sync databases; the owner-machine CI passed without refreshing or changing pacman state.
+- [ ] Validate all packages against freshly synchronized official Arch metadata on a fresh minimal Arch installation; cached databases do not satisfy this release gate.
 - [ ] Implement the privileged package/system configuration transaction and integrate tested components into the public installer.
 - [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
