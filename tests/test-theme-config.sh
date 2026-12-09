@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+fail() { printf 'Theme integration test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
+
+KITTY="$ROOT/config/kitty/kitty.conf"
+STARSHIP="$ROOT/config/starship/starship.toml"
+ENVIRONMENT="$ROOT/config/environment.d/90-cronos-theme.conf"
+GTK="$ROOT/config/gtk-3.0/settings.ini"
+
+for path in "$KITTY" "$STARSHIP" "$ENVIRONMENT" "$GTK"; do
+  [[ -f "$path" ]] || fail "missing theme integration file: $path"
+done
+
+grep -Fxq 'dynamic_background_opacity yes' "$KITTY" ||
+  fail "Kitty must reload DMS-managed opacity dynamically"
+grep -Fxq 'include dank-tabs.conf' "$KITTY" ||
+  fail "Kitty must include DMS-generated tab colors"
+grep -Fxq 'include dank-theme.conf' "$KITTY" ||
+  fail "Kitty must include the DMS-generated Matugen theme"
+grep -Fxq 'include cronos-matugen.conf' "$KITTY" ||
+  fail "Kitty must retain the readable first-boot fallback palette"
+pass "Kitty uses DMS-generated Matugen colors with a first-boot fallback"
+
+if grep -Eq '#[[:xdigit:]]{6}' "$STARSHIP"; then
+  fail "Starship must use ANSI palette names rather than fixed RGB colors"
+fi
+grep -Eq 'style = ".*(blue|cyan|purple|red|white)' "$STARSHIP" ||
+  fail "Starship must use the terminal's dynamic ANSI palette"
+pass "Starship prompt colors follow the terminal's live ANSI palette"
+
+grep -Fxq 'QT_QPA_PLATFORMTHEME=gtk3' "$ENVIRONMENT" ||
+  fail "Qt5 GTK platform theme bridge is missing"
+grep -Fxq 'QT_QPA_PLATFORMTHEME_QT6=gtk3' "$ENVIRONMENT" ||
+  fail "Qt6 GTK platform theme bridge is missing"
+grep -Fxq 'QS_ICON_THEME=Papirus-Dark' "$ENVIRONMENT" ||
+  fail "DMS icon theme override is missing"
+pass "DMS icon selection and Qt-to-GTK theme bridge are configured"
+
+grep -Fxq 'gtk-theme-name=adw-gtk3-dark' "$GTK" ||
+  fail "GTK dark theme default is missing"
+grep -Fxq 'gtk-icon-theme-name=Papirus-Dark' "$GTK" ||
+  fail "GTK Papirus icon theme default is missing"
+grep -Fxq 'gtk-application-prefer-dark-theme=1' "$GTK" ||
+  fail "GTK dark preference is missing"
+pass "GTK uses the dark Adw theme and Papirus-Dark icons"
+
+printf '\nTheme integration tests passed.\n'
