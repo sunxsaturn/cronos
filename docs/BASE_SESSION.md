@@ -1,0 +1,64 @@
+# cronos — base session foundation
+
+**Research date:** 2026-12-09  
+**Documentation target:** DMS 2.1 and Hyprland 0.57.x.
+
+## Version compatibility
+
+Hyprland 0.57 removed the legacy hyprland.conf loader. DMS 2.1 therefore generates and manages ~/.config/hypr/hyprland.lua and Lua fragments under ~/.config/hypr/dms/. cronos must not write a legacy .conf file and claim it is active.
+
+The documented fresh-session sequence is:
+
+1. Install the signed extra/dux-shell and extra/hyprland packages, alongside approved system packages.
+2. Seed cronos defaults into DMS fragment paths only after inspecting the user's existing files.
+3. Run dms setup to generate the main Hyprland Lua config and missing fragments. DMS documents that it writes only files that are missing or empty.
+4. Run dms systemd enable --compositor hyprland so dms.service is attached to the Hyprland session target.
+5. Validate with hyprctl configerrors and dms doctor before considering the graphical session ready.
+
+Hyprland 0.57 provides hyprland-session.target; DMS 2.1 uses this native target. Do not add a second manual dms run autostart when systemd integration is enabled.
+
+References:
+- Arch Extra — Hyprland: https://archlinux.org/packages/extra/x86_64/hyprland/
+- Arch Extra — Dux Shell: https://archlinux.org/packages/extra/x86_64/dux-shell/
+- DMS — Installation: https://duxlabs.dev/docs/dms/installation/
+- DMS — Setup: https://duxlabs.dev/docs/dankmaterialshell/cli-setup/
+- DMS — Hyprland configuration: https://duxlabs.dev/docs/dms/compositors
+- Hyprland 0.57 — configuration: https://wiki.hypr.land/0.57.0/configuring/core/
+
+## DMS-managed cronos fragments
+
+The repository supplies defaults for:
+
+- dms/layout.lua: Dwindle layout, 2 px borders, 12 px corners, initial active/inactive opacity of 0.8/0.6, and moderate blur. These are starting values; the DMS compositor settings page is the supported graphical control.
+- dms/input.lua: US International (us + intl) dead-key layout. The DMS Input page can change it.
+- dms/binds-user.lua: Super+Enter terminal, Super+D search, Super+Q close, Super+R Firefox, Super+Arrow focus, Super+Print screenshot, and media controls. DMS keyboard shortcut settings can customize them.
+- dms/windowrules.lua: Firefox/Spotify workspace 1; Steam/Discord workspace 2; modal dialogs and DMS surfaces float. DMS window-rule editor can customize them.
+
+DMS owns these paths once deployed. cronos must back up any existing non-empty fragment before proposing a replacement, and must never overwrite later GUI changes during routine re-runs.
+
+The committed files are templates. They have not yet been installed into a user profile or validated by a running DMS/Hyprland session.
+
+## Screenshot workflow
+
+scripts/cronos-screenshot.sh always requests Hyprshot --mode region --raw, writes a uniquely named PNG beneath the XDG Pictures directory's Screenshots/ subfolder, and streams the same PNG bytes to wl-copy --type image/png. It fails with a clear message if either program is unavailable. The wl-clipboard package is a command-line clipboard bridge, not a clipboard-history daemon; DMS remains the only clipboard-history interface.
+
+The workflow has deterministic automated tests with stub Hyprshot and clipboard programs. A real region-selection UI and clipboard round-trip still require a running physical Hyprland session.
+
+## Kitty and Zsh
+
+- Kitty uses JetBrains Mono Nerd Font Mono, 100,000 lines of scrollback, clipboard interoperability, URL detection with Firefox, split/tab shortcuts, font-size shortcuts, long-command completion notifications when unfocused, and close confirmations.
+- Kitty's included dark palette is only a readable first-boot fallback. It is not evidence that Matugen wallpaper propagation is implemented; that belongs to Stage 4.
+- Zsh stores timestamped, de-duplicated history under ~/.local/state/zsh/, uses fzf history search, autosuggestions, syntax highlighting, Starship, and a confirmation prompt for mistyped commands. Syntax highlighting is loaded last.
+- Fastfetch starts in interactive Kitty shells only.
+
+Graphical font-size controls, complete session restoration behavior, real terminal URL/clipboard interaction, and close prompts for individual running processes remain acceptance tests.
+
+## Preflight and storage safety
+
+scripts/preflight.sh and scripts/storage-inventory.sh are read-only. They report the OS, architecture, installed base packages, hardware/display connector information, existing configuration presence, block devices, filesystem UUIDs, current mounts, and active swap.
+
+They do not choose mount points, write /etc/fstab, start services, refresh package databases, or change disks. Any proposed automatic data mount list must be generated separately and shown to the user for review before applying it.
+
+## Validation status
+
+The Lua fragments are parsed in CI. Shell scripts are parsed and linted; screenshot behavior is tested with stub Hyprshot and clipboard programs. This is not a Hyprland/DMS runtime test, an SDDM login test, or physical AMD hardware validation.
