@@ -57,10 +57,10 @@ swayimg.slideshow.set_window_background(0xff0b0e19)
 
 -- Viewer controls: arrow keys move between adjacent images. PgUp/PgDn
 -- remain available as additional previous/next controls.
-swayimg.viewer.on_key("Left", function()
+swayimg.viewer.on_key("left", function()
     swayimg.viewer.open("prev")
 end)
-swayimg.viewer.on_key("Right", function()
+swayimg.viewer.on_key("right", function()
     swayimg.viewer.open("next")
 end)
 swayimg.viewer.on_key("t", function()
@@ -92,7 +92,7 @@ end)
 
 -- The wheel zooms around the pointer position, without requiring Ctrl.
 swayimg.viewer.on_scroll(function(_, _, vertical)
-    if vertical ~= 0 then
+    if vertical and vertical ~= 0 then
         local mouse = swayimg.get_mouse_pos()
         local scale = swayimg.viewer.scale
         swayimg.viewer.set_abs_scale(
@@ -109,10 +109,10 @@ local slideshow_interval = 5
 local slideshow_random = false
 local slideshow_loop = true
 
-swayimg.slideshow.on_key("Left", function()
+swayimg.slideshow.on_key("left", function()
     swayimg.slideshow.open("prev")
 end)
-swayimg.slideshow.on_key("Right", function()
+swayimg.slideshow.on_key("right", function()
     swayimg.slideshow.open("next")
 end)
 swayimg.slideshow.on_key("t", function()
