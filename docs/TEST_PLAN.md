@@ -1,0 +1,54 @@
+# cronos — Test plan and release gates
+
+This file separates automated checks from physical-machine validation.
+
+## Automated repository checks
+
+- Bash syntax validation for every shell script.
+- ShellCheck with no ignored warnings unless a justified, documented exception exists.
+- Manifest field validation, package uniqueness and official-repository allowlist.
+- Forbidden AUR helpers, AUR/development package references, MangoHud, Hypridle, Swayidle and duplicate desktop-stack packages are rejected.
+- Guarded installer behavior is tested until the actual installer is ready.
+- Check the required install command remains unchanged.
+- Validate generated Hyprland/DMS/Matugen/SDDM configuration with the exact stable package versions in the target Arch environment.
+
+## Fresh-install validation
+
+Run on a fresh minimal Arch installation. Record machine inventory, package versions, command output, screenshots of key graphical workflows, and test results.
+
+1. Minimal Arch detection and supported architecture checks.
+2. Package source resolution: official repositories only, no AUR.
+3. Installer dry-run, cancellation, repeat run, failure behavior, and recovery.
+4. Storage inventory; confirm no formatting, partitioning, erase or personal-file changes.
+5. Hyprland startup, DMS shell, SDDM login, Polkit, portal behavior.
+6. NetworkManager, BlueZ, PipeWire and WirePlumber.
+7. Native application launch and workspace assignments.
+8. Thunar archive extraction/creation for ZIP and 7z, conflicts, Trash and safe eject.
+9. Swayimg fullscreen, original 100% scaling, neighbor navigation, keyboard/mouse zoom, view-only rotation, slideshow interval/order/loop and information overlay.
+10. Papers search, navigation, annotations saved as a new copy, printing, selected text, PDF links and saved reading position.
+11. OCR creates a distinct searchable PDF copy and leaves the original unchanged.
+12. Hyprshot region selector saves PNG and copies the same image to the clipboard.
+13. DMS clipboard persistence/privacy, notifications and shortcut editor.
+14. Audio profiles, device connect/disconnect prompts, media keys and application audio.
+15. Matugen palette propagation, Papirus user-level overlay, cursor and font consistency.
+16. Update check and approval flow; preflight failure stops safely; pre-update Timeshift snapshot; full upgrade only; no automatic reboot.
+17. No idle lock/screen blanking/monitor power-off/suspend/hibernate.
+18. Timeshift restore and configuration rollback tested without touching personal file backups.
+19. GameMode activates only for supported game sessions; no MangoHud.
+20. Actual AMD hardware benchmark/stability/thermal validation.
+
+## Physical hardware gate
+
+A VM can help with syntax or broad functional tests but cannot be the only compatibility evidence. Validate on the actual supported AMD hardware after the user performs the fresh Arch installation.
+
+## Evidence format
+
+For each test record:
+- Date and environment.
+- Exact package versions / repository.
+- Test steps and expected result.
+- Observed result and evidence.
+- Pass, fail, or blocked.
+- Repair commit, if applicable.
+
+A GitHub commit or successful installer exit code is not proof of desktop functionality or hardware stability.
