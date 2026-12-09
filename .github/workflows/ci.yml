@@ -31,6 +31,7 @@ jobs:
           bash -n scripts/setup-self-hosted-runner.sh
           bash -n scripts/setup-self-hosted-runner-v2.sh
           bash -n scripts/setup-self-hosted-runner-v3.sh
+          bash -n scripts/setup-self-hosted-runner-v4.sh
           bash -n tests/check-policy.sh
           bash -n tests/test-package-source-check.sh
           bash -n tests/test-screenshot.sh
@@ -49,6 +50,7 @@ jobs:
             scripts/configure-dms-session.sh scripts/setup-self-hosted-runner.sh \
             scripts/setup-self-hosted-runner-v2.sh \
             scripts/setup-self-hosted-runner-v3.sh \
+            scripts/setup-self-hosted-runner-v4.sh \
             tests/check-policy.sh \
             tests/test-package-source-check.sh tests/test-screenshot.sh \
             tests/test-deploy-user-config.sh tests/test-configure-dms-session.sh
