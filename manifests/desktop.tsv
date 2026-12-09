@@ -1,7 +1,7 @@
 package	repository	status	purpose
 matugen	extra	required	Wallpaper-derived color generation
 papirus-icon-theme	extra	required	Base image icon theme; upstream assets remain untouched
-vimix-cursors	extra	required	Approved cursor identity; validate Hyprcursor/XCursor compatibility
+vimix-cursors	extra	required	Approved Vimix XCursor theme; Hyprland will use XCursor fallback unless a matching Hyprcursor theme is validated
 ttf-jetbrains-mono-nerd	extra	required	Primary desktop and terminal font
 kitty	extra	required	Terminal emulator
 zsh	extra	required	Login shell
