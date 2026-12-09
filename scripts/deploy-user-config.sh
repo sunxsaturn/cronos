@@ -47,6 +47,8 @@ declare -a sources=(
   "$ROOT/config/hypr/dms/windowrules.lua"
   "$ROOT/config/kitty/kitty.conf"
   "$ROOT/config/kitty/cronos-matugen.conf"
+  "$ROOT/config/environment.d/90-cronos-theme.conf"
+  "$ROOT/config/gtk-3.0/settings.ini"
   "$ROOT/config/zsh/.zshrc"
   "$ROOT/config/starship/starship.toml"
   "$ROOT/config/swayimg/init.lua"
@@ -64,6 +66,8 @@ declare -a destinations=(
   ".config/hypr/dms/windowrules.lua"
   ".config/kitty/kitty.conf"
   ".config/kitty/cronos-matugen.conf"
+  ".config/environment.d/90-cronos-theme.conf"
+  ".config/gtk-3.0/settings.ini"
   ".zshrc"
   ".config/starship.toml"
   ".config/swayimg/init.lua"
@@ -75,7 +79,7 @@ declare -a destinations=(
   ".config/systemd/user/hyprland-session.target.d/30-cronos-autostart.conf"
 )
 declare -a modes=(
-  "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0755"
+  "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0755"
   "0644" "0644" "0644" "0644" "0644"
 )
 declare -a actions=()
