@@ -19,7 +19,7 @@ note() {
   printf 'cronos runner setup: %s\n' "$*"
 }
 
-for command_name in curl tar sha256sum awk sed grep head cut tr mktemp chmod cp mkdir rm hostname getent useradd install systemctl sudo ldd; do
+for command_name in curl tar sha256sum awk sed grep head cut tr mktemp chmod cp mkdir rm uname getent useradd install systemctl sudo ldd; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing. No runner files or accounts were created."
 done
 
@@ -45,7 +45,7 @@ fi
 
 sudo -v || fail "sudo authentication failed."
 
-host_name="$(hostname -s 2>/dev/null || hostname)"
+host_name="$(uname -n)"
 safe_host="$(printf '%s' "$host_name" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//')"
 [[ -n "$safe_host" ]] || safe_host="arch-host"
 runner_name="cronos-arch-$safe_host"
