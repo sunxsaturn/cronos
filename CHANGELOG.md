@@ -4,10 +4,11 @@ All notable cronos changes will be documented here.
 
 ## Unreleased
 
-- Initialized the public repository foundation.
-- Added the consolidated project specification and approved decision log through Q106.
-- Added compatibility notes for Dux Shell, Swayimg, Papers, OCR and GameMode.
-- Added staged implementation and release plan.
-- Added a read-only package-source checker and deterministic tests for official repository resolution and fail-closed behavior.
-- Extended CI to lint and test the package-source checker.
-- Installer remains deliberately disabled until a tested installation path is ready.
+- Initialized the public repository foundation and recorded the approved specification.
+- Added a read-only official-package source checker and deterministic fail-closed tests.
+- Added ShellCheck, Bash syntax, package policy and screenshot workflow tests to CI.
+- Added read-only Arch/hardware/storage preflight and disk inventory.
+- Added DMS 2.1 / Hyprland 0.57 Lua configuration fragments for shortcuts, input, layout and workspace/window rules.
+- Added Kitty, Zsh and Starship starter configurations.
+- Added a Hyprshot region wrapper that saves a PNG and copies the same image bytes to the Wayland clipboard.
+- Added base-session compatibility notes. Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
