@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Discord (cronos)
+Comment=Open Discord on workspace 2 after Steam.
+TryExec=discord
+Exec=/usr/bin/sh -c "sleep 11; pgrep -x Discord >/dev/null 2>&1 || pgrep -x discord >/dev/null 2>&1 || exec discord"
+Icon=discord
+Terminal=false
+StartupNotify=true
+X-GNOME-Autostart-enabled=true
