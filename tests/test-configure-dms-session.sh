@@ -40,6 +40,11 @@ grep -qx 'dms systemd enable --compositor hyprland' "$TEMP_ROOT/commands.log" ||
   fail "DMS was not linked to the Hyprland session target"
 grep -qx 'systemctl --user daemon-reload' "$TEMP_ROOT/commands.log" ||
   fail "user systemd was not reloaded"
+[[ -x "$TEMP_ROOT/home/.local/bin/cronos-dms-safety-defaults" ]] ||
+  fail "DMS safety helper was not installed in the user binary directory"
+[[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ]] ||
+  fail "DMS safety service was not installed in the user unit directory"
+pass "DMS session setup installs its helper and service without root access"
 pass "DMS setup, compositor-session integration and user unit reload run in order"
 [[ -f "$TEMP_ROOT/home/.local/state/cronos/dms-safety-defaults.pending" ]] ||
   fail "fresh DMS configuration did not queue first-run safety defaults"
@@ -59,6 +64,26 @@ HOME="$EXISTING_HOME" \
 grep -q '"userSetting":true' "$EXISTING_HOME/.config/dms/settings.json" ||
   fail "existing DMS settings were changed"
 pass "existing DMS profiles are preserved without first-run defaults"
+
+UNSAFE_HOME="$TEMP_ROOT/unsafe-home"
+OUTSIDE="$TEMP_ROOT/outside"
+mkdir -p "$UNSAFE_HOME" "$OUTSIDE"
+ln -s "$OUTSIDE" "$UNSAFE_HOME/.local"
+if HOME="$UNSAFE_HOME" CRONOS_TEST_LOG="$TEMP_ROOT/unsafe.log" PATH="$TEMP_ROOT/bin:$PATH" bash "$SCRIPT" > "$TEMP_ROOT/unsafe-output.log" 2>&1; then
+  fail "symlinked .local directory outside HOME was accepted"
+fi
+[[ ! -e "$OUTSIDE/bin/cronos-dms-safety-defaults" ]] || fail "DMS helper was written outside HOME"
+pass "symlinked helper destinations outside HOME are rejected before any write"
+
+CONFIG_UNSAFE_HOME="$TEMP_ROOT/config-unsafe-home"
+CONFIG_OUTSIDE="$TEMP_ROOT/config-outside"
+mkdir -p "$CONFIG_UNSAFE_HOME" "$CONFIG_OUTSIDE"
+ln -s "$CONFIG_OUTSIDE" "$CONFIG_UNSAFE_HOME/.config"
+if HOME="$CONFIG_UNSAFE_HOME" CRONOS_TEST_LOG="$TEMP_ROOT/config-unsafe.log" PATH="$TEMP_ROOT/bin:$PATH" bash "$SCRIPT" > "$TEMP_ROOT/config-unsafe-output.log" 2>&1; then
+  fail "symlinked XDG config directory outside HOME was accepted"
+fi
+[[ ! -e "$CONFIG_OUTSIDE/systemd/user/cronos-dms-safety-defaults.service" ]] || fail "DMS service was written outside HOME"
+pass "symlinked XDG config destinations outside HOME are rejected"
 
 : > "$TEMP_ROOT/old-version.log"
 if HOME="$TEMP_ROOT/home" \

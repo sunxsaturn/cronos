@@ -31,11 +31,26 @@ printf 'DMS setup creates missing starter files and preserves non-empty user fil
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 HOME_REAL="$(realpath -e -- "$HOME")"
+CONFIG_BASE="${XDG_CONFIG_HOME:-$HOME_REAL/.config}"
+CONFIG_REAL="$(realpath -m -- "$CONFIG_BASE")"
+case "$CONFIG_REAL/" in
+  "$HOME_REAL/"*) ;;
+  *) fail "XDG_CONFIG_HOME resolves outside HOME and was refused: $CONFIG_REAL" ;;
+esac
 LOCAL_BIN="$HOME_REAL/.local/bin"
-USER_UNITS="$HOME_REAL/.config/systemd/user"
+USER_UNITS="$CONFIG_REAL/systemd/user"
+assert_home_destination() {
+  local destination="$1" parent_real
+  parent_real="$(realpath -m -- "$(dirname -- "$destination")")"
+  case "$parent_real/" in
+    "$HOME_REAL/"*) ;;
+    *) fail "destination resolves outside HOME and was refused: $destination" ;;
+  esac
+}
 install_managed_file() {
   local source="$1" destination="$2" mode="$3"
   [[ -f "$source" ]] || fail "required Cronos source is missing: $source"
+  assert_home_destination "$destination"
   if [[ -e "$destination" || -L "$destination" ]]; then
     if [[ -f "$destination" && ! -L "$destination" ]] && cmp -s -- "$source" "$destination"; then
       return 0
@@ -44,16 +59,13 @@ install_managed_file() {
   fi
   install -D -m "$mode" -- "$source" "$destination"
 }
+# Validate both paths before writing either file, preventing partial installation.
+assert_home_destination "$LOCAL_BIN/cronos-dms-safety-defaults"
+assert_home_destination "$USER_UNITS/cronos-dms-safety-defaults.service"
 install_managed_file "$ROOT/scripts/configure-dms-safety-defaults.sh" "$LOCAL_BIN/cronos-dms-safety-defaults" 0755
 install_managed_file "$ROOT/config/systemd/user/cronos-dms-safety-defaults.service" "$USER_UNITS/cronos-dms-safety-defaults.service" 0644
 
 # Queue a one-time DMS policy only for a genuinely fresh DMS settings profile.
-CONFIG_BASE="${XDG_CONFIG_HOME:-$HOME_REAL/.config}"
-CONFIG_REAL="$(realpath -m -- "$CONFIG_BASE")"
-case "$CONFIG_REAL/" in
-  "$HOME_REAL/"*) ;;
-  *) fail "XDG_CONFIG_HOME resolves outside HOME and was refused: $CONFIG_REAL" ;;
-esac
 DMS_SETTINGS="$CONFIG_REAL/dms/settings.json"
 if [[ ! -e "$DMS_SETTINGS" && ! -L "$DMS_SETTINGS" ]]; then
   STATE_BASE="${XDG_STATE_HOME:-$HOME_REAL/.local/state}"
