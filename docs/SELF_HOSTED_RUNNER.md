@@ -9,7 +9,7 @@ Create a **fine-grained personal access token** for only `sunxsaturn/cronos` wit
 Run this single command in a terminal on the Arch machine:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setup-self-hosted-runner.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setup-self-hosted-runner-v2.sh | bash
 ```
 
 The script asks for the fine-grained token with hidden terminal input. It downloads the latest stable official GitHub Actions runner, verifies the archive against GitHub's published SHA-256 digest, and registers the machine with the custom label `cronos-arch`.
