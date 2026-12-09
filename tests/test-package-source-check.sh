@@ -74,7 +74,7 @@ fi
 grep -q "chaotic-aur" "$TEMP_ROOT/third-party.log" || fail "third-party repository error was not identified"
 pass "non-official pacman repositories are rejected"
 
-if CRONOS_PACMAN="$TEMP_ROOT/pacman" CRONOS_PACMAN_CONF="$TMP_ROOT/pacman-conf" \
+if CRONOS_PACMAN="$TEMP_ROOT/pacman" CRONOS_PACMAN_CONF="$TEMP_ROOT/pacman-conf" \
   CRONOS_TEST_DB="$TEMP_ROOT/db" CRONOS_TEST_NO_MULTILIB=1 \
   "$CHECKER" --status required >"$TEMP_ROOT/multilib.log" 2>&1; then
   fail "disabled required repository was incorrectly accepted"
