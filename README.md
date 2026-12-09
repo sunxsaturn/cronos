@@ -34,7 +34,7 @@ This command is not ready for use yet. The guarded installer currently exits wit
 
 ## Development status
 
-See [implementation plan](docs/IMPLEMENTATION_PLAN.md). GitHub is the source of truth. A repository commit means code or documentation was committed—not that it was deployed or tested on the user's physical machine.
+See [implementation plan](docs/IMPLEMENTATION_PLAN.md) and [Arch self-hosted runner setup](docs/SELF_HOSTED_RUNNER.md). GitHub is the source of truth. A repository commit means code or documentation was committed—not that it was deployed or tested on the user's physical machine.
 
 ## License
 
