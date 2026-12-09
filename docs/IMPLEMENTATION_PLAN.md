@@ -16,14 +16,17 @@
 - [x] Added a version-gated DMS setup helper and the Hyprland session target integration.
 - [x] Added a Swayimg 5.7 profile and Lua tests for fullscreen/original-size viewing, navigation, metadata, zoom, temporary rotation and slideshow controls without source-file write actions.
 - [x] Added Thunar preference configuration with dry-run, explicit apply, path containment, private backup, rollback and idempotency tests.
+- [x] Added DMS-native Matugen theming defaults for GTK/Qt, DMS Papirus icon selection, Kitty live theme includes and ANSI-driven Starship prompt colors.
 - [x] Changed CI so every job runs exclusively on the owner's physical Arch machine; GitHub-hosted runners and pull-request triggers are disabled.
 - [x] Added Bash syntax, repository safety, package-source, screenshot, deployer, DMS-session and Thunar tests to the owner-machine workflow.
-- [ ] Confirm the updated owner-machine workflow completes successfully after the runner-only migration.
+- [x] Confirmed the owner-machine-only CI workflow passes on the registered Arch host, including Bash syntax, ShellCheck, Lua, desktop-entry, Thunar and theme configuration checks. No GitHub-hosted jobs ran.
 - [ ] Validate all packages against freshly synchronized official Arch metadata on a fresh minimal Arch installation; the current read-only checker uses cached sync databases.
 - [ ] Implement the privileged package/system configuration transaction and integrate tested components into the public installer.
 - [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
-- [ ] Add remaining application integrations in validated stages (Papers/OCR, audio, wallpaper/Matugen, appearance, updates and snapshots).
+- [ ] Complete DMS wallpaper manager configuration and verify Matugen refresh/persistence in the graphical session.
+- [ ] Add remaining application integrations in validated stages (Papers/OCR, audio, Papirus safe overlay, appearance, updates and snapshots).
+- [ ] Validate GTK/Qt/Kitty theme propagation and Papirus icon consistency across native/Flatpak/XWayland apps in the physical session.
 - [ ] Complete fresh-install, repeat-run, storage-safety, and physical AMD hardware validation.
 - [ ] Tag and publish a v1 release only after all release gates pass.
 
