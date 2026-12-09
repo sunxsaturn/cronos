@@ -1,18 +1,35 @@
 # Package manifests
 
-The manifests are intentionally not populated with unverified names yet. Populate them only after checking the current official Arch repository database and upstream requirements.
+The `.tsv` files describe intended package roles, not frozen versions. Columns are:
 
-Each package entry must include:
-- Exact package name.
-- Official repository (for example, `core`, `extra`, or `multilib`) or an explicit Flatpak fallback.
-- Required/optional status.
-- Purpose and owning feature.
-- Reason for Flatpak, if used.
-- Verification date.
+1. `package`: exact Arch package name.
+2. `repository`: `core`, `extra`, or `multilib`.
+3. `status`: `required`, `optional`, `candidate`, or `conditional`.
+4. `purpose`: why cronos needs the package.
 
-Rules:
-- Never include an AUR package, AUR helper, or dependency that resolves through AUR.
-- Never install a development/Git variant from AUR.
-- Do not hard-code versions; Arch rolling-release packages change.
-- Keep core, desktop, applications, audio, gaming and optional fallbacks logically separated.
-- The installer must re-check source availability at runtime and fail closed if policy cannot be satisfied.
+## Manifest files
+
+- `base.tsv`: desktop session, portal, network, audio, and hardware-conditional graphics packages.
+- `desktop.tsv`: shell-adjacent utilities, themes, file manager, image viewer, PDF viewer, printing, system snapshots and terminal tools.
+- `applications.tsv`: required general-purpose applications.
+- `audio.tsv`: REAPER, Guitarix, Qpwgraph, EasyEffects and Calf.
+- `gaming.tsv`: Steam, GameMode and hardware-appropriate 32-bit graphics support.
+- `ocr.tsv`: candidate local OCR workflow; not installed until searchable-PDF copy tests pass.
+- `runtime.tsv`: optional integration helpers and runtime dependencies.
+- `flatpak.tsv`: explicit Flatpak exceptions; intentionally empty at baseline.
+
+## Runtime resolution policy
+
+The installer must re-check the live official Arch repository database before installation. It must verify every required package is available from the declared official repository and reject any resolution that uses AUR, third-party repositories, or development packages. No version is pinned.
+
+The `candidate` packages are not installed by default until their feature acceptance test passes. This currently applies to local OCR. The `optional` packages are enabled only when their integration is actually used. Conditional graphics packages are selected after hardware detection.
+
+Do not treat a package's transitive dependency list as authorization to add an AUR source. All dependencies must resolve from official Arch repositories.
+
+## Source policy
+
+- Arch official repositories only for native packages.
+- Multilib is enabled only when a selected multilib package is required and the user has a compatible system.
+- Flatpak is a fallback only when an appropriate official package is unavailable or unsuitable for a documented technical reason.
+- No AUR, AUR helpers, Git development packages from AUR, or third-party pacman repositories.
+- No package version pinning.
