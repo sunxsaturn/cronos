@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Firefox (cronos)
+Comment=Open Firefox on workspace 1 after the desktop is ready.
+TryExec=firefox
+Exec=/usr/bin/sh -c "sleep 2; pgrep -x firefox >/dev/null 2>&1 || exec firefox"
+Icon=firefox
+Terminal=false
+StartupNotify=true
+X-GNOME-Autostart-enabled=true
