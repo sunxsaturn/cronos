@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Steam (cronos)
+Comment=Open Steam on workspace 2 after the desktop is ready.
+TryExec=steam
+Exec=/usr/bin/sh -c "sleep 8; pgrep -x steam >/dev/null 2>&1 || exec steam"
+Icon=steam
+Terminal=false
+StartupNotify=true
+X-GNOME-Autostart-enabled=true
