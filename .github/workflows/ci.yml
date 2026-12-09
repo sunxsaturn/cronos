@@ -58,3 +58,35 @@ jobs:
         run: lua5.4 tests/test-swayimg-config.lua config/swayimg/init.lua
       - name: Test DMS session integration setup
         run: bash tests/test-configure-dms-session.sh
+
+  arch-physical-host:
+    name: Arch physical-runner validation
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, cronos-arch]
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Confirm this is the Arch Linux x86_64 host
+        run: |
+          set -Eeuo pipefail
+          [[ "$(uname -s)" == "Linux" ]]
+          [[ "$(uname -m)" == "x86_64" ]]
+          [[ -r /etc/os-release ]]
+          # shellcheck disable=SC1091
+          source /etc/os-release
+          [[ "${ID:-}" == "arch" ]]
+          command -v pacman >/dev/null
+          pacman --version | sed -n '1,2p'
+          printf 'Confirmed: Arch Linux x86_64 self-hosted runner.\n'
+      - name: Run safe Bash and repository policy tests on Arch
+        run: |
+          set -Eeuo pipefail
+          bash -n install.sh scripts/*.sh tests/*.sh
+          bash tests/check-policy.sh
+          bash tests/test-package-source-check.sh
+          bash tests/test-screenshot.sh
+          bash tests/test-deploy-user-config.sh
+          bash tests/test-configure-dms-session.sh
