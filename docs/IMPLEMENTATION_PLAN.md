@@ -2,12 +2,14 @@
 
 ## Current status
 
-- [x] Confirmed `sunxsaturn/cronos` exists and is empty, with `main` as its default branch.
+- [x] Confirmed `sunxsaturn/cronos` existed before the first commit, with `main` as its default branch.
 - [x] Read the 872-line master implementation prompt and the v1 specification from the user's Library.
-- [x] Consolidated user choices through Q106.
-- [x] Recorded upstream compatibility boundaries and unresolved Papers/OCR integration points.
-- [ ] Complete repository foundation (manifests, policy tests, CI and installer design).
-- [ ] Implement the guarded minimal-Arch preflight and package-source resolver.
+- [x] Consolidated user choices through Q106; Q107 remains unanswered.
+- [x] Committed the project specification, decision log, compatibility notes, changelog and guarded installer.
+- [x] Added categorized package manifests and an explicit official-repository policy.
+- [x] Added static policy checks, a GitHub Actions workflow and a manual acceptance test plan.
+- [ ] Execute the CI workflow and repair any reported failures.
+- [ ] Complete live package metadata resolver and safe minimal-Arch preflight.
 - [ ] Implement the base Hyprland + DMS session.
 - [ ] Add application/configuration integrations in validated stages.
 - [ ] Run automated tests, then physical-machine validation after the user's fresh Arch installation.
@@ -16,14 +18,14 @@
 ## Stage 1 — Repository foundation
 
 1. Maintain one authoritative specification and decision log.
-2. Add manifests with package names, source, optionality, and rationale; resolve package names against live official Arch metadata.
-3. Add automated policy checks that fail on AUR helpers/repos, forbidden packages, duplicate desktop stacks, and destructive storage commands.
-4. Add shell linting and config validation workflows.
+2. Keep categorized manifests with package names, official source, optionality and rationale; resolve packages against live official Arch metadata.
+3. Keep automated policy checks that fail on AUR helpers/repos, forbidden packages, duplicate desktop stacks, duplicate manifest entries and unsafe installer states.
+4. Run shell linting and repository CI on every push and pull request.
 5. Keep the public installer fail-closed until it performs a tested, coherent installation.
 
 ## Stage 2 — Base desktop
 
-- Detect minimal Arch, architecture, current hardware, displays, storage, and package database state.
+- Detect minimal Arch, architecture, current hardware, displays, storage and package database state.
 - Install Hyprland, DMS, portals, Polkit, SDDM, networking, AMD graphics, PipeWire/WirePlumber, Kitty and Zsh from permitted sources.
 - Configure the no-idle-lock/no-screen-off/no-suspend policy and safe firewall.
 - Validate a clean login/session before continuing.
