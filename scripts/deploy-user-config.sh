@@ -50,6 +50,11 @@ declare -a sources=(
   "$ROOT/config/zsh/.zshrc"
   "$ROOT/config/starship/starship.toml"
   "$ROOT/scripts/cronos-screenshot.sh"
+  "$ROOT/config/autostart/cronos-firefox.desktop"
+  "$ROOT/config/autostart/cronos-spotify.desktop"
+  "$ROOT/config/autostart/cronos-steam.desktop"
+  "$ROOT/config/autostart/cronos-discord.desktop"
+  "$ROOT/config/systemd/user/hyprland-session.target.d/30-cronos-autostart.conf"
 )
 declare -a destinations=(
   ".config/hypr/dms/binds-user.lua"
@@ -61,9 +66,15 @@ declare -a destinations=(
   ".zshrc"
   ".config/starship.toml"
   ".local/bin/cronos-screenshot"
+  ".config/autostart/cronos-firefox.desktop"
+  ".config/autostart/cronos-spotify.desktop"
+  ".config/autostart/cronos-steam.desktop"
+  ".config/autostart/cronos-discord.desktop"
+  ".config/systemd/user/hyprland-session.target.d/30-cronos-autostart.conf"
 )
 declare -a modes=(
   "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0755"
+  "0644" "0644" "0644" "0644" "0644"
 )
 declare -a actions=()
 declare -a target_paths=()
