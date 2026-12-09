@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Spotify (cronos)
+Comment=Open Spotify on workspace 1 after Firefox.
+TryExec=spotify-launcher
+Exec=/usr/bin/sh -c "sleep 5; pgrep -x spotify >/dev/null 2>&1 || pgrep -x spotify-launcher >/dev/null 2>&1 || exec spotify-launcher"
+Icon=spotify
+Terminal=false
+StartupNotify=true
+X-GNOME-Autostart-enabled=true
