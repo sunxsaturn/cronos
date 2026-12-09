@@ -16,7 +16,9 @@ version_line="$(Hyprland --version 2>&1)" || fail "could not read the Hyprland v
 version="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<< "$version_line" | head -n 1)"
 [[ -n "$version" ]] || fail "could not parse Hyprland version from: $version_line"
 
-IFS=. read -r major minor patch <<< "$version"
+major="${version%%.*}"
+rest="${version#*.}"
+minor="${rest%%.*}"
 if (( major == 0 && minor < 57 )); then
   fail "Hyprland 0.57.0 or newer is required for the native session target; found $version."
 fi
