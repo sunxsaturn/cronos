@@ -41,8 +41,6 @@ if [[ -f "$RUNNER_DIR/.runner" ]]; then
 fi
 [[ ! -e "$RUNNER_DIR" && ! -L "$RUNNER_DIR" ]] ||
   fail "$RUNNER_DIR already exists but is not a recognized completed setup. It was left untouched."
-[[ ! -e /etc/systemd/system/actions.runner.sunxsaturn-cronos.*.service ]] ||
-  fail "a cronos runner service already exists. Inspect it before attempting another registration."
 
 sudo -v || fail "sudo authentication failed."
 
