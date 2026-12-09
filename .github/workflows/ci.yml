@@ -31,10 +31,9 @@ jobs:
           bash -n tests/test-package-source-check.sh
           bash -n tests/test-screenshot.sh
           bash -n tests/test-deploy-user-config.sh
-          luac5.4 -p config/hypr/dms/binds-user.lua
-          luac5.4 -p config/hypr/dms/layout.lua
-          luac5.4 -p config/hypr/dms/input.lua
-          luac5.4 -p config/hypr/dms/windowrules.lua
+          for file in config/hypr/dms/*.lua; do
+            LUA_CHECK_FILE="$file" lua5.4 -e 'assert(loadfile(os.getenv("LUA_CHECK_FILE")))'
+          done
       - name: ShellCheck
         run: |
           shellcheck install.sh scripts/check-official-packages.sh \
