@@ -116,7 +116,13 @@ if [[ "$CONFIRM_YES" -eq 0 ]]; then
   }
 fi
 
-state_root="${XDG_STATE_HOME:-$HOME_REAL/.local/state}/cronos"
+state_base="${XDG_STATE_HOME:-$HOME_REAL/.local/state}"
+state_real="$(realpath -m -- "$state_base")"
+case "$state_real/" in
+  "$HOME_REAL/"*) ;;
+  *) fail "XDG_STATE_HOME resolves outside HOME and was refused: $state_real" ;;
+esac
+state_root="$state_real/cronos"
 mkdir -p -- "$state_root"
 chmod 700 -- "$state_root"
 exec {lock_fd}>"$state_root/config-deploy.lock"
@@ -128,25 +134,33 @@ declare -a backed_up=()
 
 rollback() {
   local index path rel backup
+  local rollback_failed=0
   for ((index=${#changed[@]}-1; index>=0; index--)); do
     path="${changed[$index]}"
     rel="${backed_up[$index]}"
     if [[ -n "$rel" ]]; then
       backup="$backup_dir/$rel"
       if [[ -f "$backup" ]]; then
-        cp -a -- "$backup" "$path" || true
+        cp -a -- "$backup" "$path" || rollback_failed=1
+      else
+        rollback_failed=1
       fi
     else
-      rm -f -- "$path" || true
+      rm -f -- "$path" || rollback_failed=1
     fi
   done
+  return "$rollback_failed"
 }
 
 on_error() {
   local status=$?
   trap - ERR
-  rollback
-  printf 'Deployment failed; files changed by this run were rolled back.\n' >&2
+  if rollback; then
+    printf 'Deployment failed; files changed by this run were rolled back.\n' >&2
+  else
+    printf 'Deployment failed and rollback was incomplete. Inspect the affected paths and backup directory: %s\n' \
+      "${backup_dir:-not-created}" >&2
+  fi
   exit "$status"
 }
 
@@ -186,9 +200,12 @@ for i in "${!sources[@]}"; do
   fi
 
   if ! install -D -m "$mode" -- "$src" "$target"; then
-    rollback
     trap - ERR
-    fail "could not install $rel; files changed by this run were rolled back."
+    if rollback; then
+      fail "could not install $rel; files changed by this run were rolled back."
+    else
+      fail "could not install $rel; rollback was incomplete. Inspect $backup_dir."
+    fi
   fi
   printf 'INSTALLED %s\n' "$rel"
 done
