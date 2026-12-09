@@ -56,6 +56,27 @@ DMS does not launch XDG entries itself. On systemd, systemd-xdg-autostart-genera
 
 The workspace placement depends on the committed DMS window rules and real application window classes. App process names, systemd target activation, and login ordering remain runtime acceptance tests; CI validates only desktop-entry syntax and deployment behavior.
 
+## Swayimg image viewer
+
+The official Arch Extra package is swayimg 5.7-1 at the research date. This matters because the custom pointer-centered scroll callback is a Swayimg 5.7 API; do not silently downgrade the package to an older release. The profile is installed at ~/.config/swayimg/init.lua.
+
+- Starts in viewer mode, fullscreen, with no window decorations.
+- Opens images at real scale (100%), centered, preserving the image's aspect ratio.
+- Numeric adjacent-file ordering allows left/right keys to navigate the neighboring images; looping is enabled.
+- Keyboard zoom uses = and -, with Backspace restoring the original view scale and position.
+- Mouse wheel zooms around the pointer position.
+- T toggles an overlay with filename, format, file size, resolution, index, and zoom. It remains visible for 24 hours unless toggled earlier.
+- [ and ] rotate only the displayed view. cronos binds no export, save, delete, rename, or metadata-writing action, so viewing and rotation do not alter source image files.
+- S starts a looping slideshow. It begins sequentially at five seconds per image. + and - adjust the interval from 1 to 300 seconds; Ctrl+R selects random order; Ctrl+N restores sequential order; L toggles looping; arrow keys navigate manually; S or Escape returns to the viewer.
+- A dark background is used as the initial fallback. Matugen propagation and real monitor placement are not yet validated.
+
+The deterministic Lua test exercises config loading against a mocked Swayimg interface, the viewing/slideshow controls, the metadata fields, and the absence of source-file write/delete/rename bindings. CI does not substitute for testing with the installed binary on the physical Hyprland session.
+
+References:
+- Arch Extra — Swayimg 5.7-1: https://archlinux.org/packages/extra/x86_64/swayimg/
+- Upstream config reference: https://github.com/artemsen/swayimg/blob/master/CONFIG.md
+- Upstream default configuration example: https://github.com/artemsen/swayimg/blob/master/extra/example.lua
+
 ## Kitty and Zsh
 
 - Kitty uses JetBrains Mono Nerd Font Mono, 100,000 lines of scrollback, clipboard interoperability, URL detection with Firefox, split/tab shortcuts, font-size shortcuts, long-command completion notifications when unfocused, and close confirmations.
@@ -73,4 +94,4 @@ They do not choose mount points, write /etc/fstab, start services, refresh packa
 
 ## Validation status
 
-The Lua fragments are parsed in CI. Shell scripts are parsed and linted; screenshot behavior is tested with stub Hyprshot and clipboard programs. This is not a Hyprland/DMS runtime test, an SDDM login test, or physical AMD hardware validation.
+The DMS and Swayimg Lua profiles are syntax-checked in CI; Swayimg controls are exercised through a mocked Lua API. Shell scripts are parsed and linted; screenshot behavior is tested with stub Hyprshot and clipboard programs. This is not a Hyprland/DMS runtime test, an SDDM login test, or physical AMD hardware validation.
