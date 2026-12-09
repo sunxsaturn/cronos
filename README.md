@@ -22,6 +22,8 @@ cronos is an installer, configuration set, and maintenance system built around e
 
 Hyprland · Dux Shell (DMS) · Matugen · SDDM · PipeWire/WirePlumber · Thunar · Swayimg · Papers · Kitty · Zsh.
 
+Easy Effects starts in hidden service mode so audio processing can run after login without opening an extra window.
+
 The full approved choices and implementation boundaries are recorded in [the project specification](docs/PROJECT_SPEC.md), [decisions log](docs/DECISIONS.md), and [compatibility notes](docs/COMPATIBILITY.md).
 
 ## Installation command (reserved for the validated release)
