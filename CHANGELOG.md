@@ -15,6 +15,7 @@ All notable cronos changes will be documented here.
 - Added a guarded DMS session setup helper and tests for the Hyprland 0.57+ version requirement.
 - Added a Swayimg 5.7 profile and Lua tests for fullscreen, 100% scale, image navigation, metadata, zoom, temporary view rotation and slideshow controls without source-file write actions.
 - Added reversible Thunar preference configuration with dry-run preview, explicit apply, private backups, rollback, path containment and idempotency tests.
+- Added DMS-native wallpaper color integration: dark GTK/Adw and Papirus defaults, GTK-backed Qt theme settings, live Kitty Matugen includes and ANSI-based Starship prompt colors.
 - Extended the read-only package checker to validate the full transitive dependency closure in pacman print-only mode; fresh-Arch validation remains outstanding.
 - Configured GitHub Actions to run exclusively on the owner's physical Arch Linux machine. GitHub-hosted runners and pull-request triggers are disabled; CI performs no package installation.
 - Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
