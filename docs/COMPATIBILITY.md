@@ -2,11 +2,13 @@
 
 Research snapshot: 2026-12-09. These notes are evidence for planning, not proof of a working installation. Re-check upstream documentation and live Arch package metadata before every release.
 
-## Dux Shell
+## Dux Shell (DMS)
 
-- Arch lists `dux-shell` in Extra. The package description identifies it as a Quickshell-based Material 3 desktop shell; Matugen and NetworkManager appear as optional dependencies. [Arch package](https://archlinux.org/packages/extra/x86_64/dux-shell/)
-- Dux documentation says the stable Arch package is installed with pacman and pairs with the official Hyprland package. Do not use its AUR development builds. [Dux installation](https://duxlabs.dev/docs/dms/installation/)
-- Validate each desired panel, clipboard, notification, wallpaper, network, Bluetooth, and settings feature against the exact stable version installed. Do not infer support from a different distribution's package.
+- The official Arch Extra package is `dux-shell` 2.1.2-1 in the 2026-12-09 research snapshot. It is the stable package; do not use DMS development builds from the AUR. The package has hard dependencies on `accountsservice` and `quickshell`; Matugen and NetworkManager are optional integrations. [Arch package metadata](https://archlinux.org/packages/extra/x86_64/dux-shell/) · [DMS installation guide](https://duxlabs.dev/docs/dms/installation/)
+- The DMS 2.1 documentation lists its launcher, system tray, grouped notifications, NetworkManager/iwd networking, BlueZ Bluetooth, PipeWire audio, idle/power controls, lock screen, wallpaper manager, clipboard history, MPRIS media controls, theming, and multi-monitor support. Use these native features where validated; do not add Waybar, Fuzzel, SwayNC, or a second clipboard manager. [DMS 2.1 overview](https://duxlabs.dev/docs/dms/overview)
+- DMS 2.1 supports clipboard history persistence, manual clearing, configurable history size and retention, and a CLI to inspect or change those settings. The documented default keeps history persistent, with 100 entries, a 10 MiB per-entry limit, no automatic age clearing, and no clearing at startup. The 2.1 CLI exposes `dms cl clear` and `dms cl config set`. However, the reviewed 2.1 clipboard documentation does not establish reliable exclusion of sensitive entries marked by every originating application; do not claim that privacy feature is complete until tested. [DMS 2.1 clipboard documentation](https://duxlabs.dev/docs/dms/cli-clipboard)
+- DMS 2.1 release notes confirm clock-widget actions, bar-widget overflow priorities, notification-center button customization, and a widget editor. The exact requested module ordering, positioning, and appearance controls still need hands-on validation against the installed 2.1.2 package before acceptance. Do not copy 2.2-only IPC or settings instructions into the 2.1 configuration. [DMS 2.1 release notes](https://duxlabs.dev/blog/v2-1-release)
+- DMS provides idle and power management as well as a lock screen. cronos must explicitly keep idle-triggered blanking, automatic lock, suspend, and hibernation disabled while retaining manual locking. This needs runtime verification in DMS Settings and system policy; merely omitting Hypridle/Swayidle is not sufficient evidence.
 
 ## Swayimg
 
