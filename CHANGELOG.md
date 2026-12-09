@@ -11,4 +11,6 @@ All notable cronos changes will be documented here.
 - Added DMS 2.1 / Hyprland 0.57 Lua configuration fragments for shortcuts, input, layout and workspace/window rules.
 - Added Kitty, Zsh and Starship starter configurations.
 - Added a Hyprshot region wrapper that saves a PNG and copies the same image bytes to the Wayland clipboard.
+- Added a dry-run-first, user-only configuration deployer with preservation of non-empty files, backups, rollback and symlink containment tests.
+- Added DMS-native XDG autostart entries for Firefox, Spotify, Steam and Discord, with staggered launches, process checks, and a graphical toggle path.
 - Added base-session compatibility notes. Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
