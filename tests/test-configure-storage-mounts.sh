@@ -70,7 +70,7 @@ export CRONOS_STORAGE_BACKUP_ROOT="$TMP/backups"
 "$SCRIPT" --dry-run > "$TMP/dry-run.log"
 grep -q 'fstab action: add' "$TMP/dry-run.log" ||
   fail "missing fstab entry was not planned"
-grep -Fq 'UUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\040test-data ext4 defaults,nofail 0 2' "$TMP/dry-run.log" ||
+grep -Fq 'UUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\040test-data ext4 defaults,nofail 0 2' "$TMP/dry-run.log" ||
   fail "planned fstab line is wrong"
 cmp -s "$FSTAB" "$TMP/fstab.original" ||
   fail "dry-run modified fstab"
@@ -78,7 +78,7 @@ cmp -s "$FSTAB" "$TMP/fstab.original" ||
 [[ ! -e "$TMP/backups" ]] || fail "dry-run created backup files"
 printf 'PASS: dry-run plans the approved UUID mount and writes nothing\n'
 
-printf '\nUUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\\\040test-data ext4 defaults,nofail 0 2\n' >> "$FSTAB"
+printf '\nUUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\040test-data ext4 defaults,nofail 0 2\n' >> "$FSTAB"
 cp "$FSTAB" "$TMP/fstab.configured"
 "$SCRIPT" --dry-run > "$TMP/configured.log"
 grep -q 'fstab action: already-configured' "$TMP/configured.log" ||
@@ -95,7 +95,7 @@ printf 'PASS: escaped findmnt mount targets are normalized safely\n'
 
 # A mountpoint conflict must fail without changing the fstab.
 cat > "$FSTAB" <<'FSTAB'
-UUID=other-volume /mnt/cronos\\040test-data ext4 defaults,nofail 0 2
+UUID=other-volume /mnt/cronos\040test-data ext4 defaults,nofail 0 2
 FSTAB
 cp "$FSTAB" "$TMP/fstab.conflict"
 if "$SCRIPT" --dry-run > "$TMP/conflict.log" 2>&1; then
