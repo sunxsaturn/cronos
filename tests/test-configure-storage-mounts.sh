@@ -13,10 +13,8 @@ mkdir -p "$BIN"
 
 fail() { printf 'Storage mount test: FAIL: %s\n' "$*" >&2; exit 1; }
 
-cat > "$PLAN" <<PLAN
-# uuid\tmountpoint\tfstype\toptions
-17245c0f-83b2-4f51-ae23-fedac9c1c7c0\t$MOUNTPOINT\text4\tdefaults,nofail
-PLAN
+printf '# uuid\\tmountpoint\\tfstype\\toptions\\n%s\\t%s\\t%s\\t%s\\n' \\
+  '17245c0f-83b2-4f51-ae23-fedac9c1c7c0' "$MOUNTPOINT" 'ext4' 'defaults,nofail' > "$PLAN"
 cat > "$FSTAB" <<'FSTAB'
 # <file system> <dir> <type> <options> <dump> <pass>
 UUID=root-volume / ext4 defaults 0 1

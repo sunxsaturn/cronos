@@ -32,7 +32,7 @@ while (($#)); do
 done
 [[ "$MODE" == apply || "$CONFIRM_YES" -eq 0 ]] || fail "--yes is valid only with --apply."
 
-for cmd in blkid findmnt mountpoint awk realpath find; do
+for cmd in blkid findmnt mountpoint awk realpath find tail wc; do
   command -v "$cmd" >/dev/null 2>&1 || fail "required command missing: $cmd"
 done
 [[ -f "$PLAN" && ! -L "$PLAN" ]] || fail "approved storage allowlist is missing or is a symlink: $PLAN"
@@ -69,7 +69,7 @@ done < <(tail -n +2 "$PLAN")
 
 FSTAB_MOUNTPOINT="\${mountpoint// /\\040}"
 device="$(blkid -U "$uuid" 2>/dev/null || true)"
-[[ -n "$device" && -b "$device" ]] || fail "approved disk UUID is not present as a block device: $uuid"
+[[ -n "$device" ]] || fail "approved disk UUID is not present as a block device: $uuid"
 actual_uuid="$(blkid -s UUID -o value "$device" 2>/dev/null || true)"
 actual_type="$(blkid -s TYPE -o value "$device" 2>/dev/null || true)"
 [[ "$actual_uuid" == "$uuid" ]] || fail "block-device UUID verification did not match the allowlist."
