@@ -15,19 +15,33 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Install ShellCheck
+      - name: Install validators
         run: |
           sudo apt-get update
-          sudo apt-get install --yes shellcheck
-      - name: Validate Bash syntax
+          sudo apt-get install --yes shellcheck lua5.4
+      - name: Validate Bash and Lua syntax
         run: |
           bash -n install.sh
           bash -n scripts/check-official-packages.sh
+          bash -n scripts/cronos-screenshot.sh
+          bash -n scripts/storage-inventory.sh
+          bash -n scripts/preflight.sh
           bash -n tests/check-policy.sh
           bash -n tests/test-package-source-check.sh
+          bash -n tests/test-screenshot.sh
+          luac5.4 -p config/hypr/dms/binds-user.lua
+          luac5.4 -p config/hypr/dms/layout.lua
+          luac5.4 -p config/hypr/dms/input.lua
+          luac5.4 -p config/hypr/dms/windowrules.lua
       - name: ShellCheck
-        run: shellcheck install.sh scripts/check-official-packages.sh tests/check-policy.sh tests/test-package-source-check.sh
-      - name: Run package and safety policy checks
+        run: |
+          shellcheck install.sh scripts/check-official-packages.sh \
+            scripts/cronos-screenshot.sh scripts/storage-inventory.sh \
+            scripts/preflight.sh tests/check-policy.sh \
+            tests/test-package-source-check.sh tests/test-screenshot.sh
+      - name: Run repository safety policy checks
         run: bash tests/check-policy.sh
       - name: Test read-only package-source checker
         run: bash tests/test-package-source-check.sh
+      - name: Test screenshot save and clipboard workflow
+        run: bash tests/test-screenshot.sh
