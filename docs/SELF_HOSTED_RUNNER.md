@@ -9,7 +9,7 @@ First open [GitHub's new self-hosted runner page](https://github.com/sunxsaturn/
 Then run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setup-self-hosted-runner-v5.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setup-self-hosted-runner-v6.sh | bash
 ```
 
 Paste the temporary token when requested. The input is hidden and the token is used only to register the runner; it is not saved by the setup script.
