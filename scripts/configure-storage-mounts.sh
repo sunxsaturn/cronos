@@ -119,9 +119,14 @@ if [[ -n "$existing" ]]; then
   [[ "$(printf '%s\n' "$existing" | wc -l)" -eq 1 ]] ||
     fail "multiple fstab entries refer to this UUID or mountpoint."
   read -r existing_uuid existing_target existing_type existing_options existing_dump existing_pass <<< "$existing"
-  [[ "$existing_uuid" == "UUID=$uuid" && "$existing_target" == "$FSTAB_MOUNTPOINT" &&
-     "$existing_type" == "$fstype" && "$existing_options" == "$options" ]] ||
-    fail "an existing fstab entry conflicts with the approved storage allowlist; it was preserved."
+  [[ "$existing_uuid" == "UUID=$uuid" ]] ||
+    fail "existing mountpoint uses source ${existing_uuid}; expected UUID=${uuid}; fstab entry preserved."
+  [[ "$existing_target" == "$FSTAB_MOUNTPOINT" ]] ||
+    fail "existing approved UUID uses mountpoint ${existing_target}; expected ${FSTAB_MOUNTPOINT}; fstab entry preserved."
+  [[ "$existing_type" == "$fstype" ]] ||
+    fail "existing approved UUID uses filesystem ${existing_type}; expected ${fstype}; fstab entry preserved."
+  [[ "$existing_options" == "$options" ]] ||
+    fail "existing approved UUID has mount options ${existing_options}; expected ${options}; fstab entry preserved."
   fstab_action="already-configured"
 fi
 

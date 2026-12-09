@@ -25,7 +25,7 @@
 - [x] Confirmed the owner-machine-only CI workflow passes on the registered Arch host, including Bash syntax, ShellCheck, Lua, desktop-entry, Thunar and theme configuration checks. No GitHub-hosted jobs ran.
 - [x] Ran the read-only required-package and full dependency-closure check against the physical Arch runner's cached official sync databases; the owner-machine CI passed without refreshing or changing pacman state.
 - [ ] Validate all packages against freshly synchronized official Arch metadata on a fresh minimal Arch installation; cached databases do not satisfy this release gate.
-- [ ] Review the physical data-disk mount dry-run output and determine whether its existing fstab entry already satisfies the approved UUID/mountpoint/options. The helper's privileged apply path has not been run.
+- [ ] Review the physical data-disk mount dry-run warning and reconcile any pre-existing fstab source, mountpoint, filesystem, or option differences without overwriting user choices. The helper's privileged apply path has not been run.
 - [ ] Implement the remaining privileged package/system configuration transaction and integrate tested components into the public installer.
 - [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
