@@ -25,10 +25,39 @@ done
 cat > "$TEMP_ROOT/pacman" <<'PACMAN'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-[[ "${1:-}" == -Sl && -n "${2:-}" ]] || exit 90
-repo="$2"
-[[ -r "${CRONOS_TEST_DB:?}/$repo" ]] || exit 91
-cat "$CRONOS_TEST_DB/$repo"
+case "${1:-}" in
+  -Sl)
+    [[ -n "${2:-}" ]] || exit 90
+    repo="$2"
+    [[ -r "${CRONOS_TEST_DB:?}/$repo" ]] || exit 91
+    cat "$CRONOS_TEST_DB/$repo"
+    ;;
+  --sync)
+    [[ "${CRONOS_TEST_RESOLVE_FAIL:-0}" != 1 ]] || {
+      printf 'mock dependency resolution failure\\n' >&2
+      exit 93
+    }
+    shift
+    targets=()
+    while (($#)); do
+      case "$1" in
+        --print|--noconfirm) shift ;;
+        --print-format) shift 2 ;;
+        */*) targets+=("$1"); shift ;;
+        *) printf 'unexpected resolver argument: %s\\n' "$1" >&2; exit 94 ;;
+      esac
+    done
+    printf '%s\\n' "${targets[@]}"
+    printf 'core/glibc\\n'
+    if [[ "${CRONOS_TEST_BAD_CLOSURE:-0}" == 1 ]]; then
+      printf 'aur/foreign-dependency\\n'
+    fi
+    ;;
+  *)
+    printf 'unexpected pacman invocation\\n' >&2
+    exit 95
+    ;;
+esac
 PACMAN
 
 cat > "$TEMP_ROOT/pacman-conf" <<'PACMANCONF'
@@ -52,9 +81,10 @@ run_check() {
     "$CHECKER" --status required
 }
 
-run_check > "$TEMP_ROOT/pass.log" || fail "valid official package database was rejected"
+run_check > "$TEMP_ROOT/pass.log" || fail "valid official package databases and dependency closure were rejected"
 grep -q 'Resolved ' "$TEMP_ROOT/pass.log" || fail "success summary was not printed"
-pass "required manifest packages resolve from their declared official repositories"
+grep -q 'OK  dependency core/glibc' "$TEMP_ROOT/pass.log" || fail "transitive official dependency was not checked"
+pass "direct manifest packages and transitive dependencies resolve from official repositories"
 
 cp -a "$TEMP_ROOT/db" "$TEMP_ROOT/missing-db"
 grep -v '^extra dux-shell ' "$TEMP_ROOT/missing-db/extra" > "$TEMP_ROOT/missing-db/extra.new" || true
@@ -82,4 +112,20 @@ fi
 grep -q "multilib" "$TEMP_ROOT/multilib.log" || fail "disabled-repository error was not identified"
 pass "disabled official repositories block packages that require them"
 
-printf '\nAll package-source resolver tests passed.\n'
+if CRONOS_PACMAN="$TEMP_ROOT/pacman" CRONOS_PACMAN_CONF="$TEMP_ROOT/pacman-conf" \
+  CRONOS_TEST_DB="$TEMP_ROOT/db" CRONOS_TEST_BAD_CLOSURE=1 \
+  "$CHECKER" --status required >"$TEMP_ROOT/bad-closure.log" 2>&1; then
+  fail "dependency closure from an unapproved source was incorrectly accepted"
+fi
+grep -q "foreign-dependency" "$TEMP_ROOT/bad-closure.log" || fail "unapproved dependency error did not identify the package"
+pass "unapproved transitive dependency sources are rejected"
+
+if CRONOS_PACMAN="$TEMP_ROOT/pacman" CRONOS_PACMAN_CONF="$TEMP_ROOT/pacman-conf" \
+  CRONOS_TEST_DB="$TEMP_ROOT/db" CRONOS_TEST_RESOLVE_FAIL=1 \
+  "$CHECKER" --status required >"$TEMP_ROOT/resolve-fail.log" 2>&1; then
+  fail "dependency resolution failure was incorrectly accepted"
+fi
+grep -q "full dependency closure" "$TEMP_ROOT/resolve-fail.log" || fail "resolver failure error was not identified"
+pass "incomplete dependency resolution fails closed"
+
+printf '\\nAll package-source resolver tests passed.\\n'
