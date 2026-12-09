@@ -33,6 +33,8 @@ curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh |
 This command is not ready for use yet. The guarded installer currently exits without making changes.
 
 ## Development and CI
+The first-run DMS safety migration is installed through the session setup helper; it does not rewrite an existing DMS profile and remains user-editable after application.
+
 
 GitHub is the source of truth. **Every CI job runs exclusively on the owner's physical Arch Linux machine** using the registered `cronos-arch` self-hosted runner. No GitHub-hosted runner is configured. CI runs on pushes to `main` and manual dispatch; pull-request workflows are intentionally disabled so untrusted code cannot execute on the persistent desktop runner.
 
