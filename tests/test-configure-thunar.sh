@@ -56,7 +56,7 @@ reset_case() {
   rm -rf "$DB" "$HOME_DIR"; mkdir -p "$DB" "$HOME_DIR"
   export HOME="$HOME_DIR" XDG_STATE_HOME="$HOME_DIR/.local/state"
   export MOCK_DB="$DB" PATH="$BIN:/usr/bin:/bin" CRONOS_XFCONF_QUERY="$BIN/xfconf-query"
-  export MOCK_FAIL_PROPERTY= MOCK_FAIL_MARKER="$TMP/fail-once" MOCK_FAIL_LIST=0
+  export MOCK_FAIL_PROPERTY='' MOCK_FAIL_MARKER="$TMP/fail-once" MOCK_FAIL_LIST=0
 }
 seed() {
   local key
