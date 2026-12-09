@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+DEPLOYER="$ROOT/scripts/deploy-user-config.sh"
+TEMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/cronos-deploy-test.XXXXXXXX")"
+trap 'rm -rf -- "$TEMP_ROOT"' EXIT
+
+fail() { printf 'TEST FAILURE: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
+
+mkdir -p "$TEMP_ROOT/home/.config/kitty"
+printf 'existing user Kitty configuration\n' > "$TEMP_ROOT/home/.config/kitty/kitty.conf"
+: > "$TEMP_ROOT/home/.zshrc"
+cp "$TEMP_ROOT/home/.config/kitty/kitty.conf" "$TEMP_ROOT/kitty.original"
+
+run_deployer() {
+  HOME="$TEMP_ROOT/home" \
+  XDG_STATE_HOME="$TEMP_ROOT/state" \
+    bash "$DEPLOYER" "$@"
+}
+
+run_deployer --dry-run > "$TEMP_ROOT/dry-run.log"
+[[ ! -e "$TEMP_ROOT/home/.config/hypr/dms/layout.lua" ]] ||
+  fail "dry-run created a configuration file"
+grep -q 'skip-nonempty.*config/kitty/kitty.conf' "$TEMP_ROOT/dry-run.log" ||
+  fail "dry-run did not identify a protected non-empty user file"
+pass "dry-run previews without creating files"
+
+run_deployer --apply --yes > "$TEMP_ROOT/apply.log"
+[[ -s "$TEMP_ROOT/home/.config/hypr/dms/layout.lua" ]] ||
+  fail "DMS layout fragment was not installed"
+[[ -x "$TEMP_ROOT/home/.local/bin/cronos-screenshot" ]] ||
+  fail "screenshot helper was not installed as executable"
+cmp -s "$TEMP_ROOT/kitty.original" "$TEMP_ROOT/home/.config/kitty/kitty.conf" ||
+  fail "non-empty Kitty configuration was overwritten"
+[[ -s "$TEMP_ROOT/home/.zshrc" ]] ||
+  fail "empty Zsh configuration placeholder was not populated"
+pass "apply installs missing defaults and preserves non-empty user files"
+
+backup_file="$(find "$TEMP_ROOT/state/cronos" -type f -path '*/config-backups-*/*.zshrc' -print -quit)"
+[[ -n "$backup_file" && ! -s "$backup_file" ]] ||
+  fail "empty pre-existing .zshrc was not backed up"
+pass "empty configuration placeholders are backed up before replacement"
+
+before="$(sha256sum "$TEMP_ROOT/home/.zshrc" | cut -d ' ' -f 1)"
+run_deployer --apply --yes > "$TEMP_ROOT/repeat.log"
+after="$(sha256sum "$TEMP_ROOT/home/.zshrc" | cut -d ' ' -f 1)"
+[[ "$before" == "$after" ]] || fail "repeat deployment changed a non-empty managed file"
+grep -q 'skip-nonempty.*\.zshrc' "$TEMP_ROOT/repeat.log" ||
+  fail "repeat deployment did not preserve the non-empty .zshrc"
+pass "repeat deployment is idempotent and preserves later user edits"
+
+mkdir -p "$TEMP_ROOT/outside"
+mkdir -p "$TEMP_ROOT/unsafe-home/.config"
+ln -s "$TEMP_ROOT/outside" "$TEMP_ROOT/unsafe-home/.config/hypr"
+if HOME="$TEMP_ROOT/unsafe-home" XDG_STATE_HOME="$TEMP_ROOT/unsafe-state" \
+  bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/unsafe.log" 2>&1; then
+  fail "symlink path escaping HOME was incorrectly accepted"
+fi
+[[ ! -e "$TEMP_ROOT/outside/dms" ]] ||
+  fail "deployment wrote outside HOME through a symlink"
+pass "symlinked destination paths escaping HOME are rejected"
+
+printf '\nUser configuration deployment tests passed.\n'
