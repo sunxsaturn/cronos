@@ -69,8 +69,8 @@ declare -a actions=()
 declare -a target_paths=()
 
 for i in "${!sources[@]}"; do
-  src="${sources[$i]}"
-  rel="${destinations[$i]}"
+  src="${sources[i]}"
+  rel="${destinations[i]}"
   [[ -f "$src" ]] || fail "required source file is missing: $src"
 
   target="$HOME_REAL/$rel"
@@ -80,24 +80,24 @@ for i in "${!sources[@]}"; do
     *) fail "destination resolves outside HOME and was refused: $target" ;;
   esac
 
-  target_paths[$i]="$target"
+  target_paths[i]="$target"
   if [[ -L "$target" ]]; then
-    actions[$i]="skip-symlink"
+    actions[i]="skip-symlink"
   elif [[ -e "$target" && ! -f "$target" ]]; then
-    actions[$i]="skip-nonfile"
+    actions[i]="skip-nonfile"
   elif [[ -f "$target" && -s "$target" ]]; then
-    actions[$i]="skip-nonempty"
+    actions[i]="skip-nonempty"
   elif [[ -f "$target" ]]; then
-    actions[$i]="backup-empty"
+    actions[i]="backup-empty"
   else
-    actions[$i]="create"
+    actions[i]="create"
   fi
 done
 
 printf 'cronos user configuration deployment (%s)\n' "$MODE"
 printf 'Target home: %s\n\n' "$HOME_REAL"
 for i in "${!sources[@]}"; do
-  printf '%-18s %s\n' "${actions[$i]}" "${destinations[$i]}"
+  printf '%-18s %s\n' "${actions[i]}" "${destinations[i]}"
 done
 printf '\n'
 
@@ -166,13 +166,13 @@ on_error() {
 
 trap on_error ERR
 for i in "${!sources[@]}"; do
-  action="${actions[$i]}"
+  action="${actions[i]}"
   [[ "$action" == "create" || "$action" == "backup-empty" ]] || continue
 
-  target="${target_paths[$i]}"
-  rel="${destinations[$i]}"
-  src="${sources[$i]}"
-  mode="${modes[$i]}"
+  target="${target_paths[i]}"
+  rel="${destinations[i]}"
+  src="${sources[i]}"
+  mode="${modes[i]}"
 
   # Re-check immediately before writing; do not clobber a file created since preview.
   if [[ -e "$target" || -L "$target" ]]; then
