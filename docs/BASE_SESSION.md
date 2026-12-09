@@ -100,6 +100,10 @@ These files are deployed only when the corresponding destination is absent or em
 
 Validation: CI tests the configuration/deployment contract. GTK/Qt/Kitty runtime recoloring, icon consistency and real wallpaper rotation still require the fresh physical desktop session.
 
+## Local wallpaper-library discovery
+
+The physical-runner diagnostic inspects the expected `/mnt/SSD SATA` data volume only when that path is itself a mount point. It reports aggregate image counts and candidate directories, never individual filenames, and never writes, mounts, deletes, or reorganizes anything. This is used to select the existing folder before the DMS 60-second rotation profile is configured. The originals remain in place.
+
 ## DMS first-run power and screen policy
 
 DMS 2.1 exposes monitor-off, auto-lock and suspend timeouts for AC and battery operation through Settings → Power & battery. Cronos applies and verifies these safety values once on a fresh DMS profile.

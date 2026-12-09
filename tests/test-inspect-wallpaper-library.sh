@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT="$ROOT_DIR/scripts/inspect-wallpaper-library.sh"
+TMP="$(mktemp -d)"
+trap 'rm -rf -- "$TMP"' EXIT
+BIN="$TMP/bin"
+LIB="$TMP/library"
+HOME_DIR="$TMP/home"
+mkdir -p "$BIN" "$LIB/Wallpapers/Blue" "$LIB/Wallpapers/Red" "$HOME_DIR"
+
+fail() { printf 'Wallpaper inventory test: FAIL: %s\n' "$*" >&2; exit 1; }
+cat > "$BIN/mountpoint" <<'MOCK'
+#!/usr/bin/env bash
+[[ "${MOCK_MOUNTED:-0}" == 1 ]]
+MOCK
+chmod +x "$BIN/mountpoint"
+: > "$LIB/Wallpapers/Blue/blue-01.jpg"
+: > "$LIB/Wallpapers/Blue/blue-02.png"
+: > "$LIB/Wallpapers/Red/red-01.webp"
+
+export HOME="$HOME_DIR"
+export CRONOS_WALLPAPER_LIBRARY_ROOT="$LIB"
+export PATH="$BIN:$PATH"
+
+MOCK_MOUNTED=0 "$SCRIPT" > "$TMP/unmounted.log"
+grep -qx 'LIBRARY_MOUNTED=no' "$TMP/unmounted.log" ||
+  fail "unmounted volume was not rejected"
+grep -q 'No files were inspected' "$TMP/unmounted.log" ||
+  fail "unmounted path was searched"
+printf 'PASS: inventory does not inspect an unmounted data volume\n'
+
+MOCK_MOUNTED=1 "$SCRIPT" > "$TMP/mounted.log"
+grep -qx 'LIBRARY_MOUNTED=yes' "$TMP/mounted.log" ||
+  fail "mounted volume was not recognized"
+grep -qx 'IMAGE_FILES=3' "$TMP/mounted.log" ||
+  fail "image count is inaccurate"
+grep -q '2[[:space:]]\+.*Wallpapers/Blue' "$TMP/mounted.log" ||
+  fail "directory counts were not grouped"
+grep -q '1[[:space:]]\+.*Wallpapers/Red' "$TMP/mounted.log" ||
+  fail "second directory count missing"
+! grep -q 'blue-01.jpg' "$TMP/mounted.log" ||
+  fail "inventory must not print individual image filenames"
+printf 'PASS: image totals and candidate directories are reported without listing files\n'
+
+[[ ! -e "$HOME_DIR/.local/state/dms/session.json" ]] ||
+  fail "inventory created DMS state"
+[[ -f "$LIB/Wallpapers/Blue/blue-01.jpg" ]] ||
+  fail "inventory altered source image"
+printf 'PASS: inventory is read-only\n'
+printf '\nWallpaper inventory tests: PASS\n'

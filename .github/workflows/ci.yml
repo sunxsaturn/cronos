@@ -46,6 +46,12 @@ jobs:
       - name: Run repository safety policy checks
         run: bash tests/check-policy.sh
 
+      - name: Inspect the local wallpaper library (read-only; owner machine only)
+        run: bash scripts/inspect-wallpaper-library.sh
+
+      - name: Test wallpaper library inventory safety
+        run: bash tests/test-inspect-wallpaper-library.sh
+
       - name: Resolve required packages from official Arch repositories (read-only)
         run: bash scripts/check-official-packages.sh --status required
 

@@ -23,3 +23,5 @@ All notable cronos changes will be documented here.
 - Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
 
 - Added Easy Effects background-mode autostart with duplicate-process protection and a DMS graphical enable/disable control.
+
+- Added read-only wallpaper-library discovery on the physical Arch runner; it checks the secondary volume is mounted before inspecting it and reports aggregate image counts without changing the disk or DMS state.
