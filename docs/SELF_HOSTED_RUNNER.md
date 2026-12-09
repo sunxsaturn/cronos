@@ -4,15 +4,17 @@ This optional setup registers the physical Arch Linux x86_64 machine as a reposi
 
 ## One-command setup
 
-Create a **fine-grained personal access token** for only `sunxsaturn/cronos` with the repository permission **Administration: Read and write**. Your GitHub account must have repository administrator access. The token is used once to request a short-lived registration token; the setup script does not save the personal access token.
+First open [GitHub's new self-hosted runner page](https://github.com/sunxsaturn/cronos/settings/actions/runners/new). Choose **Linux** and **x64**. GitHub displays a temporary runner registration token inside the `config.sh` command. Copy only the token value; it expires after one hour.
 
-Run this command in a terminal in your Arch desktop session:
+Then run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setup-self-hosted-runner-v3.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setup-self-hosted-runner-v4.sh | bash
 ```
 
-The script asks for the fine-grained token with hidden terminal input. It downloads the latest stable official GitHub Actions runner, verifies the archive against GitHub's published SHA-256 digest, registers the machine with the custom label `cronos-arch`, and enables a user-level systemd service. It does not use sudo, create system accounts, write under /opt, or change system-file ownership and permissions.
+Paste the temporary token when requested. The input is hidden and the token is used only to register the runner; it is not saved by the setup script.
+
+The script downloads the latest stable official GitHub Actions runner, verifies the archive against GitHub's published SHA-256 digest, registers the machine with the custom label `cronos-arch`, and enables a user-level systemd service. It does not use sudo, request a personal access token, create system accounts, write under /opt, or change system-file ownership and permissions.
 
 ## Execution identity and safety
 
