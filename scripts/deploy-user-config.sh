@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+MODE="dry-run"
+LOCK_FILE=""
+
+fail() {
+  printf 'cronos config deployment: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage: scripts/deploy-user-config.sh [--dry-run | --apply]
+
+Preview is the default. --apply requires typing yes.
+Only files beneath the current user's HOME are considered.
+Non-empty files and symlinks are preserved and skipped.
+Empty placeholders are backed up before being populated.
+This script never runs as root and never changes system configuration.
+USAGE
+}
+
+while (($#)); do
+  case "$1" in
+    --dry-run) MODE="dry-run"; shift ;;
+    --apply) MODE="apply"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) fail "unknown argument: $1 (try --help)" ;;
+  esac
+done
+
+[[ "$EUID" -ne 0 ]] || fail "do not run as root; run it as the desktop user."
+[[ -n "${HOME:-}" && -d "$HOME" ]] || fail "HOME must exist."
+command -v realpath >/dev/null 2>&1 || fail "realpath is required."
+command -v install >/dev/null 2>&1 || fail "install (coreutils) is required."
+command -v flock >/dev/null 2>&1 || fail "flock (util-linux) is required."
+
+HOME_REAL="$(realpath -e -- "$HOME")"
+declare -a sources=(
+  "$ROOT/config/hypr/dms/binds-user.lua"
+  "$ROOT/config/hypr/dms/layout.lua"
+  "$ROOT/config/hypr/dms/input.lua"
+  "$ROOT/config/hypr/dms/windowrules.lua"
+  "$ROOT/config/kitty/kitty.conf"
+  "$ROOT/config/kitty/cronos-matugen.conf"
+  "$ROOT/config/zsh/.zshrc"
+  "$ROOT/config/starship/starship.toml"
+  "$ROOT/scripts/cronos-screenshot.sh"
+)
+declare -a destinations=(
+  ".config/hypr/dms/binds-user.lua"
+  ".config/hypr/dms/layout.lua"
+  ".config/hypr/dms/input.lua"
+  ".config/hypr/dms/windowrules.lua"
+  ".config/kitty/kitty.conf"
+  ".config/kitty/cronos-matugen.conf"
+  ".zshrc"
+  ".config/starship.toml"
+  ".local/bin/cronos-screenshot"
+)
+declare -a modes=(
+  "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0755"
+)
+declare -a actions=()
+declare -a target_paths=()
+declare -a backup_paths=()
+
+for i in "${!sources[@]}"; do
+  src="${sources[$i]}"
+  rel="${destinations[$i]}"
+  [[ -f "$src" ]] || fail "required source file is missing: $src"
+
+  target="$HOME_REAL/$rel"
+  parent_real="$(realpath -m -- "$(dirname -- "$target")")"
+  case "$parent_real/" in
+    "$HOME_REAL/"*) ;;
+    *) fail "destination resolves outside HOME and was refused: $target" ;;
+  esac
+
+  target_paths[$i]="$target"
+  if [[ -L "$target" ]]; then
+    actions[$i]="skip-symlink"
+  elif [[ -e "$target" && ! -f "$target" ]]; then
+    actions[$i]="skip-nonfile"
+  elif [[ -f "$target" && -s "$target" ]]; then
+    actions[$i]="skip-nonempty"
+  elif [[ -f "$target" ]]; then
+    actions[$i]="backup-empty"
+  else
+    actions[$i]="create"
+  fi
+done
+
+printf 'cronos user configuration deployment (%s)\n' "$MODE"
+printf 'Target home: %s\n\n' "$HOME_REAL"
+for i in "${!sources[@]}"; do
+  printf '%-18s %s\n' "${actions[$i]}" "${destinations[$i]}"
+done
+printf '\n'
+
+if [[ "$MODE" == "dry-run" ]]; then
+  printf 'Preview only. No files or directories were changed.\n'
+  exit 0
+fi
+
+if [[ ! -t 0 ]]; then
+  fail "--apply requires an interactive confirmation; no files were changed."
+fi
+printf 'Install missing cronos defaults? Existing non-empty files and symlinks will be skipped. [yes/NO] '
+IFS= read -r answer
+[[ "$answer" == "yes" ]] || {
+  printf 'Cancelled. No files were changed.\n'
+  exit 0
+}
+
+state_root="${XDG_STATE_HOME:-$HOME_REAL/.local/state}/cronos"
+mkdir -p -- "$state_root"
+chmod 700 -- "$state_root"
+exec {lock_fd}>"$state_root/config-deploy.lock"
+flock -n "$lock_fd" || fail "another cronos configuration deployment is running."
+
+backup_dir=""
+declare -a changed=()
+declare -a backed_up=()
+
+rollback() {
+  local index path rel backup
+  for ((index=${#changed[@]}-1; index>=0; index--)); do
+    path="${changed[$index]}"
+    rel="${backed_up[$index]}"
+    if [[ -n "$rel" ]]; then
+      backup="$backup_dir/$rel"
+      if [[ -f "$backup" ]]; then
+        cp -a -- "$backup" "$path" || true
+      fi
+    else
+      rm -f -- "$path" || true
+    fi
+  done
+}
+
+failed=0
+for i in "${!sources[@]}"; do
+  action="${actions[$i]}"
+  [[ "$action" == "create" || "$action" == "backup-empty" ]] || continue
+
+  target="${target_paths[$i]}"
+  rel="${destinations[$i]}"
+  src="${sources[$i]}"
+  mode="${modes[$i]}"
+
+  # Re-check immediately before writing; do not clobber a file created since preview.
+  if [[ -e "$target" || -L "$target" ]]; then
+    if [[ "$action" == "backup-empty" && -f "$target" && ! -s "$target" ]]; then
+      :
+    else
+      printf 'SKIP (changed since preview): %s\n' "$rel" >&2
+      continue
+    fi
+  fi
+
+  mkdir -p -- "$(dirname -- "$target")"
+  if [[ "$action" == "backup-empty" ]]; then
+    if [[ -z "$backup_dir" ]]; then
+      backup_dir="$(mktemp -d "$state_root/config-backups-XXXXXXXX")" || fail "could not create backup directory."
+      chmod 700 -- "$backup_dir"
+    fi
+    mkdir -p -- "$backup_dir/$(dirname -- "$rel")"
+    cp -a -- "$target" "$backup_dir/$rel"
+    changed+=("$target")
+    backed_up+=("$rel")
+  else
+    changed+=("$target")
+    backed_up+=("")
+  fi
+
+  if ! install -D -m "$mode" -- "$src" "$target"; then
+    failed=1
+    break
+  fi
+  printf 'INSTALLED %s\n' "$rel"
+done
+
+if [[ "$failed" -ne 0 ]]; then
+  rollback
+  fail "deployment failed; all files changed by this run were rolled back."
+fi
+
+if [[ -n "$backup_dir" ]]; then
+  printf '\nEmpty prior files were backed up to: %s\n' "$backup_dir"
+fi
+printf '\nConfiguration deployment completed. Non-empty existing files were preserved.\n'
