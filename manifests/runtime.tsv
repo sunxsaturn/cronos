@@ -3,5 +3,3 @@ accountsservice	extra	required	DMS runtime integration dependency
 playerctl	extra	required	MPRIS media controls where needed
 wtype	extra	optional	DMS clipboard paste integration where needed
 qt6ct	extra	optional	Qt6 theme integration if required by selected applications
-tesseract-data-eng	extra	candidate	OCR language data; avoid duplicate when desktop manifest resolves this candidate
-tesseract-data-por	extra	candidate	OCR language data; avoid duplicate when desktop manifest resolves this candidate
