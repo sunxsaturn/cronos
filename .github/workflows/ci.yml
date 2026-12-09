@@ -58,6 +58,9 @@ jobs:
       - name: Test official package-source and dependency policy
         run: bash tests/test-package-source-check.sh
 
+      - name: Test safe local storage mount planning
+        run: bash tests/test-configure-storage-mounts.sh
+
       - name: Test Hyprshot save and clipboard workflow
         run: bash tests/test-screenshot.sh
 

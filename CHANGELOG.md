@@ -27,3 +27,5 @@ All notable cronos changes will be documented here.
 - Added read-only wallpaper-library discovery on the physical Arch runner; it checks the secondary volume is mounted, confirms its expected UUID, and counts only plausible wallpaper/background directories without changing the disk or DMS state.
 
 - Added a first-run DMS wallpaper initializer that creates a 100-link user catalogue and enables sequential 60-second wallpaper cycling only when the approved data volume provides at least 100 local images. It preserves originals and existing DMS session state; the currently discovered library contains 48 supported files, so initial seeding is skipped safely.
+
+- Added a dry-run-first, explicit-allowlist storage mount helper for the approved ext4 data SSD. It preserves existing contents, rejects conflicts and root/boot devices, backs up fstab before apply, and uses `defaults,nofail`.

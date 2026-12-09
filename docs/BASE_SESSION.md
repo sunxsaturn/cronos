@@ -100,6 +100,14 @@ These files are deployed only when the corresponding destination is absent or em
 
 Validation: CI tests the configuration/deployment contract. GTK/Qt/Kitty runtime recoloring, icon consistency and real wallpaper rotation still require the fresh physical desktop session.
 
+## Approved secondary data volume
+
+The user-approved data disk is the ext4 filesystem with UUID `17245c0f-83b2-4f51-ae23-fedac9c1c7c0`, mounted at `/mnt/SSD SATA` with `defaults,nofail`. The helper reads the explicit local allowlist and never scans for or chooses an arbitrary disk. It refuses root/boot devices, filesystem mismatches, UUID/mountpoint conflicts, non-empty unmounted mountpoint directories, and volumes mounted elsewhere. Existing fstab entries are preserved unless they exactly match the approved plan.
+
+`scripts/configure-storage-mounts.sh` is dry-run by default. Applying the change requires root and explicit confirmation; it makes a private fstab backup before atomic replacement, creates only an empty mountpoint directory if needed, and attempts a normal mount. If mounting fails, the `nofail` fstab entry is retained so boot is not blocked. It never formats, repartitions, relabels, erases, or edits files on the data volume.
+
+CI tests only the read-only planner against mocked devices and a temporary fstab. The privileged apply path remains a physical-install acceptance test.
+
 ## Local wallpaper-library discovery
 
 The physical-runner diagnostic inspects the expected `/mnt/SSD SATA` data volume only when that path is itself a mount point. It reports the expected disk UUID/mount metadata plus aggregate image counts for candidate wallpaper/background folders and common user wallpaper locations. It never prints individual filenames and never writes, mounts, deletes, or reorganizes anything. This is used to select the existing folder before the DMS 60-second rotation profile is configured. The originals remain in place.
