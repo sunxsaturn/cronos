@@ -123,6 +123,38 @@ for entry in "${selected_packages[@]}"; do
   printf 'OK  %s/%s\n' "$repo" "$package"
 done
 
-printf '\nResolved %d package entries across %d manifest files using enabled official repositories.\n' \
-  "${#selected_packages[@]}" "$manifest_count"
+# Resolve the full dependency closure in pacman's print-only mode. This
+# uses the existing sync databases and performs no downloads or installation.
+if ! "$PACMAN_BIN" --sync --print --print-format '%r/%n' --noconfirm \
+  "${selected_packages[@]}" >"$cache_dir/dependency-closure.list" 2>"$cache_dir/dependency-closure.err"; then
+  details="$(<"$cache_dir/dependency-closure.err")"
+  fail "pacman could not resolve the full dependency closure from the enabled official repositories. $details"
+fi
+[[ -s "$cache_dir/dependency-closure.list" ]] ||
+  fail "pacman returned an empty dependency closure; package sources cannot be verified"
+
+declare -A closure_seen=()
+while IFS= read -r entry || [[ -n "$entry" ]]; do
+  [[ -n "$entry" ]] || continue
+  if [[ ! "$entry" =~ ^([a-z][a-z0-9_-]*)/([a-z0-9][a-z0-9@._+-]*)$ ]]; then
+    fail "pacman returned an unrecognized dependency source entry: '$entry'"
+  fi
+  repo="${BASH_REMATCH[1]}"
+  package="${BASH_REMATCH[2]}"
+  [[ -n "${enabled_repos[$repo]+x}" ]] ||
+    fail "dependency '$package' resolved from an unapproved or disabled repository '$repo'"
+  closure_seen["$entry"]=1
+done < "$cache_dir/dependency-closure.list"
+
+for entry in "${selected_packages[@]}"; do
+  [[ -n "${closure_seen[$entry]+x}" ]] ||
+    fail "pacman dependency preview did not include declared package '$entry'; verification is incomplete"
+done
+
+for entry in "${!closure_seen[@]}"; do
+  printf 'OK  dependency %s\\n' "$entry"
+done
+
+printf '\\nResolved %d direct package entries across %d manifest files and %d unique official packages in the full dependency closure.\\n' \\
+  "${#selected_packages[@]}" "$manifest_count" "${#closure_seen[@]}"
 printf 'No package installation, database refresh, repository edit, or system change was performed.\n'
