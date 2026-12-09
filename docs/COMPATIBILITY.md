@@ -10,6 +10,16 @@ Research snapshot: 2026-12-09. These notes are evidence for planning, not proof 
 - DMS 2.1 release notes confirm clock-widget actions, bar-widget overflow priorities, notification-center button customization, and a widget editor. The exact requested module ordering, positioning, and appearance controls still need hands-on validation against the installed 2.1.2 package before acceptance. Do not copy 2.2-only IPC or settings instructions into the 2.1 configuration. [DMS 2.1 release notes](https://duxlabs.dev/blog/v2-1-release)
 - DMS provides idle and power management as well as a lock screen. cronos must explicitly keep idle-triggered blanking, automatic lock, suspend, and hibernation disabled while retaining manual locking. This needs runtime verification in DMS Settings and system policy; merely omitting Hypridle/Swayidle is not sufficient evidence.
 
+## Wallpaper-derived application theming
+
+- DMS 2.1 is the single owner of the Matugen workflow. Its native theme generation refreshes supported application themes on wallpaper changes and theme switches; cronos must not add a second wallpaper/color daemon. DMS exposes source-color selection in Settings → Theme & Colors. [DMS application theming](https://duxlabs.dev/docs/dms/application-themes)
+- DMS documents a native Kitty theme integration. Its generated `dank-theme.conf` and `dank-tabs.conf` should be included after cronos's dark fallback. `dynamic_background_opacity yes` allows opacity updates to affect already-open Kitty windows. [DMS Kitty integration](https://duxlabs.dev/docs/dms/application-themes#kitty)
+- Starship uses terminal ANSI color names rather than fixed RGB values. This makes prompt accents follow the live DMS/Matugen Kitty palette without another theme generator.
+- Arch Extra provides `adw-gtk-theme`; DMS can copy and patch its own theme copy with generated wallpaper colors, preserving the upstream package. GTK defaults select `adw-gtk3-dark` and `Papirus-Dark`. [Arch package metadata](https://archlinux.org/packages/extra/any/adw-gtk-theme/) · [DMS GTK theming](https://duxlabs.dev/docs/dms/application-themes#gtk-applications)
+- The user environment defaults use Qt's GTK3 platform theme bridge and DMS's `QS_ICON_THEME=Papirus-Dark` override. DMS documents that its icon selection updates the supported GTK/Qt theme settings. [DMS icon theming](https://duxlabs.dev/docs/dms/icon-theming)
+- The repository deployer skips non-empty user files, so existing GTK/environment settings remain untouched. A fresh install receives these defaults; DMS Settings remains the graphical control surface.
+- This is configuration-level integration, not proof that every GTK, Qt, Electron, Flatpak or XWayland application renders identically. Validate actual applications and wallpaper changes in the running physical session before release.
+
 ## Cursor theme
 
 - Arch Extra provides `vimix-cursors` as an XCursor theme and `hyprcursor` as the Hyprcursor format/runtime. The Vimix package itself is XCursor-only; it does not supply a matching Hyprcursor theme. [Vimix package](https://archlinux.org/packages/extra/any/vimix-cursors/) · [Hyprcursor package](https://archlinux.org/packages/extra/x86_64/hyprcursor/)
