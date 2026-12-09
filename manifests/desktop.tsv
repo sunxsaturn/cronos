@@ -1,0 +1,38 @@
+package	repository	status	purpose
+matugen	extra	required	Wallpaper-derived color generation
+papirus-icon-theme	extra	required	Base image icon theme; upstream assets remain untouched
+vimix-cursors	extra	required	Approved cursor identity; validate Hyprcursor/XCursor compatibility
+ttf-jetbrains-mono-nerd	extra	required	Primary desktop and terminal font
+kitty	extra	required	Terminal emulator
+zsh	extra	required	Login shell
+starship	extra	required	Shell prompt
+fastfetch	extra	required	System summary on Kitty startup
+fzf	extra	required	Interactive command-history search
+zsh-autosuggestions	extra	required	Command suggestions
+zsh-syntax-highlighting	extra	required	Zsh syntax highlighting
+zsh-completions	extra	required	Additional Zsh completions
+thunar	extra	required	Graphical file manager
+gvfs	extra	required	Virtual filesystem and file-manager integrations
+udisks2	extra	required	Removable and local storage management
+thunar-volman	extra	required	Thunar removable-volume integration
+tumbler	extra	required	File-manager thumbnails
+thunar-archive-plugin	extra	required	Thunar archive context-menu integration
+xarchiver	extra	required	Graphical archive manager
+zip	extra	required	ZIP archive creation
+unzip	extra	required	ZIP archive extraction
+7zip	extra	required	7z archive support
+swayimg	extra	required	Wayland image viewer
+hyprshot	extra	required	Region screenshot utility
+hyprlock	extra	required	Manual-only screen locking; no automatic lock service
+papers	extra	required	PDF/document viewer
+cups	extra	required	Printing backend
+cups-pk-helper	extra	optional	Graphical printer administration integration for DMS, if supported
+timeshift	extra	required	System snapshots only; no personal-file backup jobs
+rsync	extra	required	Timeshift rsync snapshot support
+xdg-user-dirs	extra	required	Standard user folders
+jq	extra	required	Validated JSON parsing for project scripts
+git	extra	required	Version-controlled configuration and upstream metadata
+gimagereader-gtk	extra	candidate	On-demand local OCR frontend; enable only after searchable-copy acceptance test
+tesseract	extra	candidate	Local OCR engine; enable only after searchable-copy acceptance test
+tesseract-data-eng	extra	candidate	English OCR language data
+tesseract-data-por	extra	candidate	Portuguese OCR language data
