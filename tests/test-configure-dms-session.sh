@@ -30,6 +30,8 @@ SYSTEMCTL
 chmod +x "$TEMP_ROOT/bin/Hyprland" "$TEMP_ROOT/bin/dms" "$TEMP_ROOT/bin/systemctl"
 
 HOME="$TEMP_ROOT/home" \
+XDG_CONFIG_HOME="$TEMP_ROOT/home/.config" \
+XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
 CRONOS_TEST_LOG="$TEMP_ROOT/commands.log" \
 PATH="$TEMP_ROOT/bin:$PATH" \
   bash "$SCRIPT" > "$TEMP_ROOT/output.log"
@@ -87,6 +89,8 @@ pass "symlinked XDG config destinations outside HOME are rejected"
 
 : > "$TEMP_ROOT/old-version.log"
 if HOME="$TEMP_ROOT/home" \
+  XDG_CONFIG_HOME="$TEMP_ROOT/home/.config" \
+  XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
   CRONOS_TEST_LOG="$TEMP_ROOT/old-version.log" \
   CRONOS_TEST_HYPRLAND_VERSION="0.56.1" \
   PATH="$TEMP_ROOT/bin:$PATH" \
