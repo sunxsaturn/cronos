@@ -17,7 +17,8 @@ swayimg.imagelist.fsmon = true
 
 -- Metadata overlay is visible at startup and can be toggled with T.
 swayimg.text.visible = true
-swayimg.text.timeout = 0
+-- Keep image metadata visible for a full day; T can hide/show it sooner.
+swayimg.text.timeout = 86400
 swayimg.text.status_timeout = 3
 swayimg.text.font = "JetBrainsMono Nerd Font Mono"
 swayimg.text.size = 14
