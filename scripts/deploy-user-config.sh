@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE="dry-run"
-LOCK_FILE=""
+CONFIRM_YES=0
 
 fail() {
   printf 'cronos config deployment: %s\n' "$*" >&2
@@ -12,9 +12,9 @@ fail() {
 
 usage() {
   cat <<'USAGE'
-Usage: scripts/deploy-user-config.sh [--dry-run | --apply]
+Usage: scripts/deploy-user-config.sh [--dry-run | --apply [--yes]]
 
-Preview is the default. --apply requires typing yes.
+Preview is the default. --apply requires typing yes unless --yes is supplied.
 Only files beneath the current user's HOME are considered.
 Non-empty files and symlinks are preserved and skipped.
 Empty placeholders are backed up before being populated.
@@ -26,10 +26,12 @@ while (($#)); do
   case "$1" in
     --dry-run) MODE="dry-run"; shift ;;
     --apply) MODE="apply"; shift ;;
+    --yes) CONFIRM_YES=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) fail "unknown argument: $1 (try --help)" ;;
   esac
 done
+[[ "$MODE" == "apply" || "$CONFIRM_YES" -eq 0 ]] || fail "--yes is valid only with --apply."
 
 [[ "$EUID" -ne 0 ]] || fail "do not run as root; run it as the desktop user."
 [[ -n "${HOME:-}" && -d "$HOME" ]] || fail "HOME must exist."
@@ -65,7 +67,6 @@ declare -a modes=(
 )
 declare -a actions=()
 declare -a target_paths=()
-declare -a backup_paths=()
 
 for i in "${!sources[@]}"; do
   src="${sources[$i]}"
@@ -105,15 +106,15 @@ if [[ "$MODE" == "dry-run" ]]; then
   exit 0
 fi
 
-if [[ ! -t 0 ]]; then
-  fail "--apply requires an interactive confirmation; no files were changed."
+if [[ "$CONFIRM_YES" -eq 0 ]]; then
+  [[ -t 0 ]] || fail "--apply requires an interactive confirmation; no files were changed."
+  printf 'Install missing cronos defaults? Existing non-empty files and symlinks will be skipped. [yes/NO] '
+  IFS= read -r answer
+  [[ "$answer" == "yes" ]] || {
+    printf 'Cancelled. No files were changed.\n'
+    exit 0
+  }
 fi
-printf 'Install missing cronos defaults? Existing non-empty files and symlinks will be skipped. [yes/NO] '
-IFS= read -r answer
-[[ "$answer" == "yes" ]] || {
-  printf 'Cancelled. No files were changed.\n'
-  exit 0
-}
 
 state_root="${XDG_STATE_HOME:-$HOME_REAL/.local/state}/cronos"
 mkdir -p -- "$state_root"
@@ -141,7 +142,15 @@ rollback() {
   done
 }
 
-failed=0
+on_error() {
+  local status=$?
+  trap - ERR
+  rollback
+  printf 'Deployment failed; files changed by this run were rolled back.\n' >&2
+  exit "$status"
+}
+
+trap on_error ERR
 for i in "${!sources[@]}"; do
   action="${actions[$i]}"
   [[ "$action" == "create" || "$action" == "backup-empty" ]] || continue
@@ -164,7 +173,7 @@ for i in "${!sources[@]}"; do
   mkdir -p -- "$(dirname -- "$target")"
   if [[ "$action" == "backup-empty" ]]; then
     if [[ -z "$backup_dir" ]]; then
-      backup_dir="$(mktemp -d "$state_root/config-backups-XXXXXXXX")" || fail "could not create backup directory."
+      backup_dir="$(mktemp -d "$state_root/config-backups-XXXXXXXX")"
       chmod 700 -- "$backup_dir"
     fi
     mkdir -p -- "$backup_dir/$(dirname -- "$rel")"
@@ -177,16 +186,13 @@ for i in "${!sources[@]}"; do
   fi
 
   if ! install -D -m "$mode" -- "$src" "$target"; then
-    failed=1
-    break
+    rollback
+    trap - ERR
+    fail "could not install $rel; files changed by this run were rolled back."
   fi
   printf 'INSTALLED %s\n' "$rel"
 done
-
-if [[ "$failed" -ne 0 ]]; then
-  rollback
-  fail "deployment failed; all files changed by this run were rolled back."
-fi
+trap - ERR
 
 if [[ -n "$backup_dir" ]]; then
   printf '\nEmpty prior files were backed up to: %s\n' "$backup_dir"
