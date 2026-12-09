@@ -122,7 +122,11 @@ case "$state_real/" in
   "$HOME_REAL/"*) ;;
   *) fail "XDG_STATE_HOME resolves outside HOME and was refused: $state_real" ;;
 esac
-state_root="$state_real/cronos"
+state_root="$(realpath -m -- "$state_real/cronos")"
+case "$state_root/" in
+  "$HOME_REAL/"*) ;;
+  *) fail "cronos state directory resolves outside HOME and was refused: $state_root" ;;
+esac
 mkdir -p -- "$state_root"
 chmod 700 -- "$state_root"
 exec {lock_fd}>"$state_root/config-deploy.lock"
