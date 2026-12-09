@@ -34,6 +34,10 @@ run_deployer --apply --yes > "$TEMP_ROOT/apply.log"
   fail "screenshot helper was not installed as executable"
 [[ -s "$TEMP_ROOT/home/.config/swayimg/init.lua" ]] ||
   fail "Swayimg configuration was not installed"
+[[ -s "$TEMP_ROOT/home/.config/environment.d/90-cronos-theme.conf" ]] ||
+  fail "DMS and Qt theme environment defaults were not installed"
+[[ -s "$TEMP_ROOT/home/.config/gtk-3.0/settings.ini" ]] ||
+  fail "GTK theme settings were not installed"
 cmp -s "$TEMP_ROOT/kitty.original" "$TEMP_ROOT/home/.config/kitty/kitty.conf" ||
   fail "non-empty Kitty configuration was overwritten"
 [[ -s "$TEMP_ROOT/home/.zshrc" ]] ||
