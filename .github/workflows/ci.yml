@@ -61,6 +61,9 @@ jobs:
       - name: Test safe local storage mount planning
         run: bash tests/test-configure-storage-mounts.sh
 
+      - name: Preview approved physical data-disk mount (read-only)
+        run: bash scripts/configure-storage-mounts.sh --dry-run
+
       - name: Test Hyprshot save and clipboard workflow
         run: bash tests/test-screenshot.sh
 

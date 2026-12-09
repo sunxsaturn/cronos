@@ -10,6 +10,7 @@
 - [x] Extended package-source validation to inspect pacman's complete transitive dependency closure in print-only mode, with deterministic tests for foreign dependency sources and resolver failure.
 - [x] Added read-only Arch/hardware/storage preflight and a disk inventory; neither changes system configuration or storage.
 - [x] Added an explicit allowlisted mount plan and a dry-run-first storage configuration helper for the approved ext4 data SSD; apply requires root and confirmation, backs up fstab, uses defaults,nofail, and never changes filesystem contents.
+- [x] Passed full owner-machine CI run #143 after repairing the storage mount fixture and script; all policy, local disk inventory, package-source, storage, screenshot, deployment, DMS power/wallpaper, theme, Thunar, Lua, ShellCheck and desktop-entry checks passed.
 - [x] Added a Hyprshot region wrapper that saves a PNG and copies identical bytes to the Wayland clipboard.
 - [x] Added DMS 2.1 / Hyprland 0.57 Lua fragments, Kitty, Zsh and Starship starter configurations.
 - [x] Added a safe, dry-run-first user config deployer with backups, rollback, symlink containment and repeat-run tests.
@@ -24,7 +25,8 @@
 - [x] Confirmed the owner-machine-only CI workflow passes on the registered Arch host, including Bash syntax, ShellCheck, Lua, desktop-entry, Thunar and theme configuration checks. No GitHub-hosted jobs ran.
 - [x] Ran the read-only required-package and full dependency-closure check against the physical Arch runner's cached official sync databases; the owner-machine CI passed without refreshing or changing pacman state.
 - [ ] Validate all packages against freshly synchronized official Arch metadata on a fresh minimal Arch installation; cached databases do not satisfy this release gate.
-- [ ] Implement the remaining privileged package/system configuration transaction and integrate tested components into the public installer. The data-disk mount helper is implemented but apply has not been run.
+- [ ] Review the physical data-disk mount dry-run output and determine whether its existing fstab entry already satisfies the approved UUID/mountpoint/options. The helper's privileged apply path has not been run.
+- [ ] Implement the remaining privileged package/system configuration transaction and integrate tested components into the public installer.
 - [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
 - [x] Added a read-only inventory of the expected local wallpaper volume; it refuses to inspect the path unless the data volume is mounted, confirms the expected disk UUID, and reports only counts for plausible wallpaper directories.
