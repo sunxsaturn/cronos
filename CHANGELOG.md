@@ -31,3 +31,5 @@ All notable cronos changes will be documented here.
 - Added a dry-run-first, explicit-allowlist storage mount helper for the approved ext4 data SSD. It preserves existing contents, rejects conflicts and root/boot devices, backs up fstab before apply, and uses `defaults,nofail`.
 
 - Owner-machine CI run #143 passed end-to-end after the storage helper fixture corrections; added a read-only live data-disk mount preview to subsequent owner-machine CI runs.
+
+- Confirmed the physical SSD already has the approved UUID/mountpoint and a compatible nofail fstab entry. The storage helper now preserves extra safe options such as `noatime` and `x-systemd.device-timeout=10s` instead of forcing an unnecessary rewrite.
