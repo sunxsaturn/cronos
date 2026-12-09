@@ -86,6 +86,20 @@ References:
 
 Graphical font-size controls, complete session restoration behavior, real terminal URL/clipboard interaction, and close prompts for individual running processes remain acceptance tests.
 
+## Wallpaper-derived application theming
+
+DMS 2.1 is the only Matugen engine. It regenerates supported application themes on wallpaper changes and theme switches. cronos supplies toolkit defaults and avoids running another wallpaper color generator.
+
+- `adw-gtk-theme` is installed from Arch Extra to provide the supported `adw-gtk3-dark` base DMS can copy and recolor.
+- `~/.config/gtk-3.0/settings.ini` starts with the Adw dark theme, Papirus-Dark icons, and the approved font. DMS remains free to manage the generated copy and user changes.
+- `~/.config/environment.d/90-cronos-theme.conf` selects the GTK3 Qt platform bridge and Papirus-Dark for DMS's Qt6 icon lookup.
+- Kitty keeps `cronos-matugen.conf` as a readable first-boot palette, then includes DMS-generated `dank-tabs.conf` and `dank-theme.conf`. Dynamic background opacity is enabled.
+- Starship prompt segments use named ANSI colors, not fixed RGB values, so their colors follow the terminal palette.
+
+These files are deployed only when the corresponding destination is absent or empty. Existing non-empty settings and symlinks are preserved. DMS's Settings → Wallpaper & colors → App theming panel remains the supported place to apply GTK/Qt colors and select the source color. The package source and integration choices are documented in [COMPATIBILITY.md](COMPATIBILITY.md).
+
+Validation: CI tests the configuration/deployment contract. GTK/Qt/Kitty runtime recoloring, icon consistency and real wallpaper rotation still require the fresh physical desktop session.
+
 ## Preflight and storage safety
 
 scripts/preflight.sh and scripts/storage-inventory.sh are read-only. They report the OS, architecture, installed base packages, hardware/display connector information, existing configuration presence, block devices, filesystem UUIDs, current mounts, and active swap.
