@@ -41,6 +41,24 @@ grep -qx 'dms systemd enable --compositor hyprland' "$TEMP_ROOT/commands.log" ||
 grep -qx 'systemctl --user daemon-reload' "$TEMP_ROOT/commands.log" ||
   fail "user systemd was not reloaded"
 pass "DMS setup, compositor-session integration and user unit reload run in order"
+[[ -f "$TEMP_ROOT/home/.local/state/cronos/dms-safety-defaults.pending" ]] ||
+  fail "fresh DMS configuration did not queue first-run safety defaults"
+pass "fresh DMS configuration queues the one-time power/screen safety policy"
+
+EXISTING_HOME="$TEMP_ROOT/existing-home"
+mkdir -p "$EXISTING_HOME/.config/dms" "$EXISTING_HOME/.local/state"
+printf '{"userSetting":true}\n' > "$EXISTING_HOME/.config/dms/settings.json"
+HOME="$EXISTING_HOME" \
+  XDG_CONFIG_HOME="$EXISTING_HOME/.config" \
+  XDG_STATE_HOME="$EXISTING_HOME/.local/state" \
+  CRONOS_TEST_LOG="$TEMP_ROOT/existing-commands.log" \
+  PATH="$TEMP_ROOT/bin:$PATH" \
+  bash "$SCRIPT" > "$TEMP_ROOT/existing-output.log"
+[[ ! -e "$EXISTING_HOME/.local/state/cronos/dms-safety-defaults.pending" ]] ||
+  fail "existing DMS settings were not preserved"
+grep -q '"userSetting":true' "$EXISTING_HOME/.config/dms/settings.json" ||
+  fail "existing DMS settings were changed"
+pass "existing DMS profiles are preserved without first-run defaults"
 
 : > "$TEMP_ROOT/old-version.log"
 if HOME="$TEMP_ROOT/home" \

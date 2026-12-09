@@ -1,0 +1,9 @@
+[Unit]
+Description=Apply Cronos first-run DMS power and screen safety defaults
+After=dms.service
+PartOf=hyprland-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/cronos-dms-safety-defaults
+TimeoutStartSec=45

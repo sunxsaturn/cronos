@@ -17,6 +17,7 @@
 - [x] Added a Swayimg 5.7 profile and Lua tests for fullscreen/original-size viewing, navigation, metadata, zoom, temporary rotation and slideshow controls without source-file write actions.
 - [x] Added Thunar preference configuration with dry-run, explicit apply, path containment, private backup, rollback and idempotency tests.
 - [x] Added DMS-native Matugen theming defaults for GTK/Qt, DMS Papirus icon selection, Kitty live theme includes and ANSI-driven Starship prompt colors.
+- [x] Added first-run DMS power safety defaults using supported IPC, with one-time application, verification, and preservation of existing user profiles.
 - [x] Changed CI so every job runs exclusively on the owner's physical Arch machine; GitHub-hosted runners and pull-request triggers are disabled.
 - [x] Added Bash syntax, repository safety, package-source, screenshot, deployer, DMS-session and Thunar tests to the owner-machine workflow.
 - [x] Confirmed the owner-machine-only CI workflow passes on the registered Arch host, including Bash syntax, ShellCheck, Lua, desktop-entry, Thunar and theme configuration checks. No GitHub-hosted jobs ran.
@@ -25,6 +26,7 @@
 - [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
 - [ ] Complete DMS wallpaper manager configuration and verify Matugen refresh/persistence in the graphical session.
+- [ ] Verify no idle lock, monitor blanking/power-off, or suspend in the real DMS/Hyprland session after first-run defaults apply.
 - [ ] Add remaining application integrations in validated stages (Papers/OCR, audio, Papirus safe overlay, appearance, updates and snapshots).
 - [ ] Validate GTK/Qt/Kitty theme propagation and Papirus icon consistency across native/Flatpak/XWayland apps in the physical session.
 - [ ] Complete fresh-install, repeat-run, storage-safety, and physical AMD hardware validation.

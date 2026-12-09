@@ -100,6 +100,22 @@ These files are deployed only when the corresponding destination is absent or em
 
 Validation: CI tests the configuration/deployment contract. GTK/Qt/Kitty runtime recoloring, icon consistency and real wallpaper rotation still require the fresh physical desktop session.
 
+## DMS first-run power and screen policy
+
+DMS 2.1 exposes monitor-off, auto-lock and suspend timeouts for AC and battery operation through Settings → Power & battery. Cronos applies and verifies these safety values once on a fresh DMS profile.
+
+- AC and battery monitor, lock, suspend and post-lock monitor timeouts are set to `0` (never).
+- `lockBeforeSuspend` and `fadeToDpmsEnabled` are set to `false`.
+- The helper uses DMS's supported scalar `settings set/get` IPC and lets DMS persist its own `settings.json`; it does not edit DMS settings files directly.
+- A pending marker is created only when no DMS `settings.json` exists during first-session setup. Existing DMS profiles are preserved.
+- Once applied and verified, the service moves the marker to an `.applied` file and never re-applies defaults. Later changes made graphically remain the user's own.
+- The helper runs as a user oneshot after `dms.service` within `hyprland-session.target`. If DMS IPC is unavailable or a setting is rejected, the pending marker remains and the next session retries.
+- Manual locking and loginctl lock integration remain available; automatic idle lock, monitor-off, and suspend timeouts remain disabled.
+
+The automated test uses mocked DMS IPC to check values, verification, one-time behavior, partial-failure retry, and unavailable-session recovery. A real session still must verify DMS Settings and actual monitor behavior.
+
+References: [DMS 2.1 IPC](https://duxlabs.dev/docs/dms/keybinds-ipc) · [DMS 2.1 settings source](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Common/settings/SettingsSpec.js) · [DMS 2.1 session source](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Common/settings/SessionSpec.js).
+
 ## Preflight and storage safety
 
 scripts/preflight.sh and scripts/storage-inventory.sh are read-only. They report the OS, architecture, installed base packages, hardware/display connector information, existing configuration presence, block devices, filesystem UUIDs, current mounts, and active swap.

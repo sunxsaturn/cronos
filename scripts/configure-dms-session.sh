@@ -11,6 +11,9 @@ fail() {
 command -v Hyprland >/dev/null 2>&1 || fail "Hyprland is not installed."
 command -v dms >/dev/null 2>&1 || fail "Dux Shell (DMS) is not installed."
 command -v systemctl >/dev/null 2>&1 || fail "systemctl is not available."
+command -v realpath >/dev/null 2>&1 || fail "realpath is required."
+command -v install >/dev/null 2>&1 || fail "install (coreutils) is required."
+command -v cmp >/dev/null 2>&1 || fail "cmp (diffutils) is required."
 
 version_line="$(Hyprland --version 2>&1)" || fail "could not read the Hyprland version."
 version="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<< "$version_line" | head -n 1)"
@@ -25,6 +28,52 @@ fi
 
 printf 'Configuring DMS for Hyprland %s...\n' "$version"
 printf 'DMS setup creates missing starter files and preserves non-empty user files.\n'
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+HOME_REAL="$(realpath -e -- "$HOME")"
+LOCAL_BIN="$HOME_REAL/.local/bin"
+USER_UNITS="$HOME_REAL/.config/systemd/user"
+install_managed_file() {
+  local source="$1" destination="$2" mode="$3"
+  [[ -f "$source" ]] || fail "required Cronos source is missing: $source"
+  if [[ -e "$destination" || -L "$destination" ]]; then
+    if [[ -f "$destination" && ! -L "$destination" ]] && cmp -s -- "$source" "$destination"; then
+      return 0
+    fi
+    fail "refusing to overwrite an existing Cronos helper or service: $destination"
+  fi
+  install -D -m "$mode" -- "$source" "$destination"
+}
+install_managed_file "$ROOT/scripts/configure-dms-safety-defaults.sh" "$LOCAL_BIN/cronos-dms-safety-defaults" 0755
+install_managed_file "$ROOT/config/systemd/user/cronos-dms-safety-defaults.service" "$USER_UNITS/cronos-dms-safety-defaults.service" 0644
+
+# Queue a one-time DMS policy only for a genuinely fresh DMS settings profile.
+CONFIG_BASE="${XDG_CONFIG_HOME:-$HOME_REAL/.config}"
+CONFIG_REAL="$(realpath -m -- "$CONFIG_BASE")"
+case "$CONFIG_REAL/" in
+  "$HOME_REAL/"*) ;;
+  *) fail "XDG_CONFIG_HOME resolves outside HOME and was refused: $CONFIG_REAL" ;;
+esac
+DMS_SETTINGS="$CONFIG_REAL/dms/settings.json"
+if [[ ! -e "$DMS_SETTINGS" && ! -L "$DMS_SETTINGS" ]]; then
+  STATE_BASE="${XDG_STATE_HOME:-$HOME_REAL/.local/state}"
+  STATE_REAL="$(realpath -m -- "$STATE_BASE")"
+  case "$STATE_REAL/" in
+    "$HOME_REAL/"*) ;;
+    *) fail "XDG_STATE_HOME resolves outside HOME and was refused: $STATE_REAL" ;;
+  esac
+  STATE_ROOT="$(realpath -m -- "$STATE_REAL/cronos")"
+  case "$STATE_ROOT/" in
+    "$HOME_REAL/"*) ;;
+    *) fail "Cronos state directory resolves outside HOME and was refused: $STATE_ROOT" ;;
+  esac
+  mkdir -p -- "$STATE_ROOT"
+  chmod 700 -- "$STATE_ROOT"
+  if [[ ! -e "$STATE_ROOT/dms-safety-defaults.pending" && ! -e "$STATE_ROOT/dms-safety-defaults.applied" ]]; then
+    install -m 600 /dev/null "$STATE_ROOT/dms-safety-defaults.pending"
+    printf "Queued first-run DMS power/screen safety defaults.\n"
+  fi
+fi
 
 # Seeded cronos fragments must already exist before this command is run.
 # DMS generates hyprland.lua and wires dms.service to the compositor session.
