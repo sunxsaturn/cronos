@@ -4,35 +4,35 @@ This optional setup registers the physical Arch Linux x86_64 machine as a reposi
 
 ## One-command setup
 
-Create a **fine-grained personal access token** for only `sunxsaturn/cronos` with the repository permission **Administration: Read and write**. Your GitHub account must have repository administrator access. The token is used once to request a one-hour registration token; the setup script does not save the personal access token.
+Create a **fine-grained personal access token** for only `sunxsaturn/cronos` with the repository permission **Administration: Read and write**. Your GitHub account must have repository administrator access. The token is used once to request a short-lived registration token; the setup script does not save the personal access token.
 
-Run this single command in a terminal on the Arch machine:
+Run this command in a terminal in your Arch desktop session:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setup-self-hosted-runner-v2.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setup-self-hosted-runner-v3.sh | bash
 ```
 
-The script asks for the fine-grained token with hidden terminal input. It downloads the latest stable official GitHub Actions runner, verifies the archive against GitHub's published SHA-256 digest, and registers the machine with the custom label `cronos-arch`.
+The script asks for the fine-grained token with hidden terminal input. It downloads the latest stable official GitHub Actions runner, verifies the archive against GitHub's published SHA-256 digest, registers the machine with the custom label `cronos-arch`, and enables a user-level systemd service. It does not use sudo, create system accounts, write under /opt, or change system-file ownership and permissions.
 
-## Isolation and safety
+## Execution identity and safety
 
-- The runner is installed separately at `/opt/cronos-actions-runner`; an existing runner under `/opt/actions-runner` is not modified.
-- The service runs as the restricted `cronos-runner` system account, with no login shell, no sudo access, and no access to the desktop user's home directory.
-- No pacman packages are installed or upgraded by this setup script.
-- The runner is started as a systemd service.
-- Pull-request workflows remain on GitHub-hosted runners. The Arch machine is targeted only by the trusted push-to-`main` validation job. Public-repository pull requests must not execute on a persistent self-hosted runner because untrusted workflow code can compromise that machine.
+- Runner files are installed in `~/.local/share/cronos/actions-runner`; the service unit is installed in `~/.config/systemd/user/cronos-actions-runner.service`.
+- The runner runs as the signed-in desktop user, not as a separate restricted system account. Jobs can access files readable by that user. This is the rootless tradeoff required when the session cannot elevate privileges.
+- The service uses `NoNewPrivileges=yes` and a private umask. No pacman packages are installed or upgraded.
+- Pull-request workflows remain on GitHub-hosted runners. The Arch machine is targeted only by the trusted push-to-`main` validation job. Do not route public-repository pull requests or untrusted workflow code to this persistent runner.
+- The user service starts with the user's systemd session. It remains online while that user service manager is running; availability after logout depends on the machine's user lingering configuration.
 - This runner does not replace physical desktop validation that must occur in the logged-in desktop session.
 
 ## Status
 
-Check the service locally with:
+Check the user service with:
 
 ```bash
-sudo /opt/cronos-actions-runner/svc.sh status
+systemctl --user status cronos-actions-runner.service
 ```
 
 The repository CI run will show the Arch physical-runner validation job after GitHub reports this runner online. A committed setup script or successful registration is not itself evidence that the runner completed a CI job.
 
 ## Removal
 
-Do not delete the runner directory manually while it remains registered. To remove it properly, first stop and uninstall the service and unregister it from **Repository Settings → Actions → Runners**. This is intentionally a separate, deliberate operation.
+To remove it, stop the service, unregister the runner from **Repository Settings → Actions → Runners**, then remove the runner directory and user service file. Do not remove the directory while the runner remains registered.
