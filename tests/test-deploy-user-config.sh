@@ -32,6 +32,8 @@ run_deployer --apply --yes > "$TEMP_ROOT/apply.log"
   fail "DMS layout fragment was not installed"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-screenshot" ]] ||
   fail "screenshot helper was not installed as executable"
+[[ -s "$TEMP_ROOT/home/.config/swayimg/init.lua" ]] ||
+  fail "Swayimg configuration was not installed"
 cmp -s "$TEMP_ROOT/kitty.original" "$TEMP_ROOT/home/.config/kitty/kitty.conf" ||
   fail "non-empty Kitty configuration was overwritten"
 [[ -s "$TEMP_ROOT/home/.zshrc" ]] ||
