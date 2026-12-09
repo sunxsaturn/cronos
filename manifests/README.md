@@ -20,7 +20,7 @@ The `.tsv` files describe intended package roles, not frozen versions. Columns a
 
 ## Runtime resolution policy
 
-The installer must re-check the live official Arch repository database before installation. It must verify every required package is available from the declared official repository and reject any resolution that uses AUR, third-party repositories, or development packages. No version is pinned.
+The read-only package checker reads the existing local pacman sync databases without refreshing them. It verifies each direct package against the exact repository declared in its manifest, then uses pacman's sync `--print` mode to resolve the complete dependency closure. Every reported dependency must come from an enabled official `core`, `extra`, or `multilib` repository. This check does not download or install packages. Because it uses cached sync databases, it is not proof of current live availability; release validation must repeat the check against freshly synchronized official databases on a fresh Arch installation. No package version is pinned.
 
 The `candidate` packages are not installed by default until their feature acceptance test passes. This currently applies to local OCR. The `optional` packages are enabled only when their integration is actually used. Conditional graphics packages are selected after hardware detection.
 
