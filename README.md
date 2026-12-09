@@ -32,9 +32,11 @@ curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh |
 
 This command is not ready for use yet. The guarded installer currently exits without making changes.
 
-## Development status
+## Development and CI
 
-See [implementation plan](docs/IMPLEMENTATION_PLAN.md) and [Arch self-hosted runner setup](docs/SELF_HOSTED_RUNNER.md). GitHub is the source of truth. A repository commit means code or documentation was committed—not that it was deployed or tested on the user's physical machine.
+GitHub is the source of truth. **Every CI job runs exclusively on the owner's physical Arch Linux machine** using the registered `cronos-arch` self-hosted runner. No GitHub-hosted runner is configured. CI runs on pushes to `main` and manual dispatch; pull-request workflows are intentionally disabled so untrusted code cannot execute on the persistent desktop runner.
+
+See the [implementation plan](docs/IMPLEMENTATION_PLAN.md) and [self-hosted runner guide](docs/SELF_HOSTED_RUNNER.md). A repository commit means code or documentation was committed—not that it was deployed or tested in the graphical desktop session.
 
 ## License
 
