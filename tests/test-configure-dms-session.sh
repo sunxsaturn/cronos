@@ -14,17 +14,17 @@ mkdir -p "$TEMP_ROOT/bin" "$TEMP_ROOT/home"
 cat > "$TEMP_ROOT/bin/Hyprland" <<'HYPRLAND'
 #!/usr/bin/env bash
 [[ "${1:-}" == --version ]] || exit 91
-printf 'Hyprland %s\\n' "${CRONOS_TEST_HYPRLAND_VERSION:-0.57.2}"
+printf 'Hyprland %s\n' "${CRONOS_TEST_HYPRLAND_VERSION:-0.57.2}"
 HYPRLAND
 
 cat > "$TEMP_ROOT/bin/dms" <<'DMS'
 #!/usr/bin/env bash
-printf 'dms %s\\n' "$*" >> "${CRONOS_TEST_LOG:?}"
+printf 'dms %s\n' "$*" >> "${CRONOS_TEST_LOG:?}"
 DMS
 
 cat > "$TEMP_ROOT/bin/systemctl" <<'SYSTEMCTL'
 #!/usr/bin/env bash
-printf 'systemctl %s\\n' "$*" >> "${CRONOS_TEST_LOG:?}"
+printf 'systemctl %s\n' "$*" >> "${CRONOS_TEST_LOG:?}"
 SYSTEMCTL
 
 chmod +x "$TEMP_ROOT/bin/Hyprland" "$TEMP_ROOT/bin/dms" "$TEMP_ROOT/bin/systemctl"
