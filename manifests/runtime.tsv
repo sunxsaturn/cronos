@@ -1,5 +1,6 @@
 package	repository	status	purpose
-accountsservice	extra	required	DMS runtime integration dependency
-playerctl	extra	required	MPRIS media controls where needed
-wtype	extra	optional	DMS clipboard paste integration where needed
-qt6ct	extra	optional	Qt6 theme integration if required by selected applications
+accountsservice	extra	required	DMS user and account integration dependency
+playerctl	extra	required	MPRIS media-key control for applications
+wl-clipboard	extra	required	Send the exact Hyprshot PNG to the Wayland clipboard; not a history daemon
+wtype	extra	optional	Wayland text input helper for supported DMS features
+qt6ct	extra	optional	Qt6 appearance integration where required
