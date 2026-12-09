@@ -47,14 +47,14 @@ The workflow has deterministic automated tests with stub Hyprshot and clipboard 
 
 ## DMS-native application autostart
 
-cronos provides four ordinary XDG desktop entries in ~/.config/autostart/ for Firefox, Spotify, Steam and Discord. DMS lists these in Settings → Applications → Autostart apps, where an entry can be disabled without deleting it. The commands use short stagger delays (2, 5, 8 and 11 seconds) and pgrep checks to avoid launching a second instance that is already running.
+cronos provides five ordinary XDG desktop entries in ~/.config/autostart/ for Firefox, Spotify, Steam, Discord and Easy Effects. DMS lists these in Settings → Applications → Autostart apps, where an entry can be disabled without deleting it. The desktop entries use stagger delays (Easy Effects 1 second, Firefox 2, Spotify 5, Steam 8 and Discord 11) and process checks to avoid duplicate launches. Easy Effects starts with its documented `--service-mode --hide-window` flags so audio processing runs in the background without opening the control window; the normal launcher remains available when the user wants its interface.
 
 DMS does not launch XDG entries itself. On systemd, systemd-xdg-autostart-generator creates app-*@autostart.service units, and they start when xdg-desktop-autostart.target is pulled into the graphical session. cronos supplies a drop-in for hyprland-session.target with Wants=xdg-desktop-autostart.target. This mirrors DMS's documented session integration.
 
 - DMS Autostart documentation: https://duxlabs.dev/docs/dms/autostart
 - Arch core procps-ng (provides pgrep): https://archlinux.org/packages/core/x86_64/procps-ng/
 
-The workspace placement depends on the committed DMS window rules and real application window classes. App process names, systemd target activation, and login ordering remain runtime acceptance tests; CI validates only desktop-entry syntax and deployment behavior.
+The workspace placement depends on the committed DMS window rules and real application window classes. App process names, systemd target activation, audio processing continuity, and login ordering remain runtime acceptance tests; CI validates desktop-entry syntax and deployment behavior.
 
 ## Swayimg image viewer
 

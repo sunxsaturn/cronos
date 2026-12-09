@@ -44,14 +44,18 @@ cmp -s "$TEMP_ROOT/kitty.original" "$TEMP_ROOT/home/.config/kitty/kitty.conf" ||
   fail "empty Zsh configuration placeholder was not populated"
 pass "apply installs missing defaults and preserves non-empty user files"
 
-for app in firefox spotify steam discord; do
+for app in firefox spotify steam discord easyeffects; do
   [[ -s "$TEMP_ROOT/home/.config/autostart/cronos-$app.desktop" ]] ||
     fail "autostart entry was not installed for $app"
 done
 grep -q 'Wants=xdg-desktop-autostart.target' \
   "$TEMP_ROOT/home/.config/systemd/user/hyprland-session.target.d/30-cronos-autostart.conf" ||
   fail "Hyprland session target does not pull in XDG autostart"
-pass "DMS-native app entries and the XDG autostart session hook are installed"
+grep -q -- '--service-mode --hide-window' "$TEMP_ROOT/home/.config/autostart/cronos-easyeffects.desktop" ||
+  fail "Easy Effects must start in background service mode without opening its window"
+grep -q 'pgrep -x easyeffects' "$TEMP_ROOT/home/.config/autostart/cronos-easyeffects.desktop" ||
+  fail "Easy Effects autostart must avoid a duplicate process"
+pass "DMS-native app entries, including background Easy Effects, are installed with the XDG session hook"
 
 
 backup_file="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-backups-*/*.zshrc' -print -quit)"

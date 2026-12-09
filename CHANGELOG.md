@@ -21,3 +21,5 @@ All notable cronos changes will be documented here.
 - Configured GitHub Actions to run exclusively on the owner's physical Arch Linux machine. GitHub-hosted runners and pull-request triggers are disabled; CI performs no package installation.
 - Added a read-only CI check resolving all required package manifests and their transitive dependencies from the physical host's cached official Arch repositories; no database refresh or installation is performed.
 - Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
+
+- Added Easy Effects background-mode autostart with duplicate-process protection and a DMS graphical enable/disable control.

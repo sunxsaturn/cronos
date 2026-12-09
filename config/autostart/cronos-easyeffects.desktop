@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Easy Effects (background)
+Comment=Start Easy Effects audio processing without opening its control window.
+TryExec=easyeffects
+Exec=/usr/bin/sh -c "sleep 1; pgrep -x easyeffects >/dev/null 2>&1 || exec easyeffects --service-mode --hide-window"
+Icon=com.github.wwmm.easyeffects
+Terminal=false
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

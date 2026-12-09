@@ -12,7 +12,7 @@
 - [x] Added a Hyprshot region wrapper that saves a PNG and copies identical bytes to the Wayland clipboard.
 - [x] Added DMS 2.1 / Hyprland 0.57 Lua fragments, Kitty, Zsh and Starship starter configurations.
 - [x] Added a safe, dry-run-first user config deployer with backups, rollback, symlink containment and repeat-run tests.
-- [x] Added DMS-native XDG autostart entries for Firefox, Spotify, Steam and Discord, with staggered launches and duplicate-process checks.
+- [x] Added DMS-native XDG autostart entries for Firefox, Spotify, Steam, Discord and background-mode Easy Effects, with staggered launches and duplicate-process checks.
 - [x] Added a version-gated DMS setup helper and the Hyprland session target integration.
 - [x] Added a Swayimg 5.7 profile and Lua tests for fullscreen/original-size viewing, navigation, metadata, zoom, temporary rotation and slideshow controls without source-file write actions.
 - [x] Added Thunar preference configuration with dry-run, explicit apply, path containment, private backup, rollback and idempotency tests.
@@ -28,7 +28,7 @@
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
 - [ ] Complete DMS wallpaper manager configuration and verify Matugen refresh/persistence in the graphical session.
 - [ ] Verify no idle lock, monitor blanking/power-off, or suspend in the real DMS/Hyprland session after first-run defaults apply.
-- [ ] Add remaining application integrations in validated stages (Papers/OCR, audio, Papirus safe overlay, appearance, updates and snapshots).
+- [ ] Complete audio-device behavior and verify Easy Effects profile persistence/background processing; add remaining integrations (Papers/OCR, Papirus safe overlay, appearance, updates and snapshots).
 - [ ] Validate GTK/Qt/Kitty theme propagation and Papirus icon consistency across native/Flatpak/XWayland apps in the physical session.
 - [ ] Complete fresh-install, repeat-run, storage-safety, and physical AMD hardware validation.
 - [ ] Tag and publish a v1 release only after all release gates pass.
