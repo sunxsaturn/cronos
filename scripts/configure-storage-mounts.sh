@@ -108,9 +108,11 @@ fi
 # Detect duplicate UUID or mountpoint entries, and preserve existing user edits.
 existing="$(awk -v id="UUID=$uuid" -v target="$mountpoint" '
   /^[[:space:]]*#/ || NF < 2 { next }
-  path = $2
-  gsub(/\\040/, " ", path)
-  $1 == id || path == target { print }
+  {
+    path = $2
+    gsub(/\\040/, " ", path)
+    if ($1 == id || path == target) print
+  }
 ' "$FSTAB")"
 fstab_action="add"
 if [[ -n "$existing" ]]; then
