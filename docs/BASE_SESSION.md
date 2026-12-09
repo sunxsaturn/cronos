@@ -10,12 +10,12 @@ Hyprland 0.57 removed the legacy hyprland.conf loader. DMS 2.1 therefore generat
 The documented fresh-session sequence is:
 
 1. Install the signed extra/dux-shell and extra/hyprland packages, alongside approved system packages.
-2. Seed cronos defaults into DMS fragment paths only after inspecting the user's existing files.
-3. Run dms setup to generate the main Hyprland Lua config and missing fragments. DMS documents that it writes only files that are missing or empty.
-4. Run dms systemd enable --compositor hyprland so dms.service is attached to the Hyprland session target.
-5. Validate with hyprctl configerrors and dms doctor before considering the graphical session ready.
+2. Preview and apply the cronos user defaults with scripts/deploy-user-config.sh. It runs as the desktop user, skips non-empty existing files, backs up empty placeholders, and never writes outside HOME.
+3. Run scripts/configure-dms-session.sh as the desktop user. It requires Hyprland 0.57 or newer, calls dms setup to generate the missing main Lua configuration, runs the idempotent dms systemd enable --compositor hyprland step, and reloads the user systemd manager.
+4. The deployment adds a drop-in to hyprland-session.target so systemd starts xdg-desktop-autostart.target. DMS exposes the app entries in Settings → Applications → Autostart apps.
+5. Validate with hyprctl configerrors and dms doctor after entering the graphical session.
 
-Hyprland 0.57 provides hyprland-session.target; DMS 2.1 uses this native target. Do not add a second manual dms run autostart when systemd integration is enabled.
+DMS 2.1 attaches dms.service to Hyprland's native hyprland-session.target. Do not run systemctl --user enable dms.service globally or add a second manual dms run autostart line.
 
 References:
 - Arch Extra — Hyprland: https://archlinux.org/packages/extra/x86_64/hyprland/
@@ -23,6 +23,7 @@ References:
 - DMS — Installation: https://duxlabs.dev/docs/dms/installation/
 - DMS — Setup: https://duxlabs.dev/docs/dankmaterialshell/cli-setup/
 - DMS — Hyprland configuration: https://duxlabs.dev/docs/dms/compositors
+- DMS — systemd service integration: https://duxlabs.dev/docs/dms/cli-systemd
 - Hyprland 0.57 — configuration: https://wiki.hypr.land/0.57.0/configuring/core/
 
 ## DMS-managed cronos fragments
@@ -36,7 +37,7 @@ The repository supplies defaults for:
 
 DMS owns these paths once deployed. cronos must back up any existing non-empty fragment before proposing a replacement, and must never overwrite later GUI changes during routine re-runs.
 
-The committed files are templates. They have not yet been installed into a user profile or validated by a running DMS/Hyprland session.
+The committed files are templates. The deployer and DMS setup helper are automated and tested with stubs; they have not yet been deployed to the user's fresh Arch installation or validated by a running DMS/Hyprland session.
 
 ## Screenshot workflow
 
