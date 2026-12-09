@@ -20,13 +20,37 @@ predicate=(
   -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.jxl' -o -iname '*.avif'
   -o -iname '*.heif' -o -iname '*.exr' -o -iname '*.svg'
 )
-total="$(find "$ROOT" -xdev -type f \( "${predicate[@]}" \) -print | wc -l)"
-printf 'IMAGE_FILES=%s\n' "$total"
-printf 'IMAGE_DIRECTORIES_BEGIN\n'
-find "$ROOT" -xdev -type f \( "${predicate[@]}" \) -printf '%h\n' |
-  sort | uniq -c | sort -nr | head -n 30 |
-  awk '{ count=$1; $1=""; sub(/^ /,""); printf "%s\t%s\n", count, $0 }'
-printf 'IMAGE_DIRECTORIES_END\n'
+if command -v findmnt >/dev/null 2>&1; then
+  printf 'VOLUME_MOUNT='
+  findmnt -rn -T "$ROOT" -o SOURCE,TARGET,FSTYPE | head -n 1 || true
+fi
+if command -v lsblk >/dev/null 2>&1; then
+  lsblk -rno NAME,UUID,FSTYPE,LABEL,MOUNTPOINTS |
+    awk '$2 == "17245c0f-83b2-4f51-ae23-fedac9c1c7c0" { print "EXPECTED_DATA_DISK=" $0 }'
+fi
+
+count_images() {
+  local directory="$1"
+  find "$directory" -xdev -type f \( "${predicate[@]}" \) -printf '.' | wc -c
+}
+
+printf 'WALLPAPER_CANDIDATES_BEGIN\n'
+candidate_count=0
+for candidate in "$ROOT"/*[Ww]allpaper* "$ROOT"/*[Bb]ackground*; do
+  [[ -d "$candidate" ]] || continue
+  count="$(count_images "$candidate")"
+  printf '%s\t%s\n' "$count" "$candidate"
+  candidate_count=$((candidate_count + 1))
+done
+for candidate in "$HOME/Pictures/Wallpapers" "$HOME/Pictures/Backgrounds" \
+                 "$HOME/Wallpapers" "$HOME/.local/share/backgrounds"; do
+  [[ -d "$candidate" ]] || continue
+  count="$(count_images "$candidate")"
+  printf '%s\t%s\n' "$count" "$candidate"
+  candidate_count=$((candidate_count + 1))
+done
+printf 'WALLPAPER_CANDIDATES_END\n'
+printf 'WALLPAPER_CANDIDATE_COUNT=%s\n' "$candidate_count"
 
 SESSION="${XDG_STATE_HOME:-$HOME/.local/state}/dms/session.json"
 if [[ -f "$SESSION" ]]; then

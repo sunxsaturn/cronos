@@ -102,7 +102,7 @@ Validation: CI tests the configuration/deployment contract. GTK/Qt/Kitty runtime
 
 ## Local wallpaper-library discovery
 
-The physical-runner diagnostic inspects the expected `/mnt/SSD SATA` data volume only when that path is itself a mount point. It reports aggregate image counts and candidate directories, never individual filenames, and never writes, mounts, deletes, or reorganizes anything. This is used to select the existing folder before the DMS 60-second rotation profile is configured. The originals remain in place.
+The physical-runner diagnostic inspects the expected `/mnt/SSD SATA` data volume only when that path is itself a mount point. It reports the expected disk UUID/mount metadata plus aggregate image counts for candidate wallpaper/background folders and common user wallpaper locations. It never prints individual filenames and never writes, mounts, deletes, or reorganizes anything. This is used to select the existing folder before the DMS 60-second rotation profile is configured. The originals remain in place.
 
 ## DMS first-run power and screen policy
 

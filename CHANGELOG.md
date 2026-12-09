@@ -24,4 +24,4 @@ All notable cronos changes will be documented here.
 
 - Added Easy Effects background-mode autostart with duplicate-process protection and a DMS graphical enable/disable control.
 
-- Added read-only wallpaper-library discovery on the physical Arch runner; it checks the secondary volume is mounted before inspecting it and reports aggregate image counts without changing the disk or DMS state.
+- Added read-only wallpaper-library discovery on the physical Arch runner; it checks the secondary volume is mounted, confirms its expected UUID, and counts only plausible wallpaper/background directories without changing the disk or DMS state.

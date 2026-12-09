@@ -26,7 +26,7 @@
 - [ ] Implement the privileged package/system configuration transaction and integrate tested components into the public installer.
 - [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
-- [x] Added a read-only inventory of the expected local wallpaper volume; it refuses to inspect the path unless the data volume is mounted and reports only image counts and directory paths.
+- [x] Added a read-only inventory of the expected local wallpaper volume; it refuses to inspect the path unless the data volume is mounted, confirms the expected disk UUID, and reports only counts for plausible wallpaper directories.
 - [ ] Use the physical runner's wallpaper inventory to select the confirmed source folder and configure DMS cycling at 60 seconds without touching original images.
 - [ ] Verify no idle lock, monitor blanking/power-off, or suspend in the real DMS/Hyprland session after first-run defaults apply.
 - [ ] Complete audio-device behavior and verify Easy Effects profile persistence/background processing; add remaining integrations (Papers/OCR, Papirus safe overlay, appearance, updates and snapshots).
