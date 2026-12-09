@@ -1,0 +1,6 @@
+package	repository	status	purpose
+reaper	extra	required	Digital audio workstation
+guitarix	extra	required	Guitar amplifier and effects
+qpwgraph	extra	required	PipeWire graph management
+easyeffects	extra	required	Audio effects; starts in background
+calf	extra	required	Calf audio plugins
