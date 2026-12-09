@@ -22,8 +22,12 @@ jobs:
       - name: Validate Bash syntax
         run: |
           bash -n install.sh
+          bash -n scripts/check-official-packages.sh
           bash -n tests/check-policy.sh
+          bash -n tests/test-package-source-check.sh
       - name: ShellCheck
-        run: shellcheck install.sh tests/check-policy.sh
+        run: shellcheck install.sh scripts/check-official-packages.sh tests/check-policy.sh tests/test-package-source-check.sh
       - name: Run package and safety policy checks
         run: bash tests/check-policy.sh
+      - name: Test read-only package-source checker
+        run: bash tests/test-package-source-check.sh
