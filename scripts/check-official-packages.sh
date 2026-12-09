@@ -152,9 +152,9 @@ for entry in "${selected_packages[@]}"; do
 done
 
 for entry in "${!closure_seen[@]}"; do
-  printf 'OK  dependency %s\\n' "$entry"
+  printf 'OK  dependency %s\n' "$entry"
 done
 
-printf '\\nResolved %d direct package entries across %d manifest files and %d unique official packages in the full dependency closure.\\n' \\
+printf '\nResolved %d direct package entries across %d manifest files and %d unique official packages in the full dependency closure.\n' \
   "${#selected_packages[@]}" "$manifest_count" "${#closure_seen[@]}"
 printf 'No package installation, database refresh, repository edit, or system change was performed.\n'
