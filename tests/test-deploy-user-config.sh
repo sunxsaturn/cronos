@@ -68,4 +68,15 @@ if HOME="$TEMP_ROOT/home" XDG_STATE_HOME="$TEMP_ROOT/external-state" \
 fi
 pass "backup/state directories outside HOME are rejected"
 
+
+mkdir -p "$TEMP_ROOT/state-outside" "$TEMP_ROOT/symlink-home/.local/state"
+ln -s "$TEMP_ROOT/state-outside" "$TEMP_ROOT/symlink-home/.local/state/cronos"
+if HOME="$TEMP_ROOT/symlink-home" XDG_STATE_HOME="$TEMP_ROOT/symlink-home/.local/state" \
+  bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/state-symlink.log" 2>&1; then
+  fail "symlinked cronos state directory outside HOME was incorrectly accepted"
+fi
+[[ ! -e "$TEMP_ROOT/state-outside/config-deploy.lock" ]] ||
+  fail "deployment wrote its lockfile outside HOME"
+pass "symlinked cronos state directories outside HOME are rejected"
+
 printf '\nUser configuration deployment tests passed.\n'
