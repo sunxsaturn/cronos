@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
-PLAN="\${CRONOS_STORAGE_PLAN:-$ROOT/config/storage-mounts.local.tsv}"
-FSTAB="\${CRONOS_FSTAB_PATH:-/etc/fstab}"
-BACKUP_ROOT="\${CRONOS_STORAGE_BACKUP_ROOT:-/var/lib/cronos/backups}"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+PLAN="${CRONOS_STORAGE_PLAN:-$ROOT/config/storage-mounts.local.tsv}"
+FSTAB="${CRONOS_FSTAB_PATH:-/etc/fstab}"
+BACKUP_ROOT="${CRONOS_STORAGE_BACKUP_ROOT:-/var/lib/cronos/backups}"
 MODE="dry-run"
 CONFIRM_YES=0
 
@@ -49,8 +49,8 @@ fstype=""
 options=""
 extra=""
 rows=0
-while IFS=$'\t' read -r row_uuid row_mountpoint row_fstype row_options row_extra || [[ -n "\${row_uuid:-}" ]]; do
-  [[ -n "\${row_uuid:-}" ]] || continue
+while IFS=$'\t' read -r row_uuid row_mountpoint row_fstype row_options row_extra || [[ -n "${row_uuid:-}" ]]; do
+  [[ -n "${row_uuid:-}" ]] || continue
   [[ "$row_uuid" == \#* ]] && continue
   rows=$((rows + 1))
   uuid="$row_uuid"
@@ -67,7 +67,7 @@ done < <(tail -n +2 "$PLAN")
 [[ "$options" == defaults,nofail ]] || fail "mount options must be exactly defaults,nofail."
 [[ -z "$extra" ]] || fail "storage allowlist has unexpected extra fields."
 
-FSTAB_MOUNTPOINT="\${mountpoint// /\\040}"
+FSTAB_MOUNTPOINT="${mountpoint// /\\040}"
 device="$(blkid -U "$uuid" 2>/dev/null || true)"
 [[ -n "$device" ]] || fail "approved disk UUID is not present as a block device: $uuid"
 actual_uuid="$(blkid -s UUID -o value "$device" 2>/dev/null || true)"
@@ -150,7 +150,7 @@ done
 mkdir -p -- "$(dirname -- "$BACKUP_ROOT")"
 mkdir -p -- "$BACKUP_ROOT"
 chmod 700 -- "$BACKUP_ROOT"
-exec {lock_fd}>"\${CRONOS_STORAGE_LOCK:-/run/lock/cronos-storage-mounts.lock}"
+exec {lock_fd}>"${CRONOS_STORAGE_LOCK:-/run/lock/cronos-storage-mounts.lock}"
 flock -n "$lock_fd" || fail "another cronos storage transaction is running."
 
 backup=""
