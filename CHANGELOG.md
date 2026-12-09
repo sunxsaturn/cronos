@@ -13,4 +13,6 @@ All notable cronos changes will be documented here.
 - Added a Hyprshot region wrapper that saves a PNG and copies the same image bytes to the Wayland clipboard.
 - Added a dry-run-first, user-only configuration deployer with preservation of non-empty files, backups, rollback and symlink containment tests.
 - Added DMS-native XDG autostart entries for Firefox, Spotify, Steam and Discord, with staggered launches, process checks, and a graphical toggle path.
-- Added a guarded DMS session setup helper and tests for the Hyprland 0.57+ version requirement. Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
+- Added a guarded DMS session setup helper and tests for the Hyprland 0.57+ version requirement.
+- Added a Swayimg 5.7 profile and Lua tests for fullscreen, 100% scale, image navigation, metadata, wheel/keyboard zoom, rotation and slideshow playback without source-file write actions.
+- Added Swayimg deployment to the user configuration deployer. Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
