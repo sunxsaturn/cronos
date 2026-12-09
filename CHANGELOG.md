@@ -19,4 +19,5 @@ All notable cronos changes will be documented here.
 - Added a one-time DMS first-run power/screen safety service: AC/battery idle timeouts remain disabled, automatic lock/DPMS/suspend defaults are applied through DMS IPC, and existing DMS profiles are preserved.
 - Extended the read-only package checker to validate the full transitive dependency closure in pacman print-only mode; fresh-Arch validation remains outstanding.
 - Configured GitHub Actions to run exclusively on the owner's physical Arch Linux machine. GitHub-hosted runners and pull-request triggers are disabled; CI performs no package installation.
+- Added a read-only CI check resolving all required package manifests and their transitive dependencies from the physical host's cached official Arch repositories; no database refresh or installation is performed.
 - Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
