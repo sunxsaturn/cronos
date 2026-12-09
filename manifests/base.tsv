@@ -18,5 +18,3 @@ pipewire-jack	extra	required	JACK compatibility for REAPER and Guitarix
 wireplumber	extra	required	PipeWire session manager
 mesa	extra	conditional	OpenGL support when compatible GPU detected
 vulkan-radeon	extra	conditional	AMD RADV Vulkan driver when AMD GPU detected
-lib32-vulkan-radeon	multilib	conditional	32-bit AMD Vulkan driver for Steam when AMD GPU detected
-lib32-gamemode	multilib	optional	32-bit GameMode integration if required by installed games
