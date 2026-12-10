@@ -83,11 +83,11 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   [[ "$(sha256sum "$backup" | awk '{print $1}')" == "$ORIGINAL" ]] ||
     fail "original pacman.conf backup does not match the exact pre-change file"
   normalized_hash="$(sha256sum "$ROOT_DIR/etc/pacman.conf" | awk '{print $1}')"
-  if ! unshare --user --map-root-user -- env \\
-    PATH="$BIN:$PATH" \\
-    CRONOS_PACMAN_NORMALIZE_TEST_MODE=1 \\
-    CRONOS_PACMAN_CONF_BIN="$BIN/pacman-conf" \\
-    CRONOS_PACMAN_CONF_FILE="$ROOT_DIR/etc/pacman.conf" \\
+  if ! unshare --user --map-root-user -- env \
+    PATH="$BIN:$PATH" \
+    CRONOS_PACMAN_NORMALIZE_TEST_MODE=1 \
+    CRONOS_PACMAN_CONF_BIN="$BIN/pacman-conf" \
+    CRONOS_PACMAN_CONF_FILE="$ROOT_DIR/etc/pacman.conf" \
     bash "$SCRIPT" --apply --yes > "$TMP/reapply.log"; then
     fail "second normalization pass failed"
   fi
