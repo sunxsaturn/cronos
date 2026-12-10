@@ -191,11 +191,15 @@ PY
     fail "Thunar Volman settings are unavailable."
   [[ "$automount" == true ]] || fail "Thunar drive automount is not enabled."
 
-  save_report session
   mkdir -p -- "$MARKER_DIR"
   chmod 700 -- "$MARKER_DIR"
-  [[ ! -L "$MARKER_DIR/complete.done" ]] || fail "completion marker is a symlink."
-  if [[ ! -e "$MARKER_DIR/complete.done" ]]; then install -m 0600 /dev/null "$MARKER_DIR/complete.done"; fi
+  if [[ -e "$MARKER_DIR/complete.done" || -L "$MARKER_DIR/complete.done" ]]; then
+    [[ -f "$MARKER_DIR/complete.done" && ! -L "$MARKER_DIR/complete.done" ]] ||
+      fail "the completion marker exists but is not a regular file; it was preserved."
+  else
+    install -m 0600 /dev/null "$MARKER_DIR/complete.done"
+  fi
+  save_report session
   pass "automatic first-login graphical acceptance passed; Cronos is marked complete."
 }
 

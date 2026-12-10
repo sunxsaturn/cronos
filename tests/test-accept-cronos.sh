@@ -79,4 +79,18 @@ grep -Fq 'Hyprland reported configuration errors' "$TMP/fail.log" ||
 [[ ! -e "$HOME_DIR/.local/state/cronos/installer/completed/complete.done" ]] ||
   fail "a failed graphical acceptance incorrectly marked Cronos complete"
 pass "graphical failures remain visible and never mark the installation complete"
+
+# A directory or symlink at the completion marker path must not be mistaken
+# for a successful final acceptance marker.
+mkdir -p "$HOME_DIR/.local/state/cronos/installer/completed/complete.done"
+export MOCK_HYPR_ERRORS=0
+if bash "$ROOT/scripts/accept-cronos.sh" --session > "$TMP/marker-type.log" 2>&1; then
+  fail "a directory was accepted as the completion marker"
+fi
+grep -Fq 'completion marker exists but is not a regular file' "$TMP/marker-type.log" ||
+  fail "an invalid completion marker was not rejected"
+[[ ! -f "$HOME_DIR/.local/state/cronos/acceptance/session.json" ]] ||
+  fail "an invalid marker still produced a success report"
+pass "invalid completion marker types are rejected without a false success report"
+
 printf '\nCronos automatic acceptance tests: PASS\n'
