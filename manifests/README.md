@@ -13,7 +13,7 @@ The `.tsv` files describe intended package roles, not frozen versions. Columns a
 - `desktop.tsv`: shell-adjacent utilities, themes, and Qt6 SVG/WebP image plugins used by the SDDM fallback and wallpaper snapshot; file manager, image viewer, PDF viewer, printing, system snapshots and terminal tools.
 - `applications.tsv`: required general-purpose applications.
 - `audio.tsv`: REAPER, Guitarix, Qpwgraph, EasyEffects and Calf.
-- `gaming.tsv`: Steam, GameMode and hardware-appropriate 32-bit graphics support.
+- `gaming.tsv`: Steam and hardware-appropriate 32-bit graphics/audio support; GameMode and MangoHud are excluded.
 - `ocr.tsv`: required local OCR frontend, engine, and Portuguese/English language data.
 - `runtime.tsv`: required and optional integration helpers, including Python for safe state/metadata processing, sudo for explicit privileged actions, and `pacman-contrib` for DMS `checkupdates` discovery.
 - `flatpak.tsv`: explicit Flatpak exceptions; intentionally empty at baseline.
