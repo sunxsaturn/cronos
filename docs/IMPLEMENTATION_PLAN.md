@@ -19,9 +19,9 @@
 - [x] Added a safe, dry-run-first user config deployer with backups, rollback, symlink containment and repeat-run tests.
 - [x] Added DMS-native XDG autostart entries for Firefox, Spotify, Steam, Discord and background-mode Easy Effects, with staggered launches and duplicate-process checks.
 - [x] Added a version-gated DMS setup helper and the Hyprland session target integration.
-- [x] Integrated the reversible Thunar defaults into first DMS session setup, applying the user's approved detailed-view/sorting/hidden-file/tab preferences through the existing Xfconf helper with private backup and rollback.
+- [x] Integrated reversible Thunar defaults into first DMS session setup and configured Thunar Volman to automount removable drives/media without auto-opening or autorunning content; the Thunar daemon is deployed in XDG autostart and both Xfconf channels share the private backup/rollback flow.
 - [x] Added a Swayimg 5.7 profile and Lua tests for fullscreen/original-size viewing, navigation, metadata, zoom, temporary rotation and slideshow controls without source-file write actions.
-- [x] Added Thunar preference configuration with dry-run, explicit apply, path containment, private backup, rollback and idempotency tests.
+- [x] Added Thunar/Thunar Volman configuration with dry-run, explicit apply, HOME containment, cross-channel private backup, rollback and idempotency tests; deployment tests also verify the removable-volume autostart entry.
 - [x] Added DMS-native Matugen theming defaults for GTK/Qt, DMS Papirus icon selection, Kitty live theme includes and ANSI-driven Starship prompt colors.
 - [x] Added a user-owned Cronos-Papirus-Dark overlay that inherits official Papirus-Dark and replaces only generic folder icons. A DMS/Matugen custom template and post-hook constrain accents to red/green/blue/purple, preserve existing overlays and user icons, and have mocked regression coverage; visual GTK/Qt acceptance remains open.
 - [x] Selected the official Vimix XCursor theme at 24 px for the compositor and GTK settings. No HYPRCURSOR_THEME is set because the approved Arch package does not provide a matching Hyprcursor theme; cross-toolkit visual validation remains open.
