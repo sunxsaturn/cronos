@@ -102,7 +102,7 @@ fi
   fail "the managed theme contains a symlink in the generated icon path; it was preserved."
 mkdir -p -- "$STAGE/places/scalable"
 
-"$PYTHON_BIN" - "$PALETTE_FILE" "$MODE" "$STAGE" <<'PY'
+python3 - "$PALETTE_FILE" "$MODE" "$STAGE" <<'PY'
 import colorsys
 import json
 import os
