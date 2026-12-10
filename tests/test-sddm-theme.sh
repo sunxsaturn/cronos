@@ -131,6 +131,7 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   APPLY_TARGET="$APPLY_THEMES/cronos"
   mkdir -p "$APPLY_ROOT/etc"
   unshare --user --map-root-user -- env \
+    CRONOS_SDDM_THEME_TEST_MODE=1 \
     CRONOS_SDDM_THEME_SOURCE="$THEME" \
     CRONOS_SDDM_THEME_PARENT="$APPLY_THEMES" \
     CRONOS_SDDM_THEME_DIR="$APPLY_TARGET" \
