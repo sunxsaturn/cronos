@@ -30,7 +30,15 @@ grep -Fqx 'cronos-papirus-overlay-v1' "$ICON/.cronos-managed" || fail "managed o
 grep -Fq 'Inherits=Papirus-Dark,hicolor' "$ICON/index.theme" || fail "overlay does not inherit the official Papirus-Dark theme"
 [[ -s "$ICON/places/scalable/folder.svg" && -s "$ICON/places/scalable/folder-open.svg" ]] || fail "generic folder icons were not generated"
 [[ "$(find "$ICON" -type f | wc -l)" -eq 4 ]] || fail "the first-run overlay contains unexpected extra icon files"
-grep -Fq 'Generated wallpaper accent #6487F5' "$TMP/fallback.log" || fail "safe blue first-run fallback was not selected"
+python3 - "$ICON/places/scalable/folder.svg" <<'PY'
+import colorsys, re, sys
+svg = open(sys.argv[1], encoding="utf-8").read()
+match = re.search(r'<path[^>]+fill="#([0-9A-Fa-f]{6})"', svg)
+assert match
+rgb = tuple(int(match.group(1)[i:i+2], 16)/255 for i in (0,2,4))
+hue = colorsys.rgb_to_hsv(*rgb)[0] * 360
+assert 190 <= hue <= 255, f"first-run fallback is not blue: {hue}"
+PY
 pass "first-run overlay inherits Papirus-Dark and creates only generic folder overrides"
 
 # A yellow/orange/brown source must be mapped into the approved hue families.
@@ -123,10 +131,12 @@ printf 'cronos-papirus-overlay-v1\n' > "$LINK_HOME/.local/share/icons/Cronos-Pap
 printf '[Icon Theme]\nInherits=Papirus-Dark\n' > "$LINK_HOME/.local/share/icons/Cronos-Papirus-Dark/index.theme"
 printf 'user-controlled file\n' > "$TMP/user-icon.svg"
 ln -s "$TMP/user-icon.svg" "$LINK_HOME/.local/share/icons/Cronos-Papirus-Dark/places/scalable/folder.svg"
+mkdir -p "$LINK_HOME/.local/state/cronos"
+cp "$PALETTE" "$LINK_HOME/.local/state/cronos/palette.json"
 if HOME="$LINK_HOME" \
    XDG_DATA_HOME="$LINK_HOME/.local/share" \
    XDG_STATE_HOME="$LINK_HOME/.local/state" \
-   bash "$SCRIPT" "$PALETTE" > "$TMP/link.log" 2>&1; then
+   bash "$SCRIPT" "$LINK_HOME/.local/state/cronos/palette.json" > "$TMP/link.log" 2>&1; then
   fail "symlinked generated icon was accepted"
 fi
 [[ -L "$LINK_HOME/.local/share/icons/Cronos-Papirus-Dark/places/scalable/folder.svg" ]] || fail "pre-existing icon symlink was removed"
