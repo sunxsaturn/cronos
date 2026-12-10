@@ -148,9 +148,9 @@ def safe_accent(value):
         # A neutral or nearly-black source has no useful hue; use a safe blue.
         degrees, saturation, brightness = 220.0, 0.56, 0.84
     else:
-        approved = ((0, 10), (90, 160), (190, 255), (260, 330), (345, 360))
+        approved = ((0, 8), (100, 150), (200, 255), (270, 325), (352, 360))
         if not any(low <= degrees <= high for low, high in approved):
-            edges = (10, 90, 160, 190, 255, 260, 330, 345)
+            edges = (8, 100, 150, 200, 255, 270, 325, 352)
             degrees = min(edges, key=lambda edge: min(abs(degrees - edge), 360 - abs(degrees - edge)))
         saturation = max(0.40, min(0.78, saturation))
         brightness = max(0.70, min(0.92, brightness))
