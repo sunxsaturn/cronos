@@ -89,6 +89,9 @@ assert entry["input_path"] == template
 assert entry["output_path"] == os.path.join(state, "cronos", "matugen-icon-palette.json")
 assert "generate-papirus-overlay.sh" in entry["post_hook"]
 assert "matugen-icon-palette.json" in entry["post_hook"]
+assert entry["post_hook"].endswith('matugen-icon-palette.json"')
+import subprocess
+subprocess.run(["bash", "-n", "-c", entry["post_hook"]], check=True)
 PY
 pass "existing Matugen templates are preserved and Cronos registers a wallpaper palette post-hook"
 
