@@ -19,7 +19,7 @@ The previous pacman configuration remains available in the dated/unique backup f
 
 ## Transaction
 
-The default `--dry-run` is read-only. `--apply` requires root and exact interactive confirmation `yes`. `--apply --yes` is reserved for a main installer transaction that has already obtained the user's explicit approval.
+The default `--dry-run` is read-only. `--apply` requires root, the valid `SUDO_USER` identity of the intended desktop account, and exact interactive confirmation `yes`; invoke it through sudo from that account. `--apply --yes` is reserved for a main installer transaction that has already obtained the user's explicit approval.
 
 After approval, the helper verifies the pacman database and performs one full `pacman -Syu --needed` transaction for the selected manifest packages. It never uses a partial upgrade, `--noconfirm`, package removals, AUR, Flatpak, or automatic reboot.
 
