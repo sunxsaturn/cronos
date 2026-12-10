@@ -3,8 +3,8 @@ import SddmComponents 2.0
 
 Rectangle {
     id: root
-    width: 1920
-    height: 1080
+    width: Screen.width
+    height: Screen.height
     color: "#080b13"
 
     property int sessionIndex: sessionSelector.index

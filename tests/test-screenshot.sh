@@ -41,6 +41,10 @@ mapfile -t screenshots < <(find "$TEMP_ROOT/pictures/Screenshots" -maxdepth 1 -t
 cmp -s "${screenshots[0]}" "$TEMP_ROOT/clipboard.png" || fail "clipboard bytes differ from saved PNG"
 grep -q 'Screenshot saved and copied to clipboard' "$TEMP_ROOT/output.log" ||
   fail "success message was not printed"
+[[ "$(wc -l < "$TEMP_ROOT/output.log")" -eq 2 ]] ||
+  fail "success message must print the saved path on its own line"
+[[ "$(sed -n '2p' "$TEMP_ROOT/output.log")" == "${screenshots[0]}" ]] ||
+  fail "success message did not report the exact saved screenshot path"
 
 pass "Hyprshot uses region mode"
 pass "the PNG is saved under Pictures/Screenshots"

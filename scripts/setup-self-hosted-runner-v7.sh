@@ -4,9 +4,6 @@ umask 077
 
 readonly REPO="sunxsaturn/cronos"
 readonly RUNNER_LABEL="cronos-arch"
-readonly RUNNER_DIR="${HOME:?HOME must be set}/.local/share/cronos/actions-runner"
-readonly SERVICE_DIR="${HOME:?HOME must be set}/.config/systemd/user"
-readonly SERVICE_FILE="$SERVICE_DIR/cronos-actions-runner.service"
 readonly SERVICE_NAME="cronos-actions-runner.service"
 readonly API_BASE="https://api.github.com"
 
@@ -19,7 +16,7 @@ note() {
   printf 'cronos runner setup: %s\n' "$*"
 }
 
-for command_name in curl tar sha256sum awk sed grep head cut tr mktemp chmod cp mkdir rm uname ldd install systemctl; do
+for command_name in curl tar sha256sum awk sed grep head cut tr mktemp chmod cp mkdir rm uname ldd install systemctl realpath stat; do
   command -v "$command_name" >/dev/null 2>&1 ||
     fail "required command '$command_name' is missing. No runner files were created."
 done
@@ -32,15 +29,52 @@ done
 source /etc/os-release
 [[ "${ID:-unknown}" == "arch" ]] || fail "this setup is intended for Arch Linux; detected ID='${ID:-unknown}'."
 command -v pacman >/dev/null 2>&1 || fail "pacman is unavailable."
-[[ -n "${HOME:-}" && -d "$HOME" && -w "$HOME" ]] ||
+[[ -n "$HOME" && -d "$HOME" && -w "$HOME" ]] ||
   fail "the current home directory is not writable."
+HOME_REAL="$(realpath -e -- "$HOME")" || fail "could not resolve the current home directory."
+[[ -d "$HOME_REAL" && "$HOME_REAL" != "/" ]] || fail "the resolved home directory is invalid."
+
+# Never let a configured parent redirect runner code, credentials, or the
+# user service outside the actual home directory.
+for guarded_dir in \
+  "$HOME_REAL/.local" \
+  "$HOME_REAL/.local/share" \
+  "$HOME_REAL/.local/share/cronos" \
+  "$HOME_REAL/.config" \
+  "$HOME_REAL/.config/systemd" \
+  "$HOME_REAL/.config/systemd/user"; do
+  [[ ! -L "$guarded_dir" ]] || fail "runner path component is a symlink and was preserved: $guarded_dir"
+  [[ ! -e "$guarded_dir" || -d "$guarded_dir" ]] || fail "runner path component is not a directory: $guarded_dir"
+done
+RUNNER_DIR="$HOME_REAL/.local/share/cronos/actions-runner"
+SERVICE_DIR="$HOME_REAL/.config/systemd/user"
+SERVICE_FILE="$SERVICE_DIR/cronos-actions-runner.service"
+[[ ! -L "$RUNNER_DIR" ]] || fail "the runner destination is a symlink; it was preserved."
+[[ ! -e "$RUNNER_DIR" || -d "$RUNNER_DIR" ]] || fail "the runner destination is not a directory; it was preserved."
+[[ ! -L "$SERVICE_FILE" ]] || fail "the runner service destination is a symlink; it was preserved."
+
 [[ -r /dev/tty && -w /dev/tty ]] ||
   fail "an interactive terminal is required to enter the runner token securely."
 
 systemctl --user show-environment >/dev/null 2>&1 ||
   fail "the systemd user manager is not reachable from this session. No runner files were created."
 
-if [[ -f "$RUNNER_DIR/.runner" ]]; then
+if [[ -e "$RUNNER_DIR/.runner" || -L "$RUNNER_DIR/.runner" ]]; then
+  [[ -f "$RUNNER_DIR/.runner" && ! -L "$RUNNER_DIR/.runner" && -s "$RUNNER_DIR/.runner" ]] ||
+    fail "the existing runner registration marker is not a regular file; it was preserved."
+  [[ -f "$RUNNER_DIR/run.sh" && ! -L "$RUNNER_DIR/run.sh" && -x "$RUNNER_DIR/run.sh" ]] ||
+    fail "the existing runner executable is missing or unsafe; it was preserved."
+  [[ "$(stat -c %u -- "$RUNNER_DIR")" == "$EUID" ]] ||
+    fail "the existing runner directory is not owned by the current user; it was preserved."
+  [[ -f "$SERVICE_FILE" && ! -L "$SERVICE_FILE" ]] ||
+    fail "the existing runner registration has no trusted user service file; it was preserved."
+  [[ "$(stat -c %u -- "$SERVICE_FILE")" == "$EUID" && "$(stat -c %a -- "$SERVICE_FILE")" == "600" ]] ||
+    fail "the existing runner service ownership or permissions are unsafe; it was preserved."
+  grep -Fqx 'WorkingDirectory=%h/.local/share/cronos/actions-runner' "$SERVICE_FILE" ||
+    fail "the existing runner service has an unexpected working directory; it was preserved."
+  grep -Fqx 'ExecStart=%h/.local/share/cronos/actions-runner/run.sh' "$SERVICE_FILE" ||
+    fail "the existing runner service has an unexpected executable; it was preserved."
+  note "A validated runner registration already exists at $RUNNER_DIR."
   note "A runner registration already exists at $RUNNER_DIR."
   systemctl --user enable --now "$SERVICE_NAME" ||
     fail "the existing runner is registered, but its user service could not be enabled and started."

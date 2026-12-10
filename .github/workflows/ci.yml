@@ -76,6 +76,8 @@ jobs:
         run: bash tests/test-public-installer.sh
       - name: Test the documented one-command curl bootstrap wrapper
         run: bash tests/test-bootstrap-wrapper.sh
+      - name: Test self-hosted runner setup path and download safety
+        run: bash tests/test-runner-setup-safety.sh
       - name: Test verified pre-desktop Timeshift restore point
         run: bash tests/test-create-install-snapshot.sh
       - name: Test automatic first-login acceptance
@@ -168,14 +170,14 @@ jobs:
           if command -v qmllint >/dev/null 2>&1 && [[ -r /usr/lib/qt6/qml/SddmComponents/qmldir ]]; then
             qmllint -I /usr/lib/qt6/qml config/sddm/cronos/Main.qml
           else
-            printf 'SKIP: Qt6 qmllint or SDDM QML components are not installed; static QML policy checks still ran.\\n'
+            printf 'SKIP: Qt6 qmllint or SDDM QML components are not installed; static QML policy checks still ran.\n'
           fi
       - name: Preview physical-root Timeshift configuration (read-only)
         run: |
           if command -v timeshift >/dev/null 2>&1 && [[ -r /etc/timeshift/default.json ]]; then
             bash scripts/configure-timeshift.sh --dry-run
           else
-            printf 'SKIP: Timeshift and its official configuration template are not installed on this runner. No system changes were made.\\n'
+            printf 'SKIP: Timeshift and its official configuration template are not installed on this runner. No system changes were made.\n'
           fi
 
       - name: Test safe Matugen Papirus overlay generation

@@ -53,6 +53,10 @@ grep -Fq 'defaultBackground=background.svg' "$THEME/theme.conf" ||
   fail "the greeter fallback background is not configured"
 grep -Fq 'file:///var/tmp/cronos-sddm-palette.json' "$THEME/Main.qml" ||
   fail "the greeter does not read the live non-sensitive Matugen palette"
+grep -Fqx '    width: Screen.width' "$THEME/Main.qml" ||
+  fail "the greeter width must adapt to the active display"
+grep -Fqx '    height: Screen.height' "$THEME/Main.qml" ||
+  fail "the greeter height must adapt to the active display"
 pass "original greeter includes masked authentication, session selection and translucent styling"
 
 preview="$(run_theme --dry-run)" || fail "safe SDDM theme dry-run failed"
