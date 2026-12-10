@@ -50,6 +50,7 @@ pass "the exact same PNG bytes are copied to the Wayland clipboard"
 # followed by tee; a collision selects a new filename atomically.
 stamp="20000101-000000"
 broken_target="$TEMP_ROOT/not-created-outside.png"
+: > "$TEMP_ROOT/pictures/Screenshots/cronos-$stamp.png"
 ln -s "$broken_target" "$TEMP_ROOT/pictures/Screenshots/cronos-$stamp-1.png"
 CRONOS_SCREENSHOT_TIMESTAMP="$stamp" \
 HOME="$TEMP_ROOT/home" \
