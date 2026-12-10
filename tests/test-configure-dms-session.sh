@@ -64,6 +64,8 @@ grep -Fq 'cronos-timeshift-setup' "$TEMP_ROOT/home/.local/share/applications/cro
   fail "graphical SDDM wallpaper entry was not deployed"
 grep -Fq 'cronos-sddm-wallpaper' "$TEMP_ROOT/home/.local/share/applications/cronos-sddm-wallpaper.desktop" ||
   fail "graphical SDDM wallpaper entry does not launch its guided helper"
+[[ -f "$TEMP_ROOT/home/.local/libexec/cronos/snapshot-sddm-wallpaper.sh" ]] ||
+  fail "SDDM wallpaper snapshot helper was not installed in the user libexec directory"
 [[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ]] ||
   fail "DMS safety service was not installed in the user unit directory"
 pass "DMS session setup installs its helper and service without root access"
