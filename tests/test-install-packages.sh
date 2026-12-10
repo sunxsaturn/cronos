@@ -238,6 +238,7 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   # A repeat transaction is allowed only with a valid Cronos marker and must
   # not change the already-enabled multilib configuration.
   before="$(sha256sum "$APPLY_ROOT/etc/pacman.conf" | awk '{print $1}')"
+  before_marker="$(sha256sum "$APPLY_ROOT/state/install-state.json" | awk '{print $1}')"
   unshare --user --map-root-user -- env \
     PATH="$BIN:$PATH" \
     MOCK_PACMAN_LOG="$APPLY_ROOT/repeat.log" \
@@ -258,8 +259,8 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   [[ "$before" == "$(sha256sum "$APPLY_ROOT/etc/pacman.conf" | awk '{print $1}')" ]] || fail "repeat installation rewrote pacman.conf"
   [[ -f "$APPLY_ROOT/state/install-state.json" ]] || fail "repeat installation removed its state marker"
   [[ "$(stat -c %a "$APPLY_ROOT/state/install-state.json")" == 644 ]] || fail "repeat installation changed marker permissions"
-  state_after="$(sha256sum "$APPLY_ROOT/state/install-state.json" | awk '{print $1}')"
-  [[ "$state_after" == "$(sha256sum "$APPLY_ROOT/state/install-state.json" | awk '{print $1}')" ]] || fail "repeat marker hash was unstable"
+  after_marker="$(sha256sum "$APPLY_ROOT/state/install-state.json" | awk '{print $1}')"
+  [[ "$before_marker" == "$after_marker" ]] || fail "repeat installation changed the completion marker"
   grep -Fq 'Existing completed Cronos install-state marker preserved' "$TMP/repeat.log" || fail "repeat install did not report marker preservation"
   pass "repeat package installation preserves the existing completion marker and multilib config"
 
