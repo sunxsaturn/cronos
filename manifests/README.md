@@ -14,7 +14,7 @@ The `.tsv` files describe intended package roles, not frozen versions. Columns a
 - `applications.tsv`: required general-purpose applications.
 - `audio.tsv`: REAPER, Guitarix, Qpwgraph, EasyEffects and Calf.
 - `gaming.tsv`: Steam, GameMode and hardware-appropriate 32-bit graphics support.
-- `ocr.tsv`: candidate local OCR workflow; not installed until searchable-PDF copy tests pass.
+- `ocr.tsv`: required local OCR frontend, engine, and Portuguese/English language data.
 - `runtime.tsv`: optional integration helpers and runtime dependencies.
 - `flatpak.tsv`: explicit Flatpak exceptions; intentionally empty at baseline.
 
@@ -22,7 +22,7 @@ The `.tsv` files describe intended package roles, not frozen versions. Columns a
 
 The read-only package checker reads the existing local pacman sync databases without refreshing them. It verifies each direct package against the exact repository declared in its manifest, then uses pacman's sync `--print` mode to resolve the complete dependency closure. Every reported dependency must come from an enabled official `core`, `extra`, or `multilib` repository. This check does not download or install packages. Because it uses cached sync databases, it is not proof of current live availability; release validation must repeat the check against freshly synchronized official databases on a fresh Arch installation. No package version is pinned.
 
-The `candidate` packages are not installed by default until their feature acceptance test passes. This currently applies to local OCR. The `optional` packages are enabled only when their integration is actually used. Conditional graphics packages are selected after hardware detection.
+The `candidate` packages are not installed by default until their feature acceptance test passes. The `optional` packages are enabled only when their integration is actually used. Conditional graphics packages are selected after hardware detection. The local OCR packages are now required because the approved workflow has an official-repository implementation; its real graphical acceptance test remains a release gate.
 
 Do not treat a package's transitive dependency list as authorization to add an AUR source. All dependencies must resolve from official Arch repositories.
 

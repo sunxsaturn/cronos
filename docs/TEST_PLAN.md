@@ -26,7 +26,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 8. Thunar archive extraction/creation for ZIP and 7z, conflicts, Trash and safe eject.
 9. Swayimg fullscreen, original 100% scaling, neighbor navigation, keyboard/mouse zoom, view-only rotation, slideshow interval/order/loop and information overlay.
 10. Papers search, navigation, annotations saved as a new copy, printing, selected text, PDF links and saved reading position.
-11. OCR creates a distinct searchable PDF copy and leaves the original unchanged.
+11. OCR: open a scanned PDF in gImageReader, choose hOCR/PDF mode and the appropriate Tesseract language(s), export with PDF with invisible text overlay to a new filename, verify Find and text selection/copy in Papers, and confirm the source PDF remains byte-identical.
 12. Hyprshot region selector saves PNG and copies the same image to the clipboard.
 13. DMS clipboard persistence/privacy, notifications and shortcut editor.
 14. Audio profiles, device connect/disconnect prompts, media keys and application audio.

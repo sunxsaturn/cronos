@@ -33,3 +33,4 @@ All notable cronos changes will be documented here.
 - Owner-machine CI run #143 passed end-to-end after the storage helper fixture corrections; added a read-only live data-disk mount preview to subsequent owner-machine CI runs.
 
 - Confirmed the physical SSD already has the approved UUID/mountpoint and a compatible nofail fstab entry. The storage helper now preserves extra safe options such as `noatime` and `x-systemd.device-timeout=10s` instead of forcing an unnecessary rewrite.
+- Added the official-Arch gImageReader GTK + Tesseract workflow for on-demand Portuguese/English OCR, with a separate searchable PDF export that uses an invisible text overlay. The source document is preserved; graphical acceptance remains pending.

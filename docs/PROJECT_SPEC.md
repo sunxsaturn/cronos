@@ -67,6 +67,7 @@ Mandatory utilities and integrations:
 - Swayimg
 - Hyprshot
 - Papers
+- gimagereader-gtk, tesseract, tesseract-data-por, and tesseract-data-eng for on-demand local OCR
 - Hyprpolkitagent
 - NetworkManager and BlueZ, subject to DMS integration
 - Hyprland-compatible Wayland portals
@@ -199,7 +200,7 @@ Requested workflow:
 - Text selection, copy, select-all, context menu, and available selected-text actions.
 - Highlight, text notes, and freehand annotation where natively supported. Save annotated PDFs as a new copy by default; never silently overwrite the source.
 - External PDF links open directly in Firefox.
-- Provide on-demand local OCR for scanned documents and create a separate searchable copy; preserve the scanned original. Use only official Arch packages and validate the graphical workflow. OCRmyPDF is not allowed if it requires AUR.
+- Provide on-demand local OCR for scanned documents using gImageReader GTK and local Tesseract language data. Export a separate PDF with an invisible text overlay; preserve the scanned original. Use only official Arch packages. See [OCR.md](OCR.md); the real graphical export and Papers search/selection remain release acceptance tests. OCRmyPDF is excluded because its Arch package requires AUR.
 
 Do not assume every preference is native to Papers. Record and validate the actual upstream capability; use Hyprland or a documented integration only where appropriate. Question 107 (password remembering) was not answered; do not add password caching or change keyring behavior without an explicit decision.
 

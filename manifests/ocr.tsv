@@ -1,5 +1,5 @@
 package	repository	status	purpose
-gimagereader-gtk	extra	candidate	On-demand local OCR frontend; enable only after searchable-copy acceptance test
-tesseract	extra	candidate	Local OCR engine; enable only after searchable-copy acceptance test
-tesseract-data-eng	extra	candidate	English OCR language data
-tesseract-data-por	extra	candidate	Portuguese OCR language data
+gimagereader-gtk	extra	required	Graphical local OCR frontend; export a separate searchable PDF with an invisible text overlay
+tesseract	extra	required	Local OCR engine used by gImageReader
+tesseract-data-por	extra	required	Portuguese OCR language data for Brazilian Portuguese documents
+tesseract-data-eng	extra	required	English OCR language data for English documents

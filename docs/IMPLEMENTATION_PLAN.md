@@ -35,7 +35,9 @@
 - [ ] Add 52 non-AI wallpaper files to the approved source folder, or select a second user-approved local wallpaper folder; the current library contains 48 and the initializer correctly skips rather than creating an incomplete 100-image catalogue.
 - [ ] Verify DMS wallpaper rotation and Matugen refresh/persistence in the graphical session after a valid 100-image library exists.
 - [ ] Verify no idle lock, monitor blanking/power-off, or suspend in the real DMS/Hyprland session after first-run defaults apply.
-- [ ] Complete audio-device behavior and verify Easy Effects profile persistence/background processing; add remaining integrations (Papers/OCR, Papirus safe overlay, appearance, updates and snapshots).
+- [x] Added the official-Arch gImageReader GTK + Tesseract workflow for on-demand local OCR, Portuguese/English language data, and an invisible-text-overlay searchable-copy procedure; OCRmyPDF/AUR remains excluded.
+- [ ] Complete the graphical OCR acceptance test: export a distinct searchable PDF, verify search/text selection in Papers, and confirm the source PDF is byte-identical afterwards.
+- [ ] Complete audio-device behavior and verify Easy Effects profile persistence/background processing; add remaining integrations (Papirus safe overlay, appearance, updates and snapshots).
 - [ ] Validate GTK/Qt/Kitty theme propagation and Papirus icon consistency across native/Flatpak/XWayland apps in the physical session.
 - [ ] Complete fresh-install, repeat-run, storage-safety, and physical AMD hardware validation.
 - [ ] Tag and publish a v1 release only after all release gates pass.
@@ -62,7 +64,7 @@
 - Configure Thunar preferences and validate archive workflows graphically.
 - Configure Swayimg and its tested version-compatible configuration.
 - Configure Papers using native behavior plus Hyprland window grouping where needed.
-- Implement the on-demand OCR copy workflow without AUR.
+- [x] Implement and document the on-demand local OCR copy workflow with official Arch gImageReader/Tesseract packages; retain the graphical acceptance test as a release gate.
 - Integrate application autostart/workspaces, Hyprshot, DMS clipboard and audio routing.
 
 ## Stage 4 — Personalization
