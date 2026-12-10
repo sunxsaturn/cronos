@@ -238,9 +238,11 @@ def inspect_candidates(
             continue
 
         filesystem = str(item.get("fstype") or "").lower()
+        if not filesystem:
+            notes.append(f"SKIP {item.get('path', '?')}: no filesystem metadata; unformatted or unknown volumes are not modified")
+            continue
         if filesystem in PSEUDO_OR_NON_DATA or filesystem not in SUPPORTED_FILESYSTEMS:
-            if filesystem:
-                notes.append(f"SKIP {item.get('path', '?')}: unsupported/non-data filesystem {filesystem}")
+            notes.append(f"SKIP {item.get('path', '?')}: unsupported/non-data filesystem {filesystem}")
             continue
 
         uuid = str(item.get("uuid") or "")
@@ -276,8 +278,12 @@ def inspect_candidates(
         matching = [entry for entry in entries if fstab_matches_device(entry, item)]
         if matching:
             if len(matching) == 1:
+                nofail_note = "" if "nofail" in matching[0]["options"].split(",") else (
+                    "; NOTICE: existing fstab entry lacks nofail and should be reviewed for boot resilience"
+                )
                 notes.append(
-                    f"KEEP {item.get('path', '?')}: UUID/PARTUUID/label already configured at {matching[0]['target']}"
+                    f"KEEP {item.get('path', '?')}: UUID/PARTUUID/label already configured at "
+                    f"{matching[0]['target']}{nofail_note}"
                 )
             else:
                 notes.append(f"SKIP {item.get('path', '?')}: multiple fstab entries refer to this filesystem")
@@ -531,11 +537,15 @@ def main() -> int:
             created_directories = create_mount_directories(validated_paths)
             try:
                 backup = create_backup(fstab_path, backup_root, test_mode)
-                write_fstab_atomically(fstab_path, original, plans)
                 try:
+                    write_fstab_atomically(fstab_path, original, plans)
                     run([systemctl_path, "daemon-reload"])
                 except Exception:
                     shutil.copy2(backup, fstab_path)
+                    try:
+                        run([systemctl_path, "daemon-reload"])
+                    except Exception:
+                        pass
                     raise
             except Exception:
                 for directory in reversed(created_directories):
