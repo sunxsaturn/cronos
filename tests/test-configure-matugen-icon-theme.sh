@@ -25,9 +25,9 @@ output_dir=""
 while (($#)); do
   case "$1" in --create) source_dir="$2"; shift 2 ;; --output) output_dir="$2"; shift 2 ;; *) shift ;; esac
 done
-mkdir -p "$output_dir/create_Cronos-Dynamic-Cursor"
-cp -a "$source_dir/manifest.hl" "$output_dir/create_Cronos-Dynamic-Cursor/"
-cp -a "$source_dir/hyprcursors" "$output_dir/create_Cronos-Dynamic-Cursor/"
+mkdir -p "$output_dir/theme_Cronos-Dynamic-Cursor"
+cp -a "$source_dir/manifest.hl" "$output_dir/theme_Cronos-Dynamic-Cursor/"
+cp -a "$source_dir/hyprcursors" "$output_dir/theme_Cronos-Dynamic-Cursor/"
 STUB
 cat > "$TMP/bin/rsvg-convert" <<'STUB'
 #!/usr/bin/env bash
