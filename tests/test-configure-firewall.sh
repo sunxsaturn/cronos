@@ -176,8 +176,16 @@ else
   printf 'SKIP: unprivileged user namespaces are unavailable; successful root-only apply remains a fresh-install acceptance gate.\n'
 fi
 
-if grep -Eiq 'flush[[:space:]]+ruleset|policy[[:space:]]+accept;.*input|tcp dport|udp dport' "$RULES"; then
+if grep -Eiq 'flush[[:space:]]+ruleset|policy[[:space:]]+accept;.*input|tcp dport' "$RULES"; then
   fail "static policy contains a destructive or unsolicited inbound allowance"
 fi
-pass "managed firewall contains no ruleset flush or open inbound service ports"
+while IFS= read -r rule; do
+  case "$rule" in
+    *"udp sport 67 udp dport 68 accept"*|*"udp sport 547 udp dport 546 accept"*) ;;
+    *) fail "unexpected inbound UDP allowance: $rule" ;;
+  esac
+done < <(grep -E 'udp dport' "$RULES" || true)
+grep -Fq 'udp sport 67 udp dport 68 accept' "$RULES" || fail "DHCPv4 replies to clients are not permitted"
+grep -Fq 'udp sport 547 udp dport 546 accept' "$RULES" || fail "DHCPv6 replies to clients are not permitted"
+pass "managed firewall has no open inbound service ports and permits only DHCP client replies"
 printf '\nFirewall setup tests: PASS\n'
