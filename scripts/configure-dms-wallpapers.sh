@@ -108,6 +108,10 @@ chmod 700 -- "$CATALOG_PARENT_REAL"
 temp_catalog="$(mktemp -d "$CATALOG_PARENT_REAL/.wallpapers-100.XXXXXXXX")"
 chmod 700 -- "$temp_catalog"
 
+first_extension="${selected[0]##*.}"
+first_extension="${first_extension,,}"
+initial_wallpaper="$CATALOG/001.$first_extension"
+
 for i in "${!selected[@]}"; do
   source_file="${selected[i]}"
   extension="${source_file##*.}"
@@ -121,7 +125,7 @@ chmod 600 -- "$temp_catalog/.cronos-managed"
 mkdir -p -- "$SESSION_DIR"
 chmod 700 -- "$SESSION_DIR"
 temp_session="$(mktemp "$SESSION_DIR/.session.json.cronos.XXXXXXXX")"
-python3 - "$temp_session" "$CATALOG/001.${selected[0]##*.}" "$CATALOG" <<'PY'
+python3 - "$temp_session" "$initial_wallpaper" "$CATALOG" <<'PY'
 import json
 import os
 import sys

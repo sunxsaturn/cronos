@@ -37,7 +37,11 @@ export MOCK_MOUNTED=1
 export MOCK_UUID="$CRONOS_WALLPAPER_UUID"
 
 # 99 valid images plus a symlink to an external image must not be enough.
-for i in $(seq -w 1 99); do : > "$SOURCE/image-$i.jpg"; done
+for i in $(seq -w 1 99); do
+  extension="jpg"
+  [[ "$i" != "001" ]] || extension="JPG"
+  : > "$SOURCE/image-$i.$extension"
+done
 printf 'outside\n' > "$TMP/outside.jpg"
 ln -s "$TMP/outside.jpg" "$SOURCE/external.jpg"
 "$SCRIPT" > "$TMP/short.log"
@@ -72,6 +76,7 @@ assert profile["wallpaperCyclingMode"] == "interval"
 assert profile["wallpaperCyclingInterval"] == 60
 assert profile["wallpaperCyclingFolderPath"] == str(catalog)
 assert pathlib.Path(profile["wallpaperPath"]).is_symlink()
+assert pathlib.Path(profile["wallpaperPath"]).name == "001.jpg"
 assert pathlib.Path(profile["wallpaperPath"]).parent == catalog
 PY
 grep -q 'sequential wallpaper rotation every 60 seconds' "$TMP/configure.log" ||
