@@ -3,12 +3,13 @@ set -Eeuo pipefail
 umask 077
 
 MODE="dry-run"
+CONFIRM_YES=0
 fail() { printf 'cronos Timeshift setup: ERROR: %s\n' "$*" >&2; exit 1; }
 say() { printf 'cronos Timeshift setup: %s\n' "$*"; }
 
 usage() {
   cat <<'USAGE'
-Usage: scripts/configure-timeshift.sh [--dry-run | --apply]
+Usage: scripts/configure-timeshift.sh [--dry-run | --apply [--yes]]
 
 The default is a read-only preview. --apply creates a new Timeshift RSYNC
 configuration only when no configuration exists, requires root and an exact
@@ -24,10 +25,12 @@ while (($#)); do
   case "$1" in
     --dry-run) MODE="dry-run"; shift ;;
     --apply) MODE="apply"; shift ;;
+    --yes) CONFIRM_YES=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) fail "unknown argument: $1 (try --help)" ;;
   esac
 done
+[[ "$MODE" == "apply" || "$CONFIRM_YES" -eq 0 ]] || fail "--yes is valid only with --apply."
 
 FINDMNT_BIN="${CRONOS_TIMESHIFT_FINDMNT:-findmnt}"
 PYTHON_BIN="${CRONOS_TIMESHIFT_PYTHON:-python3}"
@@ -185,10 +188,12 @@ if [[ "$MODE" == "dry-run" ]]; then
 fi
 
 [[ "$EUID" -eq 0 ]] || fail "--apply requires root; no system file was changed."
-[[ -t 0 && -t 1 && -r /dev/tty ]] || fail "--apply requires an interactive terminal; no system file was changed."
-printf '\nCreate this Timeshift configuration? Only a new file will be created; an existing file is never replaced. [yes/NO] '
-IFS= read -r answer </dev/tty || fail "could not read explicit approval."
-[[ "$answer" == "yes" ]] || { say "cancelled; no system file was changed."; exit 0; }
+if [[ "$CONFIRM_YES" -eq 0 ]]; then
+  [[ -t 0 && -t 1 && -r /dev/tty ]] || fail "--apply requires an interactive terminal; no system file was changed."
+  printf '\nCreate this Timeshift configuration? Only a new file will be created; an existing file is never replaced. [yes/NO] '
+  IFS= read -r answer </dev/tty || fail "could not read explicit approval."
+  [[ "$answer" == "yes" ]] || { say "cancelled; no system file was changed."; exit 0; }
+fi
 
 config_dir="$(dirname -- "$CONFIG_FILE")"
 [[ ! -L "$config_dir" ]] || fail "the Timeshift configuration directory is a symlink; no file was changed."
