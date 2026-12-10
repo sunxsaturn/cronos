@@ -184,6 +184,9 @@ grep -Fq 'AMD display controller: detected' <<< "$preview" || fail "AMD hardware
 grep -Fq 'multilib (will enable official multilib)' <<< "$preview" || fail "multilib enablement plan was not reported"
 grep -Fq 'Transaction: one full pacman -Syu --needed operation' <<< "$preview" || fail "full-upgrade transaction was not described"
 grep -Fq 'steam' <<< "$preview" || fail "Steam is missing from the package plan"
+grep -Fq 'flatpak' <<< "$preview" || fail "the official Flatpak runtime is missing from the native package plan"
+! grep -Eq 'com\\.heroicgameslauncher\\.hgl|com\\.ktechpit\\.whatsie' <<< "$preview" ||
+  fail "Flathub application IDs must not enter the pacman package transaction"
 grep -Fq 'vulkan-radeon' <<< "$preview" || fail "AMD Vulkan driver is missing from the package plan"
 grep -Fq 'lib32-vulkan-radeon' <<< "$preview" || fail "32-bit AMD Vulkan driver is missing from the package plan"
 grep -Fq 'lib32-mesa' <<< "$preview" || fail "32-bit AMD OpenGL driver is missing from the package plan"
