@@ -38,10 +38,6 @@ if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != "1" && "${CRONOS_INSTALLER_APPROVE
   fail "--yes is reserved for the top-level installer after explicit user approval."
 fi
 
-[[ "$TEST_MODE" == "0" || "$TEST_MODE" == "1" ]] || fail "the test-mode flag is invalid."
-if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != "1" && "${CRONOS_INSTALLER_APPROVED:-0}" != "1" ]]; then
-  fail "--yes is reserved for the top-level installer after explicit user approval."
-fi
 
 FINDMNT_BIN="${CRONOS_TIMESHIFT_FINDMNT:-findmnt}"
 PYTHON_BIN="${CRONOS_TIMESHIFT_PYTHON:-/usr/bin/python}"
