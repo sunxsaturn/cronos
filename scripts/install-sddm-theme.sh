@@ -38,7 +38,7 @@ CONFIG_FILE="${CRONOS_SDDM_CONFIG_FILE:-$CONFIG_DIR/50-cronos-theme.conf}"
 GREETER="${CRONOS_SDDM_GREETER:-}"
 COMPONENTS="${CRONOS_SDDM_COMPONENTS:-/usr/lib/qt6/qml/SddmComponents/qmldir}"
 
-for command_name in realpath grep find mktemp cp chown chmod install ln rm mkdir; do
+for command_name in realpath grep find mktemp cp chown chmod install ln rm mkdir mv; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
 done
 [[ -d "$THEME_SOURCE" && ! -L "$THEME_SOURCE" ]] || fail "the Cronos theme source directory is missing or is a symlink."
