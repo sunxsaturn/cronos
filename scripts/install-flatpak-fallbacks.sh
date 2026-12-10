@@ -46,7 +46,7 @@ MANIFEST="$ROOT/manifests/flatpak.tsv"
 FLATPAK_BIN="${CRONOS_FLATPAK_BIN:-/usr/bin/flatpak}"
 FLATHUB_REMOTE="flathub"
 FLATHUB_URL="https://dl.flathub.org/repo/"
-FLATHUB_REPO_FILE="https://flathub.org/repo/flathub.flatpakrepo"
+FLATHUB_REPO_FILE="https://dl.flathub.org/repo/flathub.flatpakrepo"
 
 [[ -f "$MANIFEST" && ! -L "$MANIFEST" ]] || fail "the Flatpak fallback manifest is missing or unsafe."
 if [[ "$TEST_MODE" != "1" ]]; then
@@ -149,6 +149,8 @@ if [[ -n "$existing_remote_url" && "$existing_remote_url" != "$FLATHUB_URL" ]]; 
   fail "Flathub remote changed during setup; it was preserved."
 fi
 if [[ -z "$existing_remote_url" ]]; then
+  [[ -t 0 && -t 1 && -r /dev/tty ]] ||
+    fail "adding Flathub requires an interactive GPG-key trust prompt; no remote or applications were changed."
   "$FLATPAK_BIN" remote-add --user --if-not-exists "$FLATHUB_REMOTE" "$FLATHUB_REPO_FILE" ||
     fail "could not add the official Flathub remote."
 fi
