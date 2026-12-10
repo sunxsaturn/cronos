@@ -4,8 +4,8 @@ ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 SCRIPT="$ROOT/scripts/generate-cronos-cursor.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-cursor-test.XXXXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
-fail() { printf 'Dynamic cursor test: FAIL: %s\\n' "$*" >&2; exit 1; }
-pass() { printf 'PASS: %s\\n' "$*"; }
+fail() { printf 'Dynamic cursor test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
 [[ "$EUID" -ne 0 ]] || fail "run as an unprivileged user."
 
 BIN="$TMP/bin"
@@ -38,7 +38,7 @@ cat > "$BIN/rsvg-convert" <<'STUB'
 set -Eeuo pipefail
 output=""
 while (($#)); do case "$1" in --output) output="$2"; shift 2 ;; *) shift ;; esac; done
-printf 'mock-png\\n' > "$output"
+printf 'mock-png\n' > "$output"
 STUB
 fi
 if ! command -v xcursorgen >/dev/null 2>&1; then
@@ -46,15 +46,13 @@ cat > "$BIN/xcursorgen" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 output="${@: -1}"
-printf 'mock-xcursor\\n' > "$output"
+printf 'mock-xcursor\n' > "$output"
 STUB
 fi
 chmod 0755 "$BIN/"* 2>/dev/null || true
 
 run_generator() {
-  HOME="$HOME_DIR" XDG_DATA_HOME="$DATA" XDG_STATE_HOME="$STATE" \\
-  CRONOS_CURSOR_TEST_MODE=1 CRONOS_CURSOR_TEST_PALETTE_PATH="$SDDM" \\
-  PATH="$BIN:$PATH" bash "$SCRIPT" "$@"
+  env HOME="$HOME_DIR" XDG_DATA_HOME="$DATA" XDG_STATE_HOME="$STATE" CRONOS_CURSOR_TEST_MODE=1 CRONOS_CURSOR_TEST_PALETTE_PATH="$SDDM" PATH="$BIN:$PATH" bash "$SCRIPT" "$@"
 }
 
 run_generator --fallback > "$TMP/fallback.log" || fail "fallback cursor generation failed"
@@ -78,7 +76,7 @@ os.makedirs(os.path.dirname(sys.argv[1]),exist_ok=True)
 with open(sys.argv[1],"w",encoding="utf-8") as stream:
     json.dump({"primary":"#3C76D8","surface":"#111827","on_surface":"#E9EDF7","outline":"#64748B"},stream)
 PY
-printf 'user-owned cursor note\\n' > "$THEME/custom-note.txt"
+printf 'user-owned cursor note\n' > "$THEME/custom-note.txt"
 run_generator "$PALETTE" > "$TMP/dynamic.log" || fail "Matugen cursor update failed"
 grep -Fq 'user-owned cursor note' "$THEME/custom-note.txt" || fail "user-added cursor theme file was lost"
 python3 - "$SDDM" <<'PY'
@@ -89,7 +87,7 @@ PY
 pass "wallpaper changes regenerate the accent and preserve unrelated user files"
 
 OUTSIDE="$TMP/outside.json"
-printf '{"primary":"#FF0000"}\\n' > "$OUTSIDE"
+printf '{"primary":"#FF0000"}\n' > "$OUTSIDE"
 before="$(sha256sum "$THEME/cursors/left_ptr" | awk '{print $1}')"
 if run_generator "$OUTSIDE" > "$TMP/outside.log" 2>&1; then fail "external palette path was accepted"; fi
 after="$(sha256sum "$THEME/cursors/left_ptr" | awk '{print $1}')"
@@ -124,4 +122,4 @@ after="$(sha256sum "$TMP/hardlink-target" | awk '{print $1}')"
 [[ "$(stat -c %h "$TMP/hardlink-target")" -eq 2 ]] || fail "hard-linked cursor target was unexpectedly replaced"
 pass "hard-linked cursor assets are rejected without modifying their external link target"
 
-printf '\\nDynamic cursor tests: PASS\\n'
+printf '\nDynamic cursor tests: PASS\n'
