@@ -76,7 +76,7 @@ if [[ "$TEST_MODE" != "1" ]]; then
 fi
 
 for command_name in "$PACMAN_BIN" "$PACMAN_CONF_BIN" "$FINDMNT_BIN" "$STAT_BIN" \
-  realpath install cp chmod chown mktemp mv rm mkdir dirname flock awk grep date stat; do
+  realpath install cp chmod chown mktemp mv rm mkdir dirname flock awk grep date stat sed tail; do
   command -v "$command_name" >/dev/null 2>&1 ||
     fail "required command '$command_name' is missing."
 done
