@@ -58,3 +58,5 @@ All notable cronos changes will be documented here.
 - Added an isolated-namespace success-path test for Timeshift initialization and reserved `--apply --yes` for a previously approved main-installer transaction; normal DMS setup continues to require the user's exact confirmation.
 
 - Added DMS/Matugen-driven Cronos-Papirus-Dark folder icon accents: the user-owned theme inherits upstream Papirus-Dark, overrides only generic folder icons, excludes yellow/orange/brown hue families, and preserves existing icons and Matugen settings. Added owner-runner regression coverage for palette generation, config safety and DMS deployment; graphical GTK/Qt acceptance remains open.
+
+- Applied the approved official Vimix XCursor theme at 24 px in Hyprland/session environment and GTK defaults. The system intentionally leaves `HYPRCURSOR_THEME` unset because the Arch Vimix package is XCursor-only; runtime cross-toolkit validation remains open.
