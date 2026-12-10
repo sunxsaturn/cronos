@@ -46,3 +46,5 @@ All notable cronos changes will be documented here.
 - Added non-root fresh Arch metadata validation: official core/extra/multilib repository database archives are downloaded over HTTPS into disposable temporary pacman DB/cache paths and resolved without changing the host's pacman state or installing packages.
 
 - Connected DMS 2.1's native update panel to Cronos approval policy: daily `checkupdates` discovery, AUR/Flatpak sources disabled, explicit confirmation, root-only Timeshift RSYNC snapshot, private log, and full `pacman -Syu --needed`. Physical-runner regression tests cover cancellation and failure safeguards.
+
+- Added a dry-run-first Timeshift initializer that targets only the ext4 root UUID, disables scheduled snapshots, excludes home and mounted data, preserves existing configurations, and requires explicit root confirmation to create a new config. Added mocked regression tests and owner-machine CI coverage; real snapshot/restore remains a release gate.
