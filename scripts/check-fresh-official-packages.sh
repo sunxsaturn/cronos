@@ -5,9 +5,8 @@ umask 077
 ROOT="$(cd -- "$(dirname -- "$BASH_SOURCE")/.." && pwd)"
 REAL_PACMAN="$(command -v ${CRONOS_FRESH_REAL_PACMAN:-pacman})"
 REAL_PACMAN_CONF="$(command -v ${CRONOS_FRESH_REAL_PACMAN_CONF:-pacman-conf})"
+CURL_BIN="$(command -v ${CRONOS_FRESH_CURL:-curl})"
 MIRRORLIST="${CRONOS_FRESH_MIRRORLIST:-/etc/pacman.d/mirrorlist}"
-GPG_DIR="${CRONOS_FRESH_GPG_DIR:-/etc/pacman.d/gnupg}"
-TIMEOUT_SECONDS="${CRONOS_FRESH_DB_TIMEOUT:-180}"
 
 fail() {
   printf 'Fresh official package check: %s\n' "$*" >&2
@@ -16,12 +15,9 @@ fail() {
 
 [[ -x "$REAL_PACMAN" ]] || fail "pacman is unavailable."
 [[ -x "$REAL_PACMAN_CONF" ]] || fail "pacman-conf is unavailable."
+[[ -x "$CURL_BIN" ]] || fail "curl is unavailable."
 [[ -r "$MIRRORLIST" ]] || fail "the Arch mirror list is missing or unreadable: $MIRRORLIST"
-[[ -d "$GPG_DIR" && -r "$GPG_DIR" ]] || fail "the pacman signature keyring is missing or unreadable: $GPG_DIR"
-[[ "$TIMEOUT_SECONDS" =~ ^[1-9][0-9]{1,3}$ ]] || fail "CRONOS_FRESH_DB_TIMEOUT must be between 10 and 9999 seconds."
-command -v timeout >/dev/null 2>&1 || fail "the coreutils timeout command is required."
 command -v mktemp >/dev/null 2>&1 || fail "mktemp is required."
-command -v install >/dev/null 2>&1 || fail "install is required."
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/cronos-fresh-pacman.XXXXXXXX")"
 cleanup() {
@@ -36,16 +32,16 @@ CACHE_PATH="$WORK/cache"
 CONFIG_PATH="$WORK/pacman.conf"
 BIN_PATH="$WORK/bin"
 mkdir -m 700 -- "$DB_PATH" "$CACHE_PATH" "$BIN_PATH"
+mkdir -m 700 -- "$DB_PATH/sync"
 
-# This isolated config contains only the three official stable repositories.
-# All writable pacman paths live beneath WORK; the host's live state and keyring are untouched.
+# No pacman refresh transaction is run here: only repository DB archives
+# are downloaded over HTTPS. Package queries are pinned to this disposable DB.
 cat > "$CONFIG_PATH" <<EOF
 [options]
 Architecture = auto
 DBPath = $DB_PATH
 CacheDir = $CACHE_PATH
 LogFile = $WORK/pacman.log
-GPGDir = $GPG_DIR
 SigLevel = Required DatabaseOptional
 LocalFileSigLevel = Optional
 
@@ -68,7 +64,36 @@ repo_list="$("$REAL_PACMAN_CONF" --config "$CONFIG_PATH" --repo-list 2>&1)" ||
 [[ "$repo_list" == $'core\nextra\nmultilib' ]] ||
   fail "the isolated configuration did not resolve to exactly core, extra and multilib."
 
-# Wrappers pin every checker query to the isolated configuration and database.
+for repository in core extra multilib; do
+  servers="$("$REAL_PACMAN_CONF" --config "$CONFIG_PATH" --repo "$repository" Server 2>&1)" ||
+    fail "could not resolve official mirror URLs for $repository: $servers"
+  [[ -n "$servers" ]] || fail "no mirror URLs are configured for $repository."
+  mapfile -t server_list <<< "$servers"
+  database="$DB_PATH/sync/$repository.db"
+  downloaded=0
+
+  for server in "${server_list[@]}"; do
+    [[ -n "$server" ]] || continue
+    server="${server//\$repo/$repository}"
+    server="${server//\$arch/x86_64}"
+    [[ "$server" == https://* ]] || continue
+    url="${server%/}/$repository.db"
+    rm -f -- "$database"
+    if "$CURL_BIN" --proto '=https' --tlsv1.2 --location --fail --silent --show-error \
+      --connect-timeout 10 --max-time 60 --retry 1 --max-filesize 50000000 \
+      "$url" --output "$database"; then
+      if [[ -s "$database" ]]; then
+        downloaded=1
+        break
+      fi
+    fi
+  done
+
+  [[ "$downloaded" -eq 1 ]] ||
+    fail "could not download a fresh $repository.db from any configured HTTPS mirror."
+  printf 'Downloaded fresh %s repository metadata into temporary storage.\n' "$repository"
+done
+
 cat > "$BIN_PATH/pacman" <<'WRAPPER'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -87,21 +112,7 @@ export CRONOS_ISOLATED_CONFIG="$CONFIG_PATH"
 export CRONOS_ISOLATED_DB="$DB_PATH"
 export CRONOS_ISOLATED_CACHE="$CACHE_PATH"
 
-printf 'Refreshing official Arch repository metadata in an isolated temporary database...\n'
-printf 'Repositories: core, extra, multilib\n'
-printf 'Pacman DB/cache/log paths: temporary directory only\n'
-if ! timeout "$TIMEOUT_SECONDS" "$REAL_PACMAN" \
-  --config "$CONFIG_PATH" --dbpath "$DB_PATH" --cachedir "$CACHE_PATH" \
-  --sync --refresh --noconfirm --noprogressbar; then
-  fail "fresh official repository metadata could not be synchronized within $TIMEOUT_SECONDS seconds. No live pacman database or system files were changed."
-fi
-
-for repository in core extra multilib; do
-  [[ -s "$DB_PATH/sync/$repository.db" ]] ||
-    fail "the fresh $repository repository database was not created."
-done
-
-printf 'Fresh official repository metadata is ready; resolving packages and dependency closures...\n'
+printf 'Fresh official repository metadata is ready; resolving package manifests and complete dependency closures...\n'
 CRONOS_PACMAN="$BIN_PATH/pacman" \
 CRONOS_PACMAN_CONF="$BIN_PATH/pacman-conf" \
   bash "$ROOT/scripts/check-official-packages.sh" --status required
@@ -110,4 +121,4 @@ CRONOS_PACMAN_CONF="$BIN_PATH/pacman-conf" \
   bash "$ROOT/scripts/check-official-packages.sh" --status conditional
 
 printf '\nFresh official package metadata validation passed.\n'
-printf 'Only temporary repository databases were downloaded; no packages were installed and live pacman state was not changed.\n'
+printf 'Only temporary repository database archives were downloaded over HTTPS; no package files were downloaded or installed, and the host pacman database/cache/configuration were not changed.\n'

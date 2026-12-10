@@ -1,98 +1,23 @@
-# cronos — Implementation plan
+# cronos — foundation validation notes
 
-## Current status
+**Research date:** 2026-12-09
 
-- [x] Confirmed sunxsaturn/cronos existed before the first commit, with main as its default branch.
-- [x] Consolidated the approved specification and decisions through Q106; Q107 remains unanswered.
-- [x] Added categorized package manifests, explicit official-repository policy, static safety checks and CI.
-- [x] Executed GitHub Actions CI; the first package-source checker release passed run #5.
-- [x] Added a read-only local pacman package-source checker and deterministic rejection tests.
-- [x] Added fresh official Arch metadata validation using isolated temporary pacman DB/cache/log paths; the physical runner verifies package availability and dependency closure without refreshing its live package databases or installing software.
-- [x] Extended package-source validation to inspect pacman's complete transitive dependency closure in print-only mode, with deterministic tests for foreign dependency sources and resolver failure.
-- [x] Added read-only Arch/hardware/storage preflight and a disk inventory; neither changes system configuration or storage.
-- [x] Added an explicit allowlisted mount plan and a dry-run-first storage configuration helper for the approved ext4 data SSD; apply requires root and confirmation, backs up fstab, uses defaults,nofail, and never changes filesystem contents.
-- [x] Passed full owner-machine CI run #143 after repairing the storage mount fixture and script; all policy, local disk inventory, package-source, storage, screenshot, deployment, DMS power/wallpaper, theme, Thunar, Lua, ShellCheck and desktop-entry checks passed.
-- [x] Added a Hyprshot region wrapper that saves a PNG and copies identical bytes to the Wayland clipboard.
-- [x] Added DMS-native media playback, mute, and 5%-step volume shortcuts using the documented DMS 2.1 MPRIS and audio IPC, removing the redundant playerctl dependency; the physical keyboard's Fn-row keysyms and live audio response still require runtime validation.
-- [ ] Verify the physical Fn-row keysyms with `wev` and test volume/mute behavior with the active PipeWire output on the fresh Arch desktop.
-- [x] Added DMS 2.1 / Hyprland 0.57 Lua fragments, Kitty, Zsh and Starship starter configurations.
-- [x] Added a safe, dry-run-first user config deployer with backups, rollback, symlink containment and repeat-run tests.
-- [x] Added DMS-native XDG autostart entries for Firefox, Spotify, Steam, Discord and background-mode Easy Effects, with staggered launches and duplicate-process checks.
-- [x] Added a version-gated DMS setup helper and the Hyprland session target integration.
-- [x] Added a Swayimg 5.7 profile and Lua tests for fullscreen/original-size viewing, navigation, metadata, zoom, temporary rotation and slideshow controls without source-file write actions.
-- [x] Added Thunar preference configuration with dry-run, explicit apply, path containment, private backup, rollback and idempotency tests.
-- [x] Added DMS-native Matugen theming defaults for GTK/Qt, DMS Papirus icon selection, Kitty live theme includes and ANSI-driven Starship prompt colors.
-- [x] Added first-run DMS power safety defaults using supported IPC, with one-time application, verification, and preservation of existing user profiles.
-- [x] Changed CI so every job runs exclusively on the owner's physical Arch machine; GitHub-hosted runners and pull-request triggers are disabled.
-- [x] Added Bash syntax, repository safety, package-source, screenshot, deployer, DMS-session and Thunar tests to the owner-machine workflow.
-- [x] Confirmed the owner-machine-only CI workflow passes on the registered Arch host, including Bash syntax, ShellCheck, Lua, desktop-entry, Thunar and theme configuration checks. No GitHub-hosted jobs ran.
-- [x] Ran the read-only required-package and full dependency-closure check against the physical Arch runner's cached official sync databases; the owner-machine CI passed without refreshing or changing pacman state.
-- [x] Validate required and hardware-conditional packages against freshly synchronized official Arch metadata in an isolated temporary pacman database on the physical runner; this does not replace a fresh-minimal-Arch installation test.
-- [ ] Validate the complete installation on a fresh minimal Arch installation with its own newly synchronized databases.
-- [x] Confirmed on the physical Arch runner that the approved SSD is mounted at `/mnt/SSD SATA` with the expected UUID and a compatible existing fstab entry (`defaults,nofail,x-systemd.device-timeout=10s,noatime`); the dry-run preserves those existing options and does not change fstab.
-- [ ] The privileged storage apply path remains unrun because the approved data volume is already mounted and configured.
-- [ ] Implement the remaining privileged package/system configuration transaction and integrate tested components into the public installer.
-- [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
-- [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
-- [x] Added a read-only inventory of the expected local wallpaper volume; it refuses to inspect the path unless the data volume is mounted, confirms the expected disk UUID, and reports only counts for plausible wallpaper directories.
-- [x] Added a first-run DMS wallpaper initializer that creates exactly 100 symlinks and configures sequential 60-second DMS cycling only when 100 source images are available; it refuses underfilled libraries and preserves existing DMS sessions.
-- [ ] Add 52 non-AI wallpaper files to the approved source folder, or select a second user-approved local wallpaper folder; the current library contains 48 and the initializer correctly skips rather than creating an incomplete 100-image catalogue.
-- [ ] Verify DMS wallpaper rotation and Matugen refresh/persistence in the graphical session after a valid 100-image library exists.
-- [ ] Verify no idle lock, monitor blanking/power-off, or suspend in the real DMS/Hyprland session after first-run defaults apply.
-- [x] Added the official-Arch gImageReader GTK + Tesseract workflow for on-demand local OCR, Portuguese/English language data, and an invisible-text-overlay searchable-copy procedure; OCRmyPDF/AUR remains excluded.
-- [ ] Complete the graphical OCR acceptance test: export a distinct searchable PDF, verify search/text selection in Papers, and confirm the source PDF is byte-identical afterwards.
-- [ ] Complete audio-device behavior and verify Easy Effects profile persistence/background processing; add remaining integrations (Papirus safe overlay, appearance, updates and snapshots).
-- [ ] Validate GTK/Qt/Kitty theme propagation and Papirus icon consistency across native/Flatpak/XWayland apps in the physical session.
-- [ ] Complete fresh-install, repeat-run, storage-safety, and physical AMD hardware validation.
-- [ ] Tag and publish a v1 release only after all release gates pass.
+## Read-only package-source checker
 
-## Stage 1 — Repository foundation
+`scripts/check-official-packages.sh` checks package manifest entries against existing local pacman sync databases. By default it checks `required` entries; `--status` also accepts `optional`, `candidate`, `conditional`, or `all`.
 
-1. Maintain one authoritative specification and decision log.
-2. Resolve every package against official Arch metadata, including dependency closure and repository source. The current read-only resolver checks cached sync databases and pacman print mode; fresh metadata validation on a clean Arch installation remains a release gate.
-3. Fail CI on AUR helpers/repos, forbidden packages, duplicate manifests, duplicate desktop stacks and unsafe installer states.
-4. Run syntax checks and deterministic tests on the owner's physical Arch machine only. Do not route untrusted pull requests to the persistent runner.
-5. Keep the public installer fail-closed until it performs a tested, coherent installation.
+It rejects enabled repositories outside the official `core`, `extra`, and `multilib` set; rejects packages missing from their declared repository; and refuses a package group when its official repository is disabled. It does not refresh databases, edit pacman configuration, install software, or modify system configuration. Its result is only as current as the machine's local sync database. `scripts/check-fresh-official-packages.sh` complements it by downloading the official core/extra/multilib repository database archives over HTTPS into a temporary pacman DB path, then running the same resolver through wrappers pinned to that path. It does not invoke `pacman --refresh`, install packages or touch `/var/lib/pacman`, `/var/cache/pacman`, `/etc/pacman.conf`, installed packages or system configuration. This provides current package availability evidence on the existing host, while fresh-minimal-install validation remains a separate gate.
 
-## Stage 2 — Base desktop
+Automated tests use fake pacman commands and databases. They cover successful resolution, a missing package, a third-party repository, and a disabled official repository. These tests do not claim that packages were installed or that the checker has been exercised on a physical Arch machine.
 
-- Detect minimal Arch, architecture, hardware, displays, existing configurations and storage with read-only preflight.
-- Install Hyprland, DMS, portals, Polkit, SDDM, networking, AMD graphics, PipeWire/WirePlumber, Kitty and Zsh from permitted sources.
-- Seed DMS-owned Lua fragments without overwriting existing user settings.
-- Configure the no-idle-lock/no-screen-off/no-suspend policy and safe firewall.
-- Validate a clean login/session before continuing.
+## Dux Shell compatibility baseline
 
-## Stage 3 — Applications and daily workflows
+- Arch Extra provides the stable `dux-shell` package (2.1.2-1 at the research date); this is the selected DMS source. Do not use `dux-shell-git` or any AUR build. [Arch package record](https://archlinux.org/packages/extra/x86_64/dux-shell/) · [Upstream installation guide](https://duxlabs.dev/docs/dms/installation/)
+- Upstream documents launcher/search, notifications, NetworkManager/iwd networking, VPN, BlueZ Bluetooth, PipeWire audio, power/brightness, system monitoring, wallpaper management, clipboard history, media controls, themes, and multi-monitor support. [DMS overview](https://duxlabs.dev/docs/dms/overview)
+- DMS documents editable notification history and Do Not Disturb controls, and a built-in clipboard-history surface. [Keyboard navigation](https://duxlabs.dev/docs/dms/keyboard-navigation) · [Clipboard manager](https://duxlabs.dev/docs/dms/cli-clipboard)
+- The documentation reviewed does not yet prove cronos's precise wallpaper interval/random/sequential/persistent-offline workflow, sensitive clipboard-entry exclusion, or automatic notification-banner suppression while fullscreen/gaming. These remain acceptance gates, not completed features.
+- DMS's native settings and shell are the preferred implementation. Do not add Waybar, Fuzzel, SwayNC, or a second clipboard daemon to duplicate DMS features.
 
-- Install required applications and utilities.
-- Configure Thunar preferences and validate archive workflows graphically.
-- Configure Swayimg and its tested version-compatible configuration.
-- Configure Papers using native behavior plus Hyprland window grouping where needed.
-- [x] Implement and document the on-demand local OCR copy workflow with official Arch gImageReader/Tesseract packages; retain the graphical acceptance test as a release gate.
-- Integrate application autostart/workspaces, Hyprshot, DMS clipboard and audio routing.
+## Installer status
 
-## Stage 4 — Personalization
-
-- Matugen wallpaper generation and consumers.
-- Papirus-Dark overlay generation and rollback.
-- Font/cursor consistency, SDDM wallpaper snapshot, DMS panel, window appearance, animation and keybinding controls.
-- Preserve local wallpaper files and active wallpaper across reboot.
-
-## Stage 5 — Maintenance and safety
-
-- Approval-based update checks/transactions, full upgrades, snapshots, logs and notifications.
-- Storage detection and a reviewed mount plan with no destructive operations.
-- GameMode for supported games; no MangoHud.
-- Configuration snapshots and restore procedures; no personal-file backup automation.
-
-## Stage 6 — Validation and release
-
-- Static policy checks, syntax/lint checks where host tools are available, Hyprland/DMS runtime config validation, and unit/integration tests.
-- Fresh minimal Arch install and repeat-run test.
-- Validate UI workflows and all mandatory applications.
-- Physical AMD hardware validation. A VM is not sufficient evidence.
-- Publish instructions and a versioned release only after all acceptance criteria pass.
-
-## Release discipline
-
-A successful GitHub commit means repository content was committed. It does not prove installation, deployment, UI behavior or physical hardware validation. Record results and limitations explicitly.
+The public `install.sh` remains deliberately fail-closed and makes no system changes. This repository stage is not an installation release. The required user-facing installation command remains unchanged.
