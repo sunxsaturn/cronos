@@ -206,7 +206,7 @@ assert_contains "$TMP/apply.log" "MOUNTED $GAMES_MOUNT" "NTFS volume was not mou
 assert_contains "$TMP/apply.log" "MOUNTED $PROJECTS_MOUNT" "ext4 volume was not mounted and verified"
 assert_contains "$TMP/apply.log" "MOUNTED $LVM_MOUNT" "LVM logical volume was not mounted and verified"
 assert_contains "$TMP/apply.log" "MOUNTED $WHOLE_DISK_MOUNT" "whole-disk filesystem was not mounted and verified"
-assert_contains "$FSTAB" "UUID=$NTFS_UUID $GAMES_MOUNT ntfs3 defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 2" "NTFS fstab line or user ownership options were wrong"
+assert_contains "$FSTAB" "UUID=$NTFS_UUID $GAMES_MOUNT ntfs3 defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 0" "NTFS fstab line or user ownership options were wrong"
 assert_contains "$FSTAB" "UUID=$PROJECTS_UUID $PROJECTS_MOUNT ext4 defaults,rw,nofail,x-systemd.device-timeout=10s 0 2" "ext4 fstab line was wrong"
 [[ -d "$GAMES_MOUNT" && -d "$PROJECTS_MOUNT" ]] || fail "mountpoint directories were not created"
 [[ -s "$SYSTEMCTL_LOG" ]] || fail "systemd manager was not reloaded after fstab changes"
