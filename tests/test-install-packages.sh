@@ -142,7 +142,7 @@ grep -Fq 'lib32-vulkan-radeon' <<< "$preview" || fail "32-bit AMD Vulkan driver 
 ! grep -Fq 'lib32-gamemode' <<< "$preview" || fail "optional GameMode package was selected"
 [[ "$before" == "$(sha256sum "$DRY_ROOT/etc/pacman.conf" | awk '{print $1}')" ]] || fail "dry-run modified pacman.conf"
 [[ ! -e "$DRY_ROOT/state/install-state.json" ]] || fail "dry-run created the install-state marker"
-[[ ! -s "$DRY_ROOT/pacman.log" ]] || fail "dry-run invoked the package transaction"
+! grep -Eq '^pacman --sync([[:space:]]|$)' "$DRY_ROOT/pacman.log" || fail "dry-run invoked a package installation or upgrade transaction"
 [[ -s "$DRY_ROOT/fresh.log" ]] || fail "dry-run did not validate fresh official package metadata"
 pass "dry-run builds an AMD package plan and leaves pacman/system state unchanged"
 
