@@ -146,13 +146,14 @@ def fstab_matches_device(entry: dict, device: dict) -> bool:
     partuuid = str(device.get("partuuid") or "")
     label = str(device.get("label") or "")
     path = str(device.get("path") or "")
+    source_upper = source.upper()
     return (
-        source == f"UUID={uuid}"
-        or (partuuid and source == f"PARTUUID={partuuid}")
+        (source_upper.startswith("UUID=") and source[5:].lower() == uuid.lower())
+        or (partuuid and source_upper.startswith("PARTUUID=") and source[9:].lower() == partuuid.lower())
         or (label and source == f"LABEL={label}")
         or source == path
-        or source == f"/dev/disk/by-uuid/{uuid}"
-        or (partuuid and source == f"/dev/disk/by-partuuid/{partuuid}")
+        or source.lower() == f"/dev/disk/by-uuid/{uuid}".lower()
+        or (partuuid and source.lower() == f"/dev/disk/by-partuuid/{partuuid}".lower())
     )
 
 
@@ -309,6 +310,9 @@ def validate_mountpoint(target: str, mount_root: Path, *, mounted: bool = False)
     path = Path(target)
     if not path.is_absolute() or not path_is_within(path, mount_root):
         raise StorageError(f"refusing mountpoint outside {mount_root}: {target}")
+    relative = path.relative_to(mount_root)
+    if not relative.parts or any(part in {"", ".", ".."} for part in relative.parts):
+        raise StorageError(f"refusing unsafe or ambiguous mountpoint: {target}")
     current = mount_root
     if current.is_symlink() or (current.exists() and not current.is_dir()):
         raise StorageError(f"mount root is not a real directory: {current}")
@@ -377,7 +381,7 @@ def lock_file(path: Path):
     return fd
 
 
-def create_backup(fstab_path: Path, backup_root: Path) -> Path:
+def create_backup(fstab_path: Path, backup_root: Path, test_mode: bool) -> Path:
     if backup_root.is_symlink():
         raise StorageError(f"backup directory is a symlink: {backup_root}")
     backup_root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -388,7 +392,10 @@ def create_backup(fstab_path: Path, backup_root: Path) -> Path:
     backup = backup_root / f"fstab-before-storage-{stamp}-{os.getpid()}"
     shutil.copy2(fstab_path, backup, follow_symlinks=False)
     os.chmod(backup, 0o600)
-    os.chown(backup, 0, 0)
+    if os.geteuid() == 0:
+        os.chown(backup, 0, 0)
+    elif not test_mode:
+        raise StorageError("root privileges are required to secure the fstab backup")
     return backup
 
 
@@ -500,7 +507,7 @@ def main() -> int:
             ]
             created_directories = create_mount_directories(validated_paths)
             try:
-                backup = create_backup(fstab_path, backup_root)
+                backup = create_backup(fstab_path, backup_root, test_mode)
                 try:
                     write_fstab_atomically(fstab_path, original, plans)
                     run([systemctl_path, "daemon-reload"])
