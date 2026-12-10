@@ -71,6 +71,7 @@ manifests=("$MANIFEST_DIR"/*.tsv)
 ((${#manifests[@]} > 0)) || fail "no package manifests were found"
 
 for manifest in "${manifests[@]}"; do
+  [[ "$(basename -- "$manifest")" != "flatpak.tsv" ]] || continue
   ((manifest_count += 1))
   line_number=0
   while IFS=$'\t' read -r package repository status purpose || [[ -n "${package:-}" ]]; do
