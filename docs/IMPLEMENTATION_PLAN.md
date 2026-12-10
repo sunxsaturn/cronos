@@ -23,6 +23,7 @@
 - [x] Added DMS-native Matugen theming defaults for GTK/Qt, DMS Papirus icon selection, Kitty live theme includes and ANSI-driven Starship prompt colors.
 - [x] Added a user-owned Cronos-Papirus-Dark overlay that inherits official Papirus-Dark and replaces only generic folder icons. A DMS/Matugen custom template and post-hook constrain accents to red/green/blue/purple, preserve existing overlays and user icons, and have mocked regression coverage; visual GTK/Qt acceptance remains open.
 - [x] Selected the official Vimix XCursor theme at 24 px for the compositor and GTK settings. No HYPRCURSOR_THEME is set because the approved Arch package does not provide a matching Hyprcursor theme; cross-toolkit visual validation remains open.
+- [x] Added a dedicated nftables default-deny firewall table and systemd unit, plus a dry-run-first, root-confirmed installer helper. It refuses existing firewall managers and non-empty rulesets, validates both nftables and systemd inputs, and rolls back only its own files if activation fails. Applying it on a real fresh installation and validating DHCP/DNS/IPv6/VPN remain acceptance gates.
 - [x] Added a user-owned Cronos-Papirus-Dark overlay that inherits official Papirus-Dark and replaces only generic folder icons. A DMS/Matugen custom template and post-hook constrain accents to red/green/blue/purple, preserve existing overlays and user icons, and have mocked regression coverage; visual GTK/Qt acceptance remains open.
 - [x] Added first-run DMS power safety defaults using supported IPC, with one-time application, verification, and preservation of existing user profiles.
 - [x] Changed CI so every job runs exclusively on the owner's physical Arch machine; GitHub-hosted runners and pull-request triggers are disabled.
@@ -47,6 +48,7 @@
 - [ ] Validate GTK/Qt/Kitty theme propagation and Papirus icon consistency across native/Flatpak/XWayland apps in the physical session.
 - [ ] Validate Vimix pointer appearance and the 24 px size in Hyprland, GTK, Qt, Electron/Chromium and XWayland; retain XCursor fallback until a matching Vimix Hyprcursor package is officially available.
 - [ ] Validate wallpaper-triggered Matugen palette changes and Cronos-Papirus-Dark folder rendering in Thunar, GTK4, Qt and XWayland applications; confirm application logos and upstream Papirus assets remain unchanged.
+- [ ] Validate the nftables policy on a fresh minimal install with ordinary networking, DHCP, DNS, IPv6 and VPN; enable only when no existing firewall manager/ruleset is present and after explicit approval.
 - [ ] Complete fresh-install, repeat-run, storage-safety, and physical AMD hardware validation.
 - [ ] Tag and publish a v1 release only after all release gates pass.
 
