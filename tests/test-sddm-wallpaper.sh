@@ -124,6 +124,7 @@ if run_snapshot --dry-run > "$TMP/unmounted.log" 2>&1; then
 fi
 grep -Fq 'not mounted' "$TMP/unmounted.log" || fail "unmounted source refusal was not reported"
 pass "unmounted storage is never inspected or used"
+export MOCK_MOUNTED=1
 
 # An arbitrary external path is not permitted.
 OUTSIDE="$TMP/other-drive"
