@@ -43,7 +43,7 @@ manifest_has() {
     '$1 == p && $2 == r && $3 == s { found = 1 } END { exit !found }' \
     "$MANIFEST_DIR/$manifest.tsv"
 }
-manifest_has runtime python extra required || fail "the required official Extra Python runtime is missing from runtime.tsv"
+manifest_has runtime python core required || fail "the required official Core Python runtime is missing from runtime.tsv"
 manifest_has runtime sudo core required || fail "the required sudo privilege tool is missing from runtime.tsv"
 manifest_has base shadow core required || fail "the required shadow account-management utilities are missing from base.tsv"
 manifest_has desktop qt6-svg extra required || fail "the Qt6 SVG plugin required by the SDDM fallback is missing"
