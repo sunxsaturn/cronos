@@ -31,7 +31,12 @@ cat > "$BIN/findmnt" <<'MOCK'
 set -Eeuo pipefail
 [[ "$*" == "-rn -T "*"-o UUID" ]] || exit 2
 [[ "$MOCK_MOUNTED" == 1 ]] || exit 1
-printf '%s\n' "$MOCK_UUID"
+source_path="${3:-}"
+if [[ "$source_path" == "$MOCK_APPROVED_DATA/"* ]]; then
+  printf '%s\n' "$MOCK_UUID"
+else
+  printf 'wrong-device-uuid\n'
+fi
 MOCK
 
 chmod +x "$BIN/getent" "$BIN/findmnt"
@@ -93,6 +98,7 @@ pass "unsupported source image formats are rejected"
 # even when the storage planner mounts it at a UUID-derived path rather than
 # the historical /mnt/SSD SATA path.
 DYNAMIC_DATA="$TMP/cronos/SSD-SATA-17245c0f83b24f51ae23fedac9c1c7c0"
+export MOCK_APPROVED_DATA="$DYNAMIC_DATA"
 mkdir -p "$DYNAMIC_DATA/Wallpapers Sun"
 make_png "$DYNAMIC_DATA/Wallpapers Sun/data.png"
 python3 - "$STATE/session.json" "$DYNAMIC_DATA/Wallpapers Sun/data.png" <<'PY'
@@ -131,7 +137,7 @@ PY
 if run_snapshot --dry-run > "$TMP/outside.log" 2>&1; then
   fail "a wallpaper outside approved storage was accepted"
 fi
-grep -Fq 'resolves outside the user' "$TMP/outside.log" || fail "external path refusal was not reported"
+grep -Fq 'not on the approved data SSD UUID' "$TMP/outside.log" || fail "external path refusal was not reported"
 pass "wallpapers outside HOME and the approved SSD are rejected"
 
 # A desktop-user invocation cannot write the system snapshot.
