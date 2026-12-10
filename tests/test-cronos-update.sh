@@ -145,7 +145,7 @@ import json, sys
 path = sys.argv[1]
 with open(path, encoding="utf-8") as f:
     data = json.load(f)
-data["exclude"] = [rule for rule in data["exclude"] if rule != "/mnt/***"]
+data["exclude"] = [rule for rule in data["exclude"] if rule != "/mnt/**"]
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f)
 PY
