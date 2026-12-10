@@ -106,13 +106,13 @@ jobs:
       - name: Test safe default-deny firewall setup
         run: bash tests/test-configure-firewall.sh
 
-      - name: Validate nftables policy syntax when nft is already installed
+      - name: Validate nftables policy syntax when the runner has network-admin capability
         run: |
           set -Eeuo pipefail
-          if command -v nft >/dev/null 2>&1; then
+          if command -v nft >/dev/null 2>&1 && [[ "$EUID" -eq 0 ]]; then
             nft --check --file config/nftables/cronos-firewall.nft
           else
-            printf 'SKIP: nftables is not installed on the runner; mocked firewall policy tests still ran.\n'
+            printf 'SKIP: nftables kernel validation needs CAP_NET_ADMIN; mocked policy and rollback tests ran without changing live firewall state.\n'
           fi
       - name: Test Cronos SDDM greeter and safe theme installation
         run: bash tests/test-sddm-theme.sh
