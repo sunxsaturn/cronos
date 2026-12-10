@@ -16,7 +16,7 @@ The `.tsv` files describe intended package roles, not frozen versions. Columns a
 - `gaming.tsv`: Steam and hardware-appropriate 32-bit graphics/audio support; GameMode and MangoHud are excluded.
 - `ocr.tsv`: required local OCR frontend, engine, and Portuguese/English language data.
 - `runtime.tsv`: required and optional integration helpers, including Python for safe state/metadata processing, sudo for explicit privileged actions, and `pacman-contrib` for DMS `checkupdates` discovery.
-- `flatpak.tsv`: explicit Flatpak exceptions; intentionally empty at baseline.
+- `flatpak.tsv`: Flathub application IDs for approved fallbacks only. It is not a pacman package list; `scripts/install-flatpak-fallbacks.sh` handles this manifest separately.
 
 ## Runtime resolution policy
 
@@ -30,7 +30,8 @@ No package version is pinned. Do not treat a package's transitive dependency lis
 
 ## Source policy
 
-- Arch official repositories only for native packages.
+- Arch official repositories first for native packages; the official `flatpak` runtime is installed from Extra when a documented Flathub fallback is required.
+- Flathub application IDs must appear only in `flatpak.tsv` and are installed per-user after explicit approval.
 - Multilib is enabled only when a selected multilib package is required and the user has a compatible system.
 - Flatpak is a fallback only when an appropriate official package is unavailable or unsuitable for a documented technical reason.
 - No AUR, AUR helpers, Git development packages from AUR, or third-party pacman repositories.
