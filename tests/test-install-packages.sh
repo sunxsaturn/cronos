@@ -155,6 +155,7 @@ fi
 [[ ! -e "$NO_STATE_ROOT/state" ]] || fail "dry-run created /var/lib/cronos state"
 pass "fresh-host dry-run does not create state directories or lock files"
 
+make_fixture unprivileged >/dev/null
 if run_installer unprivileged --apply --yes > "$TMP/unprivileged.log" 2>&1; then
   fail "unprivileged package apply unexpectedly succeeded"
 fi
