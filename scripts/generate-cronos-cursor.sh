@@ -181,6 +181,8 @@ shutil.copyfile(compiled / "manifest.hl", stage / "manifest.hl")
 
 xcursor_work = work / "xcursor"
 xcursor_work.mkdir()
+cursor_dir = stage / "cursors"
+cursor_dir.mkdir(exist_ok=True)
 for name, aliases, hx, hy, paths in shapes:
     svg_path = xcursor_work / (name + ".svg")
     svg_path.write_text(svg(paths), encoding="utf-8")
@@ -202,12 +204,7 @@ for name, aliases, hx, hy, paths in shapes:
     except subprocess.CalledProcessError as exc:
         stop("xcursorgen could not compile an XCursor image: " + (exc.stderr or exc.stdout or str(exc)))
     for alias in aliases:
-        shutil.copyfile(binary, stage / "cursors" / alias) if (stage / "cursors").is_dir() else None
-(stage / "cursors").mkdir(exist_ok=True)
-for name, aliases, hx, hy, paths in shapes:
-    binary = xcursor_work / (name + ".cursor")
-    for alias in aliases:
-        shutil.copyfile(binary, stage / "cursors" / alias)
+        shutil.copyfile(binary, cursor_dir / alias)
 
 (stage / "index.theme").write_text(
     "[Icon Theme]\nName=Cronos-Dynamic-Cursor\n"
