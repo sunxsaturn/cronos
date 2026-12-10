@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 SCRIPT="$ROOT/scripts/snapshot-sddm-wallpaper.sh"
-TMP="$(mktemp -d "\${TMPDIR:-/tmp}/cronos-sddm-wallpaper-test.XXXXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-sddm-wallpaper-test.XXXXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
 
 fail() { printf 'SDDM wallpaper test: FAIL: %s\n' "$*" >&2; exit 1; }
