@@ -41,10 +41,11 @@ jobs:
           pacman --version | sed -n '1,2p'
           printf 'Confirmed: only the registered cronos-arch physical runner is executing this workflow.\n'
 
-      - name: Validate Bash syntax
+      - name: Validate Bash and Python syntax
         run: |
           set -Eeuo pipefail
           bash -n install.sh scripts/*.sh tests/*.sh
+          python -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/configure-storage-mounts.py").read_text(encoding="utf-8"))'
 
       - name: Run repository safety policy checks
         run: bash tests/check-policy.sh
