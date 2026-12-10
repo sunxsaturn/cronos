@@ -19,6 +19,21 @@ The native Arch application manifest is preferred. The separate `manifests/flatp
 
 An existing `flathub` user remote is accepted only when its URL is the official `https://dl.flathub.org/repo/`; a different remote is preserved and causes a safe refusal. Applications are installed with `--user`, never system-wide. Existing installed apps are skipped. No AUR fallback, permission override, or automatic Flatpak update is configured.
 
+### Application-specific validation
+
+Heroic's current Flathub build uses its built-in Wine/Proton manager; it does not discover Wine/Proton Flatpak runtimes or host binaries under `/usr/bin`. It can discover Steam Proton when the Steam library is under the user's home directory. A Steam library on a separate data disk may need a narrowly-scoped per-app filesystem permission through Flatpak's graphical permission interface. Cronos deliberately grants no blanket `/mnt`, home, or host filesystem override.
+
+Whatsie is a Qt desktop client for WhatsApp Web. Camera, microphone, screen sharing and notifications should be tested through the native Wayland desktop portal and per-app permissions. Cronos does not pre-grant camera/microphone access or alter portal permissions.
+
+Release acceptance:
+1. Launch Heroic from the DMS application launcher; sign in without granting broad filesystem access.
+2. Confirm the built-in Wine/Proton manager works. Verify Steam Proton discovery only for a user-approved Steam library location; grant access only to that exact library path when necessary.
+3. Launch Whatsie from the DMS application launcher; test notifications and the desktop portal's camera/microphone/screen-share consent flow.
+4. Confirm neither app is autostarted and neither receives additional permissions through the installer.
+
+Upstream capability notes: [Heroic Flathub limitations](https://flathub.org/en/apps/com.heroicgameslauncher.hgl) · [Whatsie Flathub features](https://flathub.org/en/apps/com.ktechpit.whatsie).
+
+
 Upstream references: [Heroic on Flathub](https://flathub.org/en/apps/com.heroicgameslauncher.hgl), [Whatsie on Flathub](https://flathub.org/en/apps/com.ktechpit.whatsie). ArchWiki currently lists [Heroic](https://wiki.archlinux.org/title/Gaming#Game_launchers) and [Whatsie](https://wiki.archlinux.org/title/WhatsApp) as AUR packages, which Cronos intentionally excludes. Flatpak's [remote-add documentation](https://docs.flatpak.org/en/latest/using-flatpak.html#adding-a-remote) describes the signed `.flatpakrepo` descriptor used by the helper.
 
 ## Storage discovery and boot mounts
