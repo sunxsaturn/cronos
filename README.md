@@ -40,6 +40,8 @@ A separate base-service transaction enables NetworkManager and Bluetooth only af
 
 The full approved choices and implementation boundaries are recorded in [the project specification](docs/PROJECT_SPEC.md), [decisions log](docs/DECISIONS.md), and [compatibility notes](docs/COMPATIBILITY.md).
 
+Local data disks are discovered by filesystem UUID and prepared for safe, failure-tolerant boot mounting; removable media is handled separately through Thunar/UDisks2 when inserted. The storage helper is preview-first and preserves existing filesystems and mount configuration.
+
 ## Installation command (reserved for the validated release)
 
 ```bash
