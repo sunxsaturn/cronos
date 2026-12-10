@@ -74,7 +74,7 @@ read_state() {
     fail "cannot inspect activity of $unit."
   case "$enabled" in
     enabled|disabled) ;;
-    masked|masked-runtime) fail "$unit is masked; it was preserved."
+    masked|masked-runtime) fail "$unit is masked; it was preserved." ;;
     *) fail "$unit has an unsupported enablement state '$enabled'; it was preserved." ;;
   esac
   case "$active" in
