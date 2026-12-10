@@ -113,4 +113,21 @@ fi
   fail "deployment wrote its lockfile outside HOME"
 pass "symlinked cronos state directories outside HOME are rejected"
 
+# Empty hard-linked placeholders must not be replaced: doing so could
+# alter a second path outside HOME.
+HARDLINK_HOME="$TEMP_ROOT/hardlink-home"
+OUTSIDE_LINK="$TEMP_ROOT/outside-hardlink"
+mkdir -p "$HARDLINK_HOME"
+: > "$OUTSIDE_LINK"
+ln "$OUTSIDE_LINK" "$HARDLINK_HOME/.zshrc"
+HOME="$HARDLINK_HOME" XDG_STATE_HOME="$HARDLINK_HOME/.local/state" \
+  CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/hardlink.log"
+[[ -f "$HARDLINK_HOME/.zshrc" && ! -s "$HARDLINK_HOME/.zshrc" ]] ||
+  fail "hard-linked empty user config was modified"
+[[ -f "$OUTSIDE_LINK" && ! -s "$OUTSIDE_LINK" && "$(stat -c %h "$OUTSIDE_LINK")" == 2 ]] ||
+  fail "deployment modified or detached the external hard-link target"
+grep -q 'skip-hardlink.*\\.zshrc' "$TEMP_ROOT/hardlink.log" ||
+  fail "hard-linked configuration was not explicitly skipped"
+pass "empty hard-linked configuration files are preserved without touching their external links"
+
 printf '\nUser configuration deployment tests passed.\n'
