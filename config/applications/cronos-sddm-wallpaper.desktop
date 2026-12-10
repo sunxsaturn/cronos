@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Refresh Cronos Login Wallpaper
+Comment=Update the private wallpaper snapshot used by the SDDM login screen
+TryExec=kitty
+Exec=kitty --hold --title "Cronos Login Wallpaper" bash -lc "exec ~/.local/bin/cronos-sddm-wallpaper"
+Icon=preferences-desktop-wallpaper
+Categories=Settings;
+Terminal=false
+StartupNotify=true
