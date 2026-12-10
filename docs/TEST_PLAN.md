@@ -33,6 +33,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
    Preview the Cronos theme with `sddm-greeter-qt6 --test-mode`; validate the DMS wallpaper snapshot launcher and verify the original image remains byte-identical.
 6. NetworkManager, BlueZ, PipeWire and WirePlumber; verify DHCP/DNS, Wi-Fi/Ethernet, IPv6, Bluetooth discovery/pairing and VPN connectivity.
 7. Native application launch and workspace assignments.
+    Confirm Zsh is the login shell for the desktop user via `getent passwd`; verify the active session is not forcibly restarted and that a new login starts Zsh with Starship, history and completion enabled.
 8. Thunar archive extraction/creation for ZIP and 7z, conflicts, Trash and safe eject.
 9. Swayimg fullscreen, original 100% scaling, neighbor navigation, keyboard/mouse zoom, view-only rotation, slideshow interval/order/loop and information overlay.
 10. Papers search, navigation, annotations saved as a new copy, printing, selected text, PDF links and saved reading position.
