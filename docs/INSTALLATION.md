@@ -1,6 +1,6 @@
 # Cronos package installation transaction
 
-`scripts/install-packages.sh` is the guarded bootstrap package transaction used by the public one-command installer. The public entry point is enabled in development/pre-release mode; fresh-install and graphical acceptance gates remain outstanding.
+`scripts/install-packages.sh` is the guarded bootstrap package transaction used by the public one-command installer. The public entry point is enabled in development/pre-release mode. Automated code and system checks are wired into the install flow; the physical fresh-install and graphical behavior still need their first real acceptance run.
 
 ## Guarded whole-system installer
 
@@ -8,8 +8,11 @@ The staged orchestrator is `scripts/install-cronos.sh`. The public `install.sh` 
 
 - `--dry-run` previews the official package transaction and the read-only storage/user-configuration plans without changing the machine.
 - `--apply` asks for one exact approval, obtains sudo authentication, performs the full Arch package transaction, and records each completed stage in the user's private state directory.
-- After packages are installed, every remaining component is previewed before the installer applies NetworkManager/Bluetooth, storage mounts, the nftables policy, and the SDDM theme.
-- It then deploys the user's configuration, runs the DMS/Thunar/Matugen session setup as the desktop user, installs only the approved per-user Flathub fallbacks, and enables SDDM as the final system stage.
+- After packages are installed, the installer runs `scripts/accept-cronos.sh --automated`: Bash syntax, Python syntax, repository policy, and every deterministic integration test. Any failed test blocks all subsequent system changes.
+- Every remaining component is previewed before the installer applies NetworkManager/Bluetooth, storage mounts, the nftables policy, and the SDDM theme.
+- It then deploys the user's configuration, installs DMS/Matugen integrations, schedules Thunar/Xfconf setup for the real graphical session, installs only the approved per-user Flathub fallbacks, and enables SDDM as the final system stage.
+- It runs `scripts/accept-cronos.sh --install` to verify the OS, hardware, installed manifest packages, services, firewall, fstab, SDDM, user units, login shell and Flatpak applications. Failure prevents a success report.
+- On the first Hyprland login, systemd automatically applies DMS power-safety defaults and Thunar preferences, then checks the live Hyprland configuration/monitors, DMS IPC, disabled idle timeouts, audio services, keybindings and Thunar settings. Only this passing graphical check creates the final `complete.done` marker.
 - A failed component stops the transaction. Completed stages are recorded so rerunning can resume without repeating successful stages. The installer never reboots, starts/restarts SDDM, formats disks, or configures personal-file backups.
 - Timeshift's root-only configuration remains an explicit DMS launcher action; scheduled snapshots are disabled, and no initial snapshot is silently created.
 
@@ -19,7 +22,7 @@ The supported public command is:
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
 ```
 
-The bootstrap requires a controlling terminal, rejects root invocation, downloads over HTTPS, validates the archive format, extracts into a private temporary directory, and passes the approval prompt through `/dev/tty`. A failed stage retains its private state markers and log so rerunning the same public command can resume. Automated tests use a mock archive and mock installer to verify the TTY handoff and apply-mode invocation. These checks are not fresh-Arch evidence: use only on a newly installed minimal Arch system, and do not treat the current pre-release installer as a validated v1 release.
+The bootstrap requires a controlling terminal, rejects root invocation, downloads over HTTPS, validates the archive format, extracts into a private temporary directory, and passes the approval prompt through `/dev/tty`. The invoking desktop user must already have working `sudo` authorization; this cannot be bootstrapped without an existing privilege-escalation path. On minimal Arch without Python, the package stage installs official `core/python` through a full system-upgrade transaction before using Python-backed helpers. A failed stage retains its state markers and log so the same public command can resume. Automated acceptance reduces predictable installer defects but cannot prove physical keyboard, monitor, visual theme, or peripheral behavior; those are verified automatically where possible on the first graphical login and remain part of the first fresh-machine acceptance.
 
 ## Selection and hardware
 

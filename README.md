@@ -4,7 +4,7 @@
 
 cronos is an installer, configuration set, and maintenance system built around existing desktop applications. Its priorities are stability, safety, coherent wallpaper-driven theming, and graphical control for a user who does not program.
 
-> **Development/pre-release status: public one-command installer enabled.** Automated repository tests pass, but the complete fresh-Arch installation and graphical acceptance gates remain open. Use it only on a newly installed, minimal Arch Linux x86_64 system that meets the supported AMD/ext4 requirements. This is not a validated v1 release.
+> **Development/pre-release status: public one-command installer enabled.** Automatic code, post-install system, and first-Hyprland-login acceptance are wired into the installer. A full clean-install and physical graphical acceptance has not yet been completed, so this is not a validated v1 release. Use only on a new minimal Arch Linux x86_64 system with supported AMD graphics and ext4 root.
 
 ## Project rules
 
@@ -48,7 +48,7 @@ Local data disks are discovered by filesystem UUID and prepared for safe, failur
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
 ```
 
-The command is intentionally enabled as a development/pre-release installer. It downloads the current main-branch source into a private temporary directory, then asks for an exact `yes` before applying any installation stage. It can full-upgrade Arch, install packages, configure services, storage mounts and the firewall, deploy the desktop, and enable SDDM for the next boot. It does not format or repartition disks and does not reboot automatically. A failed run records completed stages; rerun the same command to resume. Do not use it on an existing desktop or treat it as a validated v1 release.
+The command is intentionally enabled as a development/pre-release installer. Before running it, the fresh Arch account must already have working internet, `curl`, and configured `sudo` access; the installer cannot grant itself root privileges on a system with no privilege-escalation tool. It downloads the current main-branch source into a private temporary directory, then asks for an exact `yes` before applying any installation stage. It runs the repository's full automated test suite before configuring services or storage, performs post-install system acceptance, and automatically runs graphical acceptance on the first Hyprland login. It does not format or repartition disks and does not reboot automatically. A failed stage records completed work; rerun the same command to resume. Use only on the new minimal Arch installation, not an existing desktop.
 
 ## Development and CI
 The first-run DMS safety migration is installed through the session setup helper with HOME path-containment checks; it does not rewrite an existing DMS profile and remains user-editable after application.

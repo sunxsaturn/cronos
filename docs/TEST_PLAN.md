@@ -5,6 +5,8 @@ This file separates automated checks from physical-machine validation.
 ## Automated repository checks
 
 - Verify the public installer refuses non-interactive execution, downloads and extracts the source archive, invokes the staged orchestrator through the controlling TTY, and does not perform privileged actions itself. Verify the staged installer requests explicit approval, runs package/system/user steps in order, stops on failure, resumes only incomplete stages, enables SDDM last, and performs no repeat apply after completion.
+- Verify that every repository test runs before service, storage, firewall, SDDM or desktop configuration; post-install acceptance verifies the actual package/service/config state; and first-login graphical acceptance is automatically attached to `hyprland-session.target`.
+- Verify a failed graphical acceptance never creates the final completion marker; verify invalid/symlinked marker paths are refused.
 
 - Bash syntax validation for every shell script.
 - Current official Arch repository database downloads into an isolated temporary pacman database, followed by direct package and dependency-closure resolution; no root privileges, host database refresh or package installation.
@@ -17,7 +19,8 @@ This file separates automated checks from physical-machine validation.
 - Mock Timeshift setup and verify read-only preview, root UUID targeting, ext4-only policy, disabled schedules, personal/external-data exclusions, non-overwrite behavior, symlink rejection and root-only apply gate.
 - Test Papirus overlay fallback, allowed hue bands, yellow/orange/brown rejection, user-added file preservation, unmarked theme refusal, symlink safety, Matugen config backup/collision handling, and idempotent DMS setup.
 - Test the nftables firewall preview and apply guards; confirm existing firewall managers/rulesets are preserved, syntax/systemd failures stop before installation, new Cronos files are rolled back on activation failure, and no inbound ports are opened.
-- Test the guarded Arch package bootstrap: AMD/ext4 support checks, official repository allowlist, manifest required/conditional selection, full-upgrade-only flags, official multilib activation and backup, user confirmation, private completion marker, repeat-run behavior and failure without a false success marker.
+- Test the guarded Arch package bootstrap: AMD/ext4 support checks, official repository allowlist, manifest required/conditional selection, full-upgrade-only flags, official multilib activation and backup, user confirmation, private completion marker, repeat-run behavior and failure without a false success marker. Simulate a genuinely minimal host without Python and verify `core/python` is installed first through a full Syu transaction.
+- Test storage inheritance of read-only flags from parent disks and prove child partitions remain excluded from writeable boot-mount plans.
 - Test base-service dry-run, alternate network manager conflict refusal, masked-unit refusal, idempotent apply, approved NetworkManager/Bluetooth activation, and rollback to exact pre-transaction service states after partial failure.
 - Verify the official Vimix XCursor theme and 24 px size are consistently configured for Hyprland and GTK, with HYPRCURSOR_THEME intentionally unset.
 - Verify DMS session setup deploys the Timeshift helper and visible application launcher beneath HOME, rejects symlinked destinations, and preserves existing profiles.
