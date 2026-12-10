@@ -39,7 +39,7 @@ pass "manifest structure, source labels, status fields and package uniqueness"
 
 manifest_has() {
   local manifest="$1" package="$2" repository="$3" status="$4"
-  awk -F '\\t' -v p="$package" -v r="$repository" -v s="$status" \
+  awk -F '\t' -v p="$package" -v r="$repository" -v s="$status" \
     '$1 == p && $2 == r && $3 == s { found = 1 } END { exit !found }' \
     "$MANIFEST_DIR/$manifest.tsv"
 }
