@@ -126,12 +126,7 @@ HOME="$HARDLINK_HOME" XDG_STATE_HOME="$HARDLINK_HOME/.local/state" \
   fail "hard-linked empty user config was modified"
 [[ -f "$OUTSIDE_LINK" && ! -s "$OUTSIDE_LINK" && "$(stat -c %h "$OUTSIDE_LINK")" == 2 ]] ||
   fail "deployment modified or detached the external hard-link target"
-grep -Eq '^skip-hardlink[[:space:]]+\\.zshrc
-  fail "hard-linked configuration was not explicitly skipped"
-pass "empty hard-linked configuration files are preserved without touching their external links"
-
-printf '\nUser configuration deployment tests passed.\n'
- "$TEMP_ROOT/hardlink.log" ||
+grep -Eq '^skip-hardlink[[:space:]]+[.]zshrc$' "$TEMP_ROOT/hardlink.log" ||
   fail "hard-linked configuration was not explicitly skipped"
 pass "empty hard-linked configuration files are preserved without touching their external links"
 
