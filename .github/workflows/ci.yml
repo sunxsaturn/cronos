@@ -86,10 +86,10 @@ jobs:
       - name: Test safe local storage mount planning
         run: bash tests/test-configure-storage-mounts.sh
 
-      - name: Preview approved physical data-disk mount (read-only)
+      - name: Preview local filesystem boot-mount plan (read-only)
         run: |
           if ! bash scripts/configure-storage-mounts.sh --dry-run; then
-            echo '::warning::The live fstab entry needs review; no disk, mount, or fstab changes were made.'
+            echo '::warning::The live storage inventory needs review; no disk, mount, or fstab changes were made.'
           fi
 
       - name: Test Hyprshot save and clipboard workflow
