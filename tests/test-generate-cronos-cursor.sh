@@ -97,9 +97,9 @@ pass "palette inputs outside Cronos state are rejected"
 LINK_HOME="$TMP/link-home"
 mkdir -p "$LINK_HOME/.local/share/icons" "$LINK_HOME/.local/state/cronos"
 ln -s "$TMP/outside-cursor" "$LINK_HOME/.local/share/icons/Cronos-Dynamic-Cursor"
-if HOME="$LINK_HOME" XDG_DATA_HOME="$LINK_HOME/.local/share" XDG_STATE_HOME="$LINK_HOME/.local/state" \\
-   CRONOS_CURSOR_TEST_MODE=1 CRONOS_CURSOR_TEST_PALETTE_PATH="$SDDM" PATH="$BIN:$PATH" \\
-   bash "$SCRIPT" --fallback > "$TMP/link.log" 2>&1; then fail "symlinked cursor destination was accepted"; fi
+if env HOME="$LINK_HOME" XDG_DATA_HOME="$LINK_HOME/.local/share" XDG_STATE_HOME="$LINK_HOME/.local/state" CRONOS_CURSOR_TEST_MODE=1 CRONOS_CURSOR_TEST_PALETTE_PATH="$SDDM" PATH="$BIN:$PATH" bash "$SCRIPT" --fallback > "$TMP/link.log" 2>&1; then
+  fail "symlinked cursor destination was accepted"
+fi
 [[ -L "$LINK_HOME/.local/share/icons/Cronos-Dynamic-Cursor" ]] || fail "rejected cursor symlink was removed"
 pass "symlinked and unmanaged cursor destinations are preserved"
 
