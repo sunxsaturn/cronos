@@ -15,6 +15,18 @@ if [[ ! -d "$ROOT" ]] || ! mountpoint -q -- "$ROOT"; then
 fi
 printf 'LIBRARY_MOUNTED=yes\n'
 
+EXPECTED_UUID="${CRONOS_WALLPAPER_UUID:-17245c0f-83b2-4f51-ae23-fedac9c1c7c0}"
+if ! command -v findmnt >/dev/null 2>&1; then
+  fail "findmnt is required to verify the approved wallpaper volume UUID"
+fi
+mounted_uuid="$(findmnt -rn -T "$ROOT" -o UUID 2>/dev/null || true)"
+if [[ "$mounted_uuid" != "$EXPECTED_UUID" ]]; then
+  printf 'LIBRARY_UUID_MATCH=no\n'
+  printf 'No files were inspected because the mounted filesystem UUID did not match the approved data volume.\n'
+  exit 0
+fi
+printf 'LIBRARY_UUID_MATCH=yes\n'
+
 predicate=(
   -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.bmp'
   -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.jxl' -o -iname '*.avif'
