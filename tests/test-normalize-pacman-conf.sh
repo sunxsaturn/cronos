@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="$ROOT/scripts/normalize-pacman-conf.sh"
-TMP="$(mktemp -d "\${TMPDIR:-/tmp}/cronos-pacman-normalizer-test.XXXXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-pacman-normalizer-test.XXXXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
 fail() { printf 'Pacman normalizer test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
