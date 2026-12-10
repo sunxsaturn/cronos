@@ -45,6 +45,7 @@ manifest_has() {
 }
 manifest_has runtime python extra required || fail "the required official Extra Python runtime is missing from runtime.tsv"
 manifest_has runtime sudo core required || fail "the required sudo privilege tool is missing from runtime.tsv"
+manifest_has base shadow core required || fail "the required shadow account-management utilities are missing from base.tsv"
 manifest_has desktop qt6-svg extra required || fail "the Qt6 SVG plugin required by the SDDM fallback is missing"
 manifest_has desktop qt6-imageformats extra required || fail "the Qt6 WebP image plugin required by the SDDM snapshot workflow is missing"
 manifest_has desktop nftables extra required || fail "the official nftables firewall package is missing from desktop.tsv"
