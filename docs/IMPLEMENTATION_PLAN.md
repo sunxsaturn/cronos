@@ -18,6 +18,7 @@
 - [x] Added a safe, dry-run-first user config deployer with backups, rollback, symlink containment and repeat-run tests.
 - [x] Added DMS-native XDG autostart entries for Firefox, Spotify, Steam, Discord and background-mode Easy Effects, with staggered launches and duplicate-process checks.
 - [x] Added a version-gated DMS setup helper and the Hyprland session target integration.
+- [x] Integrated the reversible Thunar defaults into first DMS session setup, applying the user's approved detailed-view/sorting/hidden-file/tab preferences through the existing Xfconf helper with private backup and rollback.
 - [x] Added a Swayimg 5.7 profile and Lua tests for fullscreen/original-size viewing, navigation, metadata, zoom, temporary rotation and slideshow controls without source-file write actions.
 - [x] Added Thunar preference configuration with dry-run, explicit apply, path containment, private backup, rollback and idempotency tests.
 - [x] Added DMS-native Matugen theming defaults for GTK/Qt, DMS Papirus icon selection, Kitty live theme includes and ANSI-driven Starship prompt colors.
@@ -43,6 +44,7 @@
 - [ ] Validate base services on fresh Arch hardware: Ethernet/Wi-Fi DHCP, DNS, IPv6, Bluetooth discovery/pairing and VPN behavior; confirm existing network managers were not modified.
 - [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
+- [ ] Validate the first-login Thunar preference application visually, and confirm ZIP/7z context-menu extraction and archive creation in the graphical file manager.
 - [x] Added a read-only inventory of the expected local wallpaper volume; it refuses to inspect the path unless the data volume is mounted, confirms the expected disk UUID, and reports only counts for plausible wallpaper directories.
 - [x] Added a first-run DMS wallpaper initializer that creates exactly 100 symlinks and configures sequential 60-second DMS cycling only when 100 source images are available; it refuses underfilled libraries and preserves existing DMS sessions.
 - [ ] Add 52 non-AI wallpaper files to the approved source folder, or select a second user-approved local wallpaper folder; the current library contains 48 and the initializer correctly skips rather than creating an incomplete 100-image catalogue.
