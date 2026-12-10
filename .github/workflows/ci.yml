@@ -56,6 +56,9 @@ jobs:
       - name: Test wallpaper library inventory safety
         run: bash tests/test-inspect-wallpaper-library.sh
 
+      - name: Test automatic official-only Pacman repository normalization
+        run: bash tests/test-normalize-pacman-conf.sh
+
       - name: Test guarded official Arch package installation
         run: bash tests/test-install-packages.sh
       - name: Test staged Cronos installer orchestration and resume
