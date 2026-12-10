@@ -67,8 +67,17 @@ declare -a keys=(
   batteryPostLockMonitorTimeout
   lockBeforeSuspend
   fadeToDpmsEnabled
+  updaterCheckOnStart
+  updaterUseCustomCommand
+  updaterCustomCommand
+  updaterAllowAUR
+  updaterIncludeFlatpak
+  updaterNotify
+  updaterIntervalSeconds
+  updaterNotifyMinSeconds
 )
-declare -a values=(0 0 0 0 0 0 0 0 false false)
+UPDATE_COMMAND='$HOME/.local/bin/cronos-update'
+declare -a values=(0 0 0 0 0 0 0 0 false false true true "$UPDATE_COMMAND" false false true 86400 86400)
 
 for i in "${!keys[@]}"; do
   key="${keys[i]}"
@@ -79,10 +88,14 @@ for i in "${!keys[@]}"; do
     fail "DMS did not apply '$key' (response: $result); pending defaults retained."
   actual="$(dms ipc call settings get "$key" 2>&1)" ||
     fail "could not verify '$key': $actual"
-  [[ "$actual" == "$value" ]] ||
-    fail "DMS returned '$actual' for '$key', expected '$value'; pending defaults retained."
+  case "$value" in
+    true|false|[0-9]*) expected="$value" ;;
+    *) printf -v expected '"%s"' "$value" ;;
+  esac
+  [[ "$actual" == "$expected" ]] ||
+    fail "DMS returned '$actual' for '$key', expected '$expected'; pending defaults retained."
 done
 
 mv -- "$PENDING" "$APPLIED"
-printf 'Applied and verified the first-run DMS no-idle-lock/no-monitor-off/no-suspend policy.\n'
-printf 'The settings remain user-editable in DMS Settings → Power & battery.\n'
+printf 'Applied and verified first-run DMS power safety and approval-based software-update defaults.\n'
+printf 'Updates are discovered daily in DMS; AUR and Flatpak are disabled. The custom updater requires approval and a successful system-only snapshot before a full Arch upgrade.\n'

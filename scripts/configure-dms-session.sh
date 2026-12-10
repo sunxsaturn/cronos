@@ -61,8 +61,10 @@ install_managed_file() {
 }
 # Validate both paths before writing either file, preventing partial installation.
 assert_home_destination "$LOCAL_BIN/cronos-dms-safety-defaults"
+assert_home_destination "$LOCAL_BIN/cronos-update"
 assert_home_destination "$USER_UNITS/cronos-dms-safety-defaults.service"
 install_managed_file "$ROOT/scripts/configure-dms-safety-defaults.sh" "$LOCAL_BIN/cronos-dms-safety-defaults" 0755
+install_managed_file "$ROOT/scripts/cronos-update.sh" "$LOCAL_BIN/cronos-update" 0755
 install_managed_file "$ROOT/config/systemd/user/cronos-dms-safety-defaults.service" "$USER_UNITS/cronos-dms-safety-defaults.service" 0644
 
 # Queue a one-time DMS policy only for a genuinely fresh DMS settings profile.

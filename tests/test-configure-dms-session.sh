@@ -46,6 +46,8 @@ grep -qx 'systemctl --user daemon-reload' "$TEMP_ROOT/commands.log" ||
   fail "user systemd was not reloaded"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-dms-safety-defaults" ]] ||
   fail "DMS safety helper was not installed in the user binary directory"
+[[ -x "$TEMP_ROOT/home/.local/bin/cronos-update" ]] ||
+  fail "Cronos approval-based update helper was not installed in the user binary directory"
 [[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ]] ||
   fail "DMS safety service was not installed in the user unit directory"
 pass "DMS session setup installs its helper and service without root access"

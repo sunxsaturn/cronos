@@ -37,7 +37,11 @@ case "${4:-}" in
   get)
     key="${5:?missing setting key}"
     [[ -f "$MOCK_DB/$key" ]] || exit 1
-    cat "$MOCK_DB/$key"
+    if [[ "$key" == "updaterCustomCommand" ]]; then
+      printf '"%s"' "$(cat "$MOCK_DB/$key")"
+    else
+      cat "$MOCK_DB/$key"
+    fi
     ;;
   *) exit 2 ;;
 esac
@@ -60,6 +64,16 @@ for key in acMonitorTimeout acLockTimeout acSuspendTimeout acPostLockMonitorTime
 done
 for key in lockBeforeSuspend fadeToDpmsEnabled; do
   assert_eq false "$(cat "$DB/$key")" "$key must be disabled"
+done
+for key in updaterCheckOnStart updaterUseCustomCommand updaterNotify; do
+  assert_eq true "$(cat "$DB/$key")" "$key must be enabled"
+done
+for key in updaterAllowAUR updaterIncludeFlatpak; do
+  assert_eq false "$(cat "$DB/$key")" "$key must be disabled"
+done
+assert_eq '"$HOME/.local/bin/cronos-update"' "$(dms ipc call settings get updaterCustomCommand)" "DMS custom updater must point to the Cronos approval helper"
+for key in updaterIntervalSeconds updaterNotifyMinSeconds; do
+  assert_eq 86400 "$(cat "$DB/$key")" "$key must use a daily interval"
 done
 [[ -f "$APPLIED" && ! -e "$PENDING" ]] || fail "success marker was not committed"
 grep -q 'Applied and verified' "$TMP/apply.log" || fail "success was not reported"
