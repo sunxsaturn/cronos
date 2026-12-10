@@ -29,7 +29,7 @@ for manifest in "$MANIFEST_DIR"/*.tsv; do
     [[ -z "${seen[$package]+x}" ]] || fail "duplicate package across manifests: $package"
     seen["$package"]="$manifest"
     case "$package" in
-      paru|yay|trizen|aurutils|mangohud|hypridle|swayidle|waybar|fuzzel|swaync)
+      paru|yay|trizen|aurutils|gamemode|lib32-gamemode|mangohud|hypridle|swayidle|waybar|fuzzel|swaync)
         fail "disallowed or duplicate-stack package listed: $package"
         ;;
     esac
