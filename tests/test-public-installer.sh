@@ -8,6 +8,7 @@ BIN="$TMP/bin"
 ARCHIVE="$TMP/cronos-test.tar.gz"
 LOG="$TMP/installer.log"
 mkdir -p "$MOCK_REPO/scripts" "$BIN"
+: > "$MOCK_REPO/scripts/install-packages.sh"
 fail() { printf 'Cronos public installer test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
 cat > "$MOCK_REPO/scripts/install-cronos.sh" <<'MOCK'
