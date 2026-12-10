@@ -45,11 +45,13 @@ case "$STATE_REAL/" in "$HOME_REAL/"*) ;; *) fail "XDG_STATE_HOME resolves outsi
 
 ICON_ROOT="$DATA_REAL/icons"
 STATE_ROOT="$(realpath -m -- "$STATE_REAL/cronos")"
+CURSOR_GENERATOR="$HOME_REAL/.local/libexec/cronos/generate-cronos-cursor.sh"
 THEME_NAME="Cronos-Papirus-Dark"
 THEME_DIR="$ICON_ROOT/$THEME_NAME"
 MARKER="$THEME_DIR/.cronos-managed"
 [[ ! -L "$ICON_ROOT" ]] || fail "the icon directory is a symlink; no files were changed."
 [[ ! -L "$STATE_ROOT" ]] || fail "the Cronos state directory is a symlink; no files were changed."
+[[ -f "$CURSOR_GENERATOR" && ! -L "$CURSOR_GENERATOR" ]] || fail "the Cronos dynamic cursor generator is missing or unsafe."
 mkdir -p -- "$ICON_ROOT" "$STATE_ROOT"
 chmod 700 -- "$STATE_ROOT"
 exec {lock_fd}>"$STATE_ROOT/papirus-overlay.lock"
@@ -64,6 +66,11 @@ if [[ -e "$THEME_DIR" || -L "$THEME_DIR" ]]; then
         -f "$THEME_DIR/places/scalable/folder.svg" && ! -L "$THEME_DIR/places/scalable/folder.svg" &&
         -f "$THEME_DIR/places/scalable/folder-open.svg" && ! -L "$THEME_DIR/places/scalable/folder-open.svg" ]]; then
     say "an existing generated overlay is already present; first-run fallback will not replace its current accent."
+    if [[ -f "$STATE_ROOT/matugen-icon-palette.json" && ! -L "$STATE_ROOT/matugen-icon-palette.json" ]]; then
+      bash "$CURSOR_GENERATOR" "$STATE_ROOT/matugen-icon-palette.json"
+    else
+      bash "$CURSOR_GENERATOR" --fallback
+    fi
     exit 0
   fi
 fi
@@ -235,5 +242,14 @@ STAGE=""
 [[ -z "$BACKUP" ]] || rm -rf -- "$BACKUP"
 BACKUP=""
 
+if [[ "$MODE" == "fallback" ]]; then
+  if [[ -f "$STATE_ROOT/matugen-icon-palette.json" && ! -L "$STATE_ROOT/matugen-icon-palette.json" ]]; then
+    bash "$CURSOR_GENERATOR" "$STATE_ROOT/matugen-icon-palette.json"
+  else
+    bash "$CURSOR_GENERATOR" --fallback
+  fi
+else
+  bash "$CURSOR_GENERATOR" "$PALETTE_FILE"
+fi
 say "updated $THEME_NAME with only folder and folder-open overrides."
 say "Papirus-Dark remains the inherited source; upstream icons and personal files were not modified."
