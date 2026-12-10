@@ -147,7 +147,7 @@ pass "resume automatically reuses the original SHA after main advances"
 # Exercise the install.sh-owned bootstrap with tar and Python absent from PATH.
 MINIMAL_BIN="$TMP/minimal-bin"
 mkdir -p "$MINIMAL_BIN"
-for tool in bash env cat chmod cp grep ln mkdir mktemp rm dirname; do
+for tool in bash env cat chmod cp grep ln mkdir mktemp rm dirname gzip; do
   ln -s "$(command -v "$tool")" "$MINIMAL_BIN/$tool"
 done
 ln -s "$BIN/curl" "$MINIMAL_BIN/curl"
