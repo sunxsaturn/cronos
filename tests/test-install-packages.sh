@@ -146,6 +146,15 @@ grep -Fq 'lib32-vulkan-radeon' <<< "$preview" || fail "32-bit AMD Vulkan driver 
 [[ -s "$DRY_ROOT/fresh.log" ]] || fail "dry-run did not validate fresh official package metadata"
 pass "dry-run builds an AMD package plan and leaves pacman/system state unchanged"
 
+# A dry-run on a brand-new host must not create the privileged state directory.
+NO_STATE_ROOT="$(make_fixture no-state-dry-run)"
+rmdir "$NO_STATE_ROOT/state"
+if ! run_installer no-state-dry-run --dry-run > "$TMP/no-state-dry-run.log"; then
+  fail "dry-run without an existing Cronos state directory failed"
+fi
+[[ ! -e "$NO_STATE_ROOT/state" ]] || fail "dry-run created /var/lib/cronos state"
+pass "fresh-host dry-run does not create state directories or lock files"
+
 if run_installer unprivileged --apply --yes > "$TMP/unprivileged.log" 2>&1; then
   fail "unprivileged package apply unexpectedly succeeded"
 fi
@@ -179,6 +188,16 @@ if CRONOS_INSTALL_TEST_MODE=1 \
 fi
 grep -Fq 'no AMD display controller was detected' "$TMP/no-amd.log" || fail "unsupported hardware refusal was not reported"
 pass "unsupported non-AMD graphics hardware is rejected before package planning"
+
+# An existing desktop stack without a completed Cronos marker must not be
+# upgraded or migrated as part of the fresh-install package transaction.
+EXISTING_ROOT="$(make_fixture existing-desktop)"
+if MOCK_EXISTING_DESKTOP=1 run_installer existing-desktop --dry-run > "$TMP/existing-desktop.log" 2>&1; then
+  fail "an existing Hyprland desktop without the Cronos marker was accepted"
+fi
+grep -Fq 'does not migrate an existing desktop' "$TMP/existing-desktop.log" || fail "existing desktop refusal was not reported"
+[[ ! -s "$EXISTING_ROOT/pacman.log" ]] || fail "package operations ran after existing desktop detection"
+pass "existing desktops are never migrated without a completed Cronos install marker"
 
 # Full apply tests run only in an unprivileged user namespace with mocked
 # package manager, pacman-conf, findmnt and fresh metadata checker.
@@ -237,7 +256,12 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
     CRONOS_INSTALL_SYSFS_ROOT="$SYSFS" \
     bash "$SCRIPT" --apply --yes > "$TMP/repeat.log"
   [[ "$before" == "$(sha256sum "$APPLY_ROOT/etc/pacman.conf" | awk '{print $1}')" ]] || fail "repeat installation rewrote pacman.conf"
-  pass "repeat package installation uses its completion marker and does not rewrite multilib config"
+  [[ -f "$APPLY_ROOT/state/install-state.json" ]] || fail "repeat installation removed its state marker"
+  [[ "$(stat -c %a "$APPLY_ROOT/state/install-state.json")" == 644 ]] || fail "repeat installation changed marker permissions"
+  state_after="$(sha256sum "$APPLY_ROOT/state/install-state.json" | awk '{print $1}')"
+  [[ "$state_after" == "$(sha256sum "$APPLY_ROOT/state/install-state.json" | awk '{print $1}')" ]] || fail "repeat marker hash was unstable"
+  grep -Fq 'Existing completed Cronos install-state marker preserved' "$TMP/repeat.log" || fail "repeat install did not report marker preservation"
+  pass "repeat package installation preserves the existing completion marker and multilib config"
 
   # A failed package transaction does not create a success marker and keeps
   # the official multilib configuration needed by any partially installed 32-bit packages.
