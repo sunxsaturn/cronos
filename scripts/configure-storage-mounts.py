@@ -546,23 +546,21 @@ def main() -> int:
                 raise
 
             say(f"fstab updated atomically; previous file saved at {backup}")
-                for item in plans:
-                    if item["already_mounted"]:
-                        say(f"KEEP {item['target']}: the filesystem was already mounted and was not remounted.")
-                        continue
-                    try:
-                        run([mount_path, "--target", item["target"]])
-                        verified = run([
-                            findmnt_path, "--noheadings", "--raw", "--target", item["target"], "--output", "UUID"
-                        ]).stdout.strip()
-                        if verified.lower() != item["uuid"].lower():
-                            raise StorageError(f"mounted UUID did not verify at {item['target']}")
-                        say(f"MOUNTED {item['target']} and verified UUID.")
-                    except StorageError as exc:
-                        say(f"WARNING: {item['target']} was recorded with nofail but could not be mounted now: {exc}")
-                say("storage setup completed without formatting, repartitioning, relabelling, or changing file contents.")
-            except Exception:
-                raise
+            for item in plans:
+                if item["already_mounted"]:
+                    say(f"KEEP {item['target']}: the filesystem was already mounted and was not remounted.")
+                    continue
+                try:
+                    run([mount_path, "--target", item["target"]])
+                    verified = run([
+                        findmnt_path, "--noheadings", "--raw", "--target", item["target"], "--output", "UUID"
+                    ]).stdout.strip()
+                    if verified.lower() != item["uuid"].lower():
+                        raise StorageError(f"mounted UUID did not verify at {item['target']}")
+                    say(f"MOUNTED {item['target']} and verified UUID.")
+                except StorageError as exc:
+                    say(f"WARNING: {item['target']} was recorded with nofail but could not be mounted now: {exc}")
+            say("storage setup completed without formatting, repartitioning, relabelling, or changing file contents.")
         finally:
             os.close(lock_fd)
         return 0
