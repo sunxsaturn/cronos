@@ -2,7 +2,7 @@ package	repository	status	purpose
 accountsservice	extra	required	DMS user and account integration dependency
 procps-ng	core	required	Provide pgrep for duplicate-safe application autostart
 wl-clipboard	extra	required	Send the exact Hyprshot PNG to the Wayland clipboard; not a history daemon
-wtype	extra	optional	Wayland text input helper for supported DMS features
+wtype	extra	required	DMS clipboard-history paste and supported plugin text input
 qt6ct	extra	optional	Qt6 appearance integration where required
 pacman-contrib	extra	required	Provide checkupdates for safe pending-update discovery using a temporary pacman database
 python	core	required	Python runtime for safe JSON parsing, wallpaper catalogue initialization and isolated package metadata checks

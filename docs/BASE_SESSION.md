@@ -26,6 +26,10 @@ References:
 - DMS — systemd service integration: https://duxlabs.dev/docs/dms/cli-systemd
 - Hyprland 0.57 — configuration: https://wiki.hypr.land/0.57.0/configuring/core/
 
+## Native DMS feature profile
+
+The first-run session helper seeds a DMS 2.1.2 native bar only when `~/.config/dms/settings.json` is absent. The bottom bar places the Power Menu and launcher on the far left, a centered clock and Island activity surface in the middle, and DMS-native media, weather, process, network, system-monitor, privacy, clipboard, update, notification and Control Center widgets on the right. DMS overflow remains enabled. Existing DMS settings are preserved byte-for-byte. The complete feature map, optional official dependencies, manual-only power policy and plugin trust boundary are documented in [DMS_FEATURES.md](DMS_FEATURES.md).
+
 ## DMS-managed cronos fragments
 
 The repository supplies defaults for:

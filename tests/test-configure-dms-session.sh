@@ -151,6 +151,45 @@ grep -Fq '[templates.cronos-icon-palette]' "$TEMP_ROOT/home/.config/matugen/conf
   fail "Matugen post-hook template was not registered"
 pass "DMS session setup installs its helper and service without root access"
 pass "DMS setup, compositor-session integration and user unit reload run in order"
+
+DMS_SETTINGS="$TEMP_ROOT/home/.config/dms/settings.json"
+[[ -f "$DMS_SETTINGS" && ! -L "$DMS_SETTINGS" ]] ||
+  fail "a fresh install did not seed the native DMS profile"
+[[ "$(stat -c '%a' "$DMS_SETTINGS")" == "600" ]] ||
+  fail "the first-run DMS settings file is not private (0600)"
+python - "$DMS_SETTINGS" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as stream:
+    settings = json.load(stream)
+bars = settings.get("barConfigs")
+if not isinstance(bars, list) or len(bars) != 1:
+    raise SystemExit("expected one seeded DMS bar")
+bar = bars[0]
+if bar.get("position") != 1:
+    raise SystemExit("DMS bar is not positioned at the bottom")
+if bar.get("leftWidgets", [None])[0] != "powerMenuButton":
+    raise SystemExit("native DMS power menu is not the first left widget")
+if "launcherButton" not in bar.get("leftWidgets", []):
+    raise SystemExit("native DMS launcher is missing")
+if "clock" not in bar.get("centerWidgets", []):
+    raise SystemExit("center clock is missing")
+required = {
+    "music", "weather", "runningApps", "keyboard_layout_name", "capsLockIndicator",
+    "network_speed_monitor", "cpuUsage", "memUsage", "cpuTemp", "gpuTemp", "diskUsage",
+    "vpn", "idleInhibitor", "systemTray", "privacyIndicator", "clipboard", "notepadButton",
+    "colorPicker", "systemUpdate", "notificationButton", "battery", "controlCenterButton"
+}
+missing = required.difference(bar.get("rightWidgets", []))
+if missing:
+    raise SystemExit("missing native DMS widgets: " + ", ".join(sorted(missing)))
+PY
+pass "fresh DMS profile enables native Power Menu, centered clock and built-in bar widgets"
+
+for ipc in "powermenu toggle" "lock lock" "clipboard toggle" "notifications toggle" "control-center toggle" "dash toggle media" "dash toggle wallpaper" "notepad open" "settings focusOrToggle" "processlist focusOrToggle"; do
+  grep -Fq "dms ipc call $ipc" "$ROOT/config/hypr/dms/binds-user.lua" ||
+    fail "native DMS shortcut is missing: $ipc"
+done
+pass "native DMS session shortcuts are configured"
 [[ -f "$TEMP_ROOT/home/.local/state/cronos/dms-safety-defaults.pending" ]] ||
   fail "fresh DMS configuration did not queue first-run safety defaults"
 pass "fresh DMS configuration queues the one-time power/screen safety policy"
@@ -176,7 +215,23 @@ HOME="$EXISTING_HOME" \
   fail "approved safety defaults were not queued for an existing DMS profile"
 grep -q '"userSetting":true' "$EXISTING_HOME/.config/dms/settings.json" ||
   fail "existing DMS settings were changed"
+[[ "$(cat "$EXISTING_HOME/.config/dms/settings.json")" == '{"userSetting":true}' ]] ||
+  fail "existing DMS settings were not preserved byte-for-byte"
 pass "existing DMS profile contents are preserved while approved safety defaults are queued for GUI application"
+
+LINK_HOME="$TEMP_ROOT/link-home"
+OUTSIDE_SETTINGS="$TEMP_ROOT/outside-settings.json"
+mkdir -p "$LINK_HOME/.config/dms"
+printf '{"outside":true}\n' > "$OUTSIDE_SETTINGS"
+ln -s "$OUTSIDE_SETTINGS" "$LINK_HOME/.config/dms/settings.json"
+if HOME="$LINK_HOME" XDG_CONFIG_HOME="$LINK_HOME/.config" python "$ROOT/scripts/seed-dms-settings.py" > "$TEMP_ROOT/symlink-settings.log" 2>&1; then
+  fail "symlinked DMS settings.json was accepted"
+fi
+grep -q "symlink or non-regular file" "$TEMP_ROOT/symlink-settings.log" ||
+  fail "unsafe DMS settings rejection was not reported"
+grep -q '"outside":true' "$OUTSIDE_SETTINGS" ||
+  fail "the target of a DMS settings symlink was changed"
+pass "symlinked DMS settings files are rejected without touching their targets"
 
 UNSAFE_HOME="$TEMP_ROOT/unsafe-home"
 OUTSIDE="$TEMP_ROOT/outside"

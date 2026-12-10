@@ -26,6 +26,8 @@ Easy Effects starts in hidden service mode so audio processing can run after log
 
 The installer now initializes a root-disk-only Timeshift configuration and creates a verified pre-desktop restore point automatically. The DMS launcher remains available for on-demand setup; scheduled snapshots remain disabled. See [the Timeshift policy](docs/TIMESHIFT.md).
 
+Cronos uses DMS as its native shell rather than layering duplicate launchers, notification daemons, clipboard managers or wlogout. A first-run DMS profile enables the native bottom bar, Power Menu, centered clock, Island and system/media widgets; existing DMS settings are preserved. See [the DMS feature guide](docs/DMS_FEATURES.md).
+
 The DMS launcher also includes **Refresh Cronos Login Wallpaper**. It updates a private SDDM background snapshot from the current local DMS wallpaper without touching the source image. The original Qt6 greeter theme and its guarded system installer are documented in [the SDDM guide](docs/SDDM.md).
 
 DMS/Matugen also generates a small **Cronos-Papirus-Dark** overlay that inherits the official Papirus-Dark icon theme and accents only generic folder icons. Red, green, blue and purple are permitted; yellow, orange and brown are excluded. See [the Papirus overlay guide](docs/PAPIRUS_OVERLAY.md).

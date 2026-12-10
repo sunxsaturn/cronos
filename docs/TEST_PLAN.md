@@ -23,7 +23,8 @@ This file separates automated checks from physical-machine validation.
 - Test storage inheritance of read-only flags from parent disks and prove child partitions remain excluded from writeable boot-mount plans.
 - Test base-service dry-run, alternate network manager conflict refusal, masked-unit refusal, idempotent apply, approved NetworkManager/Bluetooth activation, and rollback to exact pre-transaction service states after partial failure.
 - Verify the official Vimix XCursor theme and 24 px size are consistently configured for Hyprland and GTK, with HYPRCURSOR_THEME intentionally unset.
-- Verify DMS session setup deploys the Timeshift helper and visible application launcher beneath HOME, rejects symlinked destinations, and preserves existing profiles.
+- Verify DMS session setup safely seeds a private first-run bottom-bar profile with the native Power Menu, centered clock, Island and built-in widgets; preserves any pre-existing DMS settings byte-for-byte; rejects symlinked settings; and installs native DMS IPC shortcuts.
+- Verify the DMS Power Menu, Control Center, Dash, clipboard, notifications, process monitor, media/lyrics/visualizer, wallpaper/video backend, system widgets and plugin manager in a real graphical first-login session. Confirm hardware-conditional widgets are shown only where supported and power actions remain manual.
 - Validate SDDM theme dry-run and preservation of existing theme/configuration choices; test the root-only install gate, masked password/session selector QML, fallback background, and wallpaper snapshot ownership/path/UUID/image safeguards.
 
 ## Fresh-install validation

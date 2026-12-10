@@ -14,6 +14,7 @@ command -v systemctl >/dev/null 2>&1 || fail "systemctl is not available."
 command -v realpath >/dev/null 2>&1 || fail "realpath is required."
 command -v install >/dev/null 2>&1 || fail "install (coreutils) is required."
 command -v cmp >/dev/null 2>&1 || fail "cmp (diffutils) is required."
+command -v python >/dev/null 2>&1 || fail "python is required for safe DMS settings initialization."
 
 version_line="$(Hyprland --version 2>&1)" || fail "could not read the Hyprland version."
 version="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<< "$version_line" | head -n 1)"
@@ -114,7 +115,11 @@ if [[ ! -e "$STATE_ROOT/dms-safety-defaults.pending" && ! -e "$STATE_ROOT/dms-sa
   printf "Queued approved DMS power/screen safety defaults.\n"
 fi
 
-# Seeded cronos fragments must already exist before this command is run.
+# Seed DMS settings only when no profile exists. Existing user settings are never overwritten.
+[[ -f "$ROOT/scripts/seed-dms-settings.py" && ! -L "$ROOT/scripts/seed-dms-settings.py" ]] ||
+  fail "the safe DMS settings initializer is missing or unsafe."
+python "$ROOT/scripts/seed-dms-settings.py"
+
 # DMS generates hyprland.lua and wires dms.service to the compositor session.
 dms setup
 

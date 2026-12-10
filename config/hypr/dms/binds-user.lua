@@ -34,6 +34,38 @@ hl.bind(mod .. " + PRINT", hl.dsp.exec_cmd(screenshot_command), {
     description = "Capture a region, save PNG, and copy it",
 })
 
+-- DMS-native panels and session actions. Power actions are manual-only.
+hl.bind(mod .. " + X", hl.dsp.exec_cmd("dms ipc call powermenu toggle"), {
+    description = "Open the DMS power menu",
+})
+hl.bind(mod .. " + L", hl.dsp.exec_cmd("dms ipc call lock lock"), {
+    description = "Lock the session manually",
+})
+hl.bind(mod .. " + V", hl.dsp.exec_cmd("dms ipc call clipboard toggle"), {
+    description = "Open DMS clipboard history",
+})
+hl.bind(mod .. " + N", hl.dsp.exec_cmd("dms ipc call notifications toggle"), {
+    description = "Open DMS notification center",
+})
+hl.bind(mod .. " + A", hl.dsp.exec_cmd("dms ipc call control-center toggle"), {
+    description = "Open DMS Control Center",
+})
+hl.bind(mod .. " + M", hl.dsp.exec_cmd("dms ipc call dash toggle media"), {
+    description = "Open DMS media dashboard",
+})
+hl.bind(mod .. " + W", hl.dsp.exec_cmd("dms ipc call dash toggle wallpaper"), {
+    description = "Open DMS wallpaper dashboard",
+})
+hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("dms ipc call notepad open"), {
+    description = "Open DMS notepad",
+})
+hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("dms ipc call settings focusOrToggle"), {
+    description = "Open DMS settings",
+})
+hl.bind("CTRL + ALT + ESC", hl.dsp.exec_cmd("dms ipc call processlist focusOrToggle"), {
+    description = "Open DMS process monitor",
+})
+
 -- Fn-row behavior depends on the keysyms emitted by the physical keyboard.
 -- Validate the actual Fn events with wev after the fresh Arch installation.
 -- Use DMS's native MPRIS IPC so media controls share its media integration.

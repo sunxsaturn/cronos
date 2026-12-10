@@ -1,5 +1,7 @@
 package	repository	status	purpose
 matugen	extra	required	Wallpaper-derived color generation
+cava	extra	required	DMS native audio visualization
+cups-pk-helper	extra	required	DMS printer management through PolicyKit
 papirus-icon-theme	extra	required	Base image icon theme; upstream assets remain untouched
 adw-gtk-theme	extra	required	Adw GTK3 theme base for DMS-generated dark wallpaper colors
 vimix-cursors	extra	required	Approved Vimix XCursor theme; Hyprland will use XCursor fallback unless a matching Hyprcursor theme is validated
@@ -35,5 +37,9 @@ jq	extra	required	Validated JSON parsing for project scripts
 git	extra	required	Version-controlled configuration and upstream metadata
 qt6-svg	extra	required	Qt 6 SVG image plugin for the bundled SDDM fallback background
 qt6-imageformats	extra	required	Qt6 WebP and additional image-format plugins for local wallpaper snapshots displayed by SDDM
+i2c-tools	extra	required	DMS external-monitor brightness controls when the display supports DDC/CI
+power-profiles-daemon	extra	required	DMS native power-profile controls
+qt6-multimedia	extra	required	DMS multimedia support for native media and sound effects
+qt6-multimedia-ffmpeg	extra	required	Qt6 FFmpeg backend for DMS video wallpapers and multimedia
 nftables	extra	required	Dedicated Cronos-managed default-deny inbound firewall
 xfconf	extra	required	Provide xfconf-query for the reversible Thunar preferences integration
