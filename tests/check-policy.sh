@@ -9,6 +9,7 @@ fail() { printf 'POLICY FAILURE: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
 
 [[ -f "$INSTALLER" ]] || fail "install.sh is missing"
+[[ -f "$ROOT/scripts/configure-storage-mounts.py" ]] || fail "dynamic storage configurator is missing"
 [[ -f "$MANIFEST_DIR/README.md" ]] || fail "manifest documentation is missing"
 
 for file in base desktop applications audio gaming ocr runtime flatpak; do
