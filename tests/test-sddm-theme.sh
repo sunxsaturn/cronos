@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+SCRIPT="$ROOT/scripts/install-sddm-theme.sh"
+THEME="$ROOT/config/sddm/cronos"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-sddm-theme-test.XXXXXXXX")"
+trap 'rm -rf -- "$TMP"' EXIT
+
+fail() { printf 'SDDM theme test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
+[[ "$EUID" -ne 0 ]] || fail "run as an unprivileged user."
+
+BIN="$TMP/bin"
+THEMES="$TMP/themes"
+CONFIG="$TMP/etc/sddm.conf.d"
+MAIN="$TMP/etc/sddm.conf"
+QML="$TMP/qml"
+GREETER="$BIN/sddm-greeter-qt6"
+TARGET="$THEMES/cronos"
+DROPIN="$CONFIG/50-cronos-theme.conf"
+mkdir -p "$BIN" "$THEMES" "$QML"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$GREETER"
+chmod +x "$GREETER"
+printf 'module SddmComponents\n' > "$QML/qmldir"
+
+run_theme() {
+  CRONOS_SDDM_THEME_SOURCE="$THEME" \
+  CRONOS_SDDM_THEME_PARENT="$THEMES" \
+  CRONOS_SDDM_THEME_DIR="$TARGET" \
+  CRONOS_SDDM_MAIN_CONFIG="$MAIN" \
+  CRONOS_SDDM_CONFIG_DIR="$CONFIG" \
+  CRONOS_SDDM_CONFIG_FILE="$DROPIN" \
+  CRONOS_SDDM_GREETER="$GREETER" \
+  CRONOS_SDDM_COMPONENTS="$QML/qmldir" \
+  bash "$SCRIPT" "$@"
+}
+
+[[ -f "$THEME/Main.qml" && -f "$THEME/theme.conf" && -f "$THEME/metadata.desktop" && -f "$THEME/background.svg" ]] ||
+  fail "the original theme source set is incomplete"
+grep -Fq 'sddm.login(userField.text, passwordField.text, sessionIndex)' "$THEME/Main.qml" ||
+  fail "the greeter does not submit the username, password and selected session"
+grep -Fq 'echoMode: TextInput.Password' "$THEME/Main.qml" ||
+  fail "the password field is not masked"
+grep -Fq 'passwordField.text = ""' "$THEME/Main.qml" ||
+  fail "failed login does not clear the password field"
+grep -Fq 'model: sessionModel' "$THEME/Main.qml" ||
+  fail "the theme does not expose installed sessions"
+grep -Fq 'color: "#c00b1020"' "$THEME/Main.qml" ||
+  fail "the login panel is not translucent and dark"
+grep -Fq 'defaultBackground=background.svg' "$THEME/theme.conf" ||
+  fail "the greeter fallback background is not configured"
+pass "original greeter includes masked authentication, session selection and translucent styling"
+
+preview="$(run_theme --dry-run)" || fail "safe SDDM theme dry-run failed"
+grep -Fq "Theme destination: $TARGET" <<< "$preview" || fail "dry-run omitted the theme destination"
+grep -Fq "New SDDM drop-in: $DROPIN" <<< "$preview" || fail "dry-run omitted the configuration drop-in"
+grep -Fq 'preview only' <<< "$preview" || fail "dry-run did not state that it is read-only"
+[[ ! -e "$TARGET" && ! -L "$TARGET" ]] || fail "dry-run created the theme directory"
+[[ ! -e "$DROPIN" && ! -L "$DROPIN" ]] || fail "dry-run created the SDDM configuration"
+[[ ! -e "$CONFIG" ]] || fail "dry-run created the SDDM configuration directory"
+pass "default dry-run previews theme installation without creating system paths"
+
+printf '[Theme]\nCurrent=breeze\n' > "$MAIN"
+if run_theme --dry-run > "$TMP/main-conflict.log" 2>&1; then
+  fail "an existing main SDDM theme selection was ignored"
+fi
+grep -Fq 'existing SDDM Current= selection' "$TMP/main-conflict.log" || fail "main SDDM conflict was not reported"
+[[ ! -e "$TARGET" ]] || fail "theme was installed despite the existing SDDM theme selection"
+rm -f "$MAIN"
+pass "an existing sddm.conf theme selection is preserved and blocks installation"
+
+mkdir -p "$CONFIG"
+printf '[Theme]\nCurrent=other\n' > "$CONFIG/20-existing.conf"
+if run_theme --dry-run > "$TMP/dropin-conflict.log" 2>&1; then
+  fail "an existing SDDM drop-in theme selection was ignored"
+fi
+grep -Fq 'existing SDDM Current= selection' "$TMP/dropin-conflict.log" || fail "drop-in SDDM conflict was not reported"
+rm -f "$CONFIG/20-existing.conf"
+pass "existing SDDM drop-in theme selections are preserved"
+
+mkdir -p "$TARGET"
+printf 'preserve\n' > "$TARGET/owner-file"
+if run_theme --dry-run > "$TMP/theme-exists.log" 2>&1; then
+  fail "an existing Cronos theme directory was accepted"
+fi
+grep -Fq 'theme path already exists' "$TMP/theme-exists.log" || fail "existing theme refusal was not reported"
+grep -Fq 'preserve' "$TARGET/owner-file" || fail "existing theme content changed"
+rm -rf "$TARGET"
+pass "an existing theme destination is never overwritten"
+
+printf 'preserve config\n' > "$DROPIN"
+if run_theme --dry-run > "$TMP/config-exists.log" 2>&1; then
+  fail "an existing Cronos SDDM configuration was accepted"
+fi
+grep -Fq 'configuration already exists' "$TMP/config-exists.log" || fail "existing config refusal was not reported"
+grep -Fq 'preserve config' "$DROPIN" || fail "existing SDDM drop-in changed"
+rm -f "$DROPIN"
+pass "an existing Cronos SDDM drop-in is never overwritten"
+
+if run_theme --apply --yes > "$TMP/nonroot-apply.log" 2>&1; then
+  fail "unprivileged SDDM theme apply unexpectedly succeeded"
+fi
+grep -Fq -- '--apply requires root' "$TMP/nonroot-apply.log" || fail "root-only apply guard was not enforced"
+[[ ! -e "$TARGET" && ! -e "$DROPIN" ]] || fail "unprivileged apply created system files"
+pass "applying the SDDM theme is root-only"
+
+printf '\nSDDM theme tests: PASS\n'
