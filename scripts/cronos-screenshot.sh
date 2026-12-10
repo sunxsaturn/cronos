@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 fail() {
-  printf 'cronos screenshot: %s\\n' "$*" >&2
+  printf 'cronos screenshot: %s\n' "$*" >&2
   exit 1
 }
 
@@ -58,8 +58,8 @@ rm -f -- "$temporary_file"
 temporary_file=""
 
 if (( pipeline_status == 0 )); then
-  printf 'Screenshot saved and copied to clipboard:\\n%s\\n' "$output_file"
+  printf 'Screenshot saved and copied to clipboard:\n%s\n' "$output_file"
 else
-  printf 'Screenshot saved at %s, but capture or clipboard copying failed (exit %s).\\n' "$output_file" "$pipeline_status" >&2
+  printf 'Screenshot saved at %s, but capture or clipboard copying failed (exit %s).\n' "$output_file" "$pipeline_status" >&2
   exit "$pipeline_status"
 fi
