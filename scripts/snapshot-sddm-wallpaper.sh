@@ -97,7 +97,7 @@ case "$SOURCE_REAL/" in
     # The storage planner gives the data SSD a stable UUID-derived mountpoint
     # on fresh installs; do not depend on its historical /mnt/SSD SATA path.
     source_uuid="$("$FINDMNT_BIN" -rn -T "$SOURCE_REAL" -o UUID 2>/dev/null)" ||
-      fail "cannot verify the wallpaper's source filesystem; the data volume may not be mounted."
+      fail "cannot verify the wallpaper's source filesystem; the approved data volume is not mounted or the file is not on it."
     [[ "$source_uuid" == "$DATA_UUID" ]] ||
       fail "the wallpaper source is not on the approved data SSD UUID."
     SOURCE_LOCATION="approved data SSD"
