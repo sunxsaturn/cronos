@@ -154,12 +154,16 @@ ln -s "$BIN/curl" "$MINIMAL_BIN/curl"
 cat > "$MINIMAL_BIN/sudo" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-[[ "${1:-}" == "-v" ]] && exit 0
-exec "$@"
+case "${1:-}" in
+  -v) printf 'MOCK_SUDO_VALIDATE\\n' >&2; exit 0 ;;
+  pacman) shift; exec "${CRONOS_PUBLIC_TEST_MINIMAL_BIN:?}/pacman" "$@" ;;
+  *) printf 'unexpected mocked sudo invocation: %s\\n' "$*" >&2; exit 88 ;;
+esac
 MOCK
 cat > "$MINIMAL_BIN/pacman" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
+printf 'MOCK_PACMAN_ARGS:%s\\n' "$*" >&2
 [[ "$1" == "--config" && -r "$2" ]] || exit 80
 config="$2"
 shift 2
