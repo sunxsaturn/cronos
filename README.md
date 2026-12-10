@@ -24,6 +24,8 @@ Hyprland · Dux Shell (DMS) · Matugen · SDDM · PipeWire/WirePlumber · Thunar
 
 Easy Effects starts in hidden service mode so audio processing can run after login without opening an extra window.
 
+The DMS launcher includes **Initialize Cronos System Snapshots**. It prepares a root-disk-only Timeshift configuration after the user explicitly starts it; scheduled snapshots remain disabled, and actual snapshots occur only after a separately approved full system update. See [the Timeshift policy](docs/TIMESHIFT.md).
+
 The full approved choices and implementation boundaries are recorded in [the project specification](docs/PROJECT_SPEC.md), [decisions log](docs/DECISIONS.md), and [compatibility notes](docs/COMPATIBILITY.md).
 
 ## Installation command (reserved for the validated release)
