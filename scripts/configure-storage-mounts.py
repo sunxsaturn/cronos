@@ -20,6 +20,7 @@ from pathlib import Path
 SUPPORTED_FILESYSTEMS = {
     "ext2", "ext3", "ext4", "btrfs", "xfs", "f2fs",
     "vfat", "fat", "msdos", "exfat", "ntfs", "ntfs3", "fuseblk",
+    "jfs", "reiserfs", "nilfs2", "hfsplus",
 }
 PSEUDO_OR_NON_DATA = {
     "", "swap", "crypto_luks", "lvm2_member", "linux_raid_member",
@@ -130,7 +131,7 @@ def encode_fstab_field(value: str) -> str:
 
 def safe_mount_label(label: str, uuid: str) -> str:
     readable = re.sub(r"[^A-Za-z0-9._-]+", "-", label).strip(".-_")[:40] or "volume"
-    suffix = re.sub(r"[^A-Za-z0-9]", "", uuid)[:8].lower()
+    suffix = re.sub(r"[^A-Za-z0-9]", "", uuid).lower()
     return f"{readable}-{suffix}"
 
 
