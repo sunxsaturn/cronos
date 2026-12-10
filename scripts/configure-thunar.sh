@@ -57,15 +57,25 @@ declare -a paths=(
   "/last-sort-column"
   "/last-sort-order"
   "/misc-folders-first"
+  "/automount-drives/enabled"
+  "/automount-media/enabled"
+  "/autobrowse/enabled"
+  "/autoopen/enabled"
 )
 declare -a types=(
   "string" "string" "string" "bool" "bool" "bool" "bool" "string" "string" "bool"
+  "bool" "bool" "bool" "bool"
+)
+declare -a channels=(
+  "thunar" "thunar" "thunar" "thunar" "thunar" "thunar" "thunar" "thunar" "thunar" "thunar"
+  "thunar-volman" "thunar-volman" "thunar-volman" "thunar-volman"
 )
 declare -a values=(
   "ThunarDetailsView"
   "THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED"
   "THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED"
   "false" "false" "false" "true" "THUNAR_COLUMN_NAME" "GTK_SORT_ASCENDING" "true"
+  "true" "true" "false" "false"
 )
 declare -a descriptions=(
   "Detailed list view"
@@ -78,6 +88,10 @@ declare -a descriptions=(
   "Sort by file name"
   "Sort in ascending order"
   "Place folders before files"
+  "Mount removable drives when connected"
+  "Mount removable media when inserted"
+  "Do not automatically browse mounted media"
+  "Do not automatically open inserted media"
 )
 declare -a was_present=()
 declare -a old_types=()
@@ -117,14 +131,14 @@ if [[ "$MODE" == "apply" ]]; then
 fi
 
 printf 'cronos Thunar preferences (%s)\n' "$MODE"
-printf 'Only the Thunar Xfconf channel is touched.\n\n'
+printf 'Thunar view preferences and Thunar Volman removable-media settings are configured in their own Xfconf channels.\n\n'
 
 for i in "${!paths[@]}"; do
   path="${paths[i]}"
   expected="${values[i]}"
-  if current="$("$XFCONF_BIN" --channel thunar --property "$path" --get 2>/dev/null)"; then
+  if current="$("$XFCONF_BIN" --channel "${channels[i]}" --property "$path" --get 2>/dev/null)"; then
     was_present[i]=1
-    old_types[i]="$("$XFCONF_BIN" --channel thunar --property "$path" --get-type 2>/dev/null)" ||
+    old_types[i]="$("$XFCONF_BIN" --channel "${channels[i]}" --property "$path" --get-type 2>/dev/null)" ||
       fail "could not read the existing type for $path; no preferences were changed."
     old_values[i]="$current"
     if [[ "$current" == "$expected" ]]; then
@@ -181,10 +195,10 @@ rollback() {
   for ((index=${#changed[@]}-1; index>=0; index--)); do
     path="${paths[changed[index]]}"
     if [[ "${was_present[changed[index]]}" == "1" ]]; then
-      "$XFCONF_BIN" --channel thunar --property "$path" --set "${old_values[changed[index]]}" >/dev/null 2>&1 ||
+      "$XFCONF_BIN" --channel "${channels[changed[index]]}" --property "$path" --set "${old_values[changed[index]]}" >/dev/null 2>&1 ||
         failed=1
     else
-      "$XFCONF_BIN" --channel thunar --property "$path" --reset >/dev/null 2>&1 ||
+      "$XFCONF_BIN" --channel "${channels[changed[index]]}" --property "$path" --reset >/dev/null 2>&1 ||
         failed=1
     fi
   done
@@ -197,7 +211,7 @@ for i in "${!paths[@]}"; do
   changed+=("$i")
 
   if [[ "${was_present[i]}" == "1" ]]; then
-    if ! "$XFCONF_BIN" --channel thunar --property "$path" --set "${values[i]}"; then
+    if ! "$XFCONF_BIN" --channel "${channels[i]}" --property "$path" --set "${values[i]}"; then
       if rollback; then
         fail "could not update $path; all earlier changes were rolled back. Backup: $backup_dir"
       else
@@ -205,7 +219,7 @@ for i in "${!paths[@]}"; do
       fi
     fi
   else
-    if ! "$XFCONF_BIN" --channel thunar --property "$path" --create --type "${types[i]}" --set "${values[i]}"; then
+    if ! "$XFCONF_BIN" --channel "${channels[i]}" --property "$path" --create --type "${types[i]}" --set "${values[i]}"; then
       if rollback; then
         fail "could not create $path; all earlier changes were rolled back. Backup: $backup_dir"
       else
@@ -214,7 +228,7 @@ for i in "${!paths[@]}"; do
     fi
   fi
 
-  current="$("$XFCONF_BIN" --channel thunar --property "$path" --get)" ||
+  current="$("$XFCONF_BIN" --channel "${channels[i]}" --property "$path" --get)" ||
     {
       if rollback; then
         fail "could not verify $path; all changes were rolled back. Backup: $backup_dir"
@@ -234,4 +248,5 @@ done
 
 printf '\nThunar preferences configured successfully.\n'
 printf 'Backup: %s\n' "$backup_dir"
+printf 'Removable drives and inserted media are configured to automount without opening file-manager windows.\n'
 printf 'Thunar archive menu actions are provided by thunar-archive-plugin and Xarchiver; see docs/THUNAR.md for validation.\n'
