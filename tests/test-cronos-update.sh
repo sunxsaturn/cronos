@@ -133,7 +133,7 @@ pass "no updates exits without sudo, snapshot or package changes"
 : > "$CALLS"
 export MOCK_CHECKUPDATES_STATUS=0
 export MOCK_UPDATES='demo-package 1.0 -> 2.0'
-run_tty "n\n" "$TMP/decline.log" || fail "declining an update returned an error"
+run_tty $'n\n' "$TMP/decline.log" || fail "declining an update returned an error"
 grep -q 'Update cancelled' "$TMP/decline.log" || fail "decline was not acknowledged"
 if grep -Eq '^sudo |^timeshift |pacman --sync' "$CALLS"; then fail "declining approval still triggered a privileged operation"; fi
 pass "explicit decline performs no snapshot or package transaction"
@@ -156,14 +156,14 @@ pass "unsafe snapshot configuration blocks update discovery, snapshots and upgra
 
 : > "$CALLS"
 export MOCK_TIMESHIFT_FAIL=1
-if run_tty "y\n" "$TMP/snapshot-failure.log"; then fail "snapshot failure unexpectedly returned success"; fi
+if run_tty $'y\n' "$TMP/snapshot-failure.log"; then fail "snapshot failure unexpectedly returned success"; fi
 grep -q 'snapshot' "$TMP/snapshot-failure.log" || fail "snapshot failure was not reported"
 if grep -q 'pacman --sync' "$CALLS"; then fail "package upgrade ran after a failed snapshot"; fi
 unset MOCK_TIMESHIFT_FAIL
 pass "failed snapshot aborts before pacman -Syu"
 
 : > "$CALLS"
-run_tty "y\n" "$TMP/success.log" || fail "approved update transaction failed"
+run_tty $'y\n' "$TMP/success.log" || fail "approved update transaction failed"
 grep -q 'Snapshot saved successfully' "$TMP/success.log" || fail "successful snapshot was not confirmed"
 grep -q 'pacman --sync --refresh --sysupgrade --needed' "$CALLS" || fail "full official Arch upgrade command was not invoked"
 snapshot_line="$(grep -n '^timeshift ' "$CALLS" | cut -d: -f1)"
@@ -177,13 +177,13 @@ pass "no partial upgrade, --noconfirm, AUR, Flatpak or automatic reboot is used"
 
 : > "$CALLS"
 : > "$CRONOS_UPDATE_DB_LOCK"
-if run_tty "y\n" "$TMP/locked.log"; then fail "pacman DB lock was ignored"; fi
+if run_tty $'y\n' "$TMP/locked.log"; then fail "pacman DB lock was ignored"; fi
 grep -q 'database is locked' "$TMP/locked.log" || fail "database lock failure was not explained"
 [[ ! -s "$CALLS" ]] || fail "database lock still allowed package checks/actions"
 rm -f "$CRONOS_UPDATE_DB_LOCK"
 export MOCK_ROOT_FSTYPE=btrfs
 : > "$CALLS"
-if run_tty "y\n" "$TMP/wrong-root.log"; then fail "non-ext4 root was accepted"; fi
+if run_tty $'y\n' "$TMP/wrong-root.log"; then fail "non-ext4 root was accepted"; fi
 grep -q 'ext4 root filesystem' "$TMP/wrong-root.log" || fail "wrong root filesystem was not rejected"
 if grep -Eq '^sudo |^timeshift |checkupdates |pacman --sync' "$CALLS"; then fail "wrong root filesystem allowed update actions"; fi
 pass "package locks and unsupported root filesystems fail closed"
