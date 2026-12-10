@@ -142,6 +142,8 @@ pass "DMS setup, compositor-session integration and user unit reload run in orde
 pass "fresh DMS configuration queues the one-time power/screen safety policy"
 grep -q "data volume directory is unavailable" "$TEMP_ROOT/output.log" ||
   fail "DMS wallpaper setup did not safely skip an absent data disk"
+grep -q "Thunar preferences configured successfully" "$TEMP_ROOT/output.log" ||
+  fail "approved Thunar preferences were not applied during DMS session setup"
 
 EXISTING_HOME="$TEMP_ROOT/existing-home"
 mkdir -p "$EXISTING_HOME/.config/dms" "$EXISTING_HOME/.local/state"
