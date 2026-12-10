@@ -14,8 +14,8 @@ Usage: scripts/install-flatpak-fallbacks.sh [--dry-run | --apply [--yes]]
 
 Installs only required application IDs listed in manifests/flatpak.tsv,
 per-user from the official Flathub remote. The default is read-only preview.
---apply asks for exact confirmation "yes"; --apply --yes is reserved for a
-top-level installer transaction that already obtained explicit approval.
+Direct --apply asks for confirmation; the trusted top-level installer uses
+--apply --yes after the user's automatic-confirmation instruction.
 
 No system-wide installation, AUR package, repository override, or auto-update
 is performed. Existing Flathub remotes with a different URL are preserved and
@@ -44,15 +44,22 @@ fi
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="$ROOT/manifests/flatpak.tsv"
 FLATPAK_BIN="${CRONOS_FLATPAK_BIN:-/usr/bin/flatpak}"
+CURL_BIN="${CRONOS_FLATPAK_CURL:-/usr/bin/curl}"
+BASE64_BIN="${CRONOS_FLATPAK_BASE64:-/usr/bin/base64}"
 FLATHUB_REMOTE="flathub"
 FLATHUB_URL="https://dl.flathub.org/repo/"
 FLATHUB_REPO_FILE="https://dl.flathub.org/repo/flathub.flatpakrepo"
 
 [[ -f "$MANIFEST" && ! -L "$MANIFEST" ]] || fail "the Flatpak fallback manifest is missing or unsafe."
 if [[ "$TEST_MODE" != "1" ]]; then
-  [[ "$FLATPAK_BIN" == "/usr/bin/flatpak" ]] || fail "production Flatpak executable path is fixed."
+  [[ "$FLATPAK_BIN" == "/usr/bin/flatpak" &&
+     "$CURL_BIN" == "/usr/bin/curl" &&
+     "$BASE64_BIN" == "/usr/bin/base64" ]] ||
+    fail "production Flatpak, curl and base64 executable paths are fixed."
 fi
-[[ -x "$FLATPAK_BIN" ]] || fail "the official Flatpak executable is not installed at $FLATPAK_BIN."
+for executable in "$FLATPAK_BIN" "$CURL_BIN" "$BASE64_BIN"; do
+  [[ -x "$executable" ]] || fail "required official executable is not installed: $executable"
+done
 
 HOME_REAL="$(realpath -e -- "$HOME")"
 STATE_BASE="${XDG_STATE_HOME:-$HOME_REAL/.local/state}"
@@ -149,12 +156,50 @@ if [[ -n "$existing_remote_url" && "$existing_remote_url" != "$FLATHUB_URL" ]]; 
   fail "Flathub remote changed during setup; it was preserved."
 fi
 if [[ -z "$existing_remote_url" ]]; then
-  if [[ "$TEST_MODE" != "1" ]]; then
-    [[ -t 0 && -t 1 && -r /dev/tty ]] ||
-      fail "adding Flathub requires an interactive GPG-key trust prompt; no remote or applications were changed."
-  fi
-  "$FLATPAK_BIN" remote-add --user --if-not-exists "$FLATHUB_REMOTE" "$FLATHUB_REPO_FILE" ||
-    fail "could not add the official Flathub remote."
+  say "Importing the signing key included in Flathub's official repository descriptor."
+  descriptor_dir="$(mktemp -d /tmp/cronos-flathub.XXXXXXXX)" ||
+    fail "could not create a private temporary directory for Flathub's signing key."
+  trap 'rm -rf -- "$descriptor_dir"' EXIT
+  descriptor_file="$descriptor_dir/flathub.flatpakrepo"
+  gpg_key_file="$descriptor_dir/flathub.gpg"
+  "$CURL_BIN" -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
+    --connect-timeout 15 --max-time 120 -o "$descriptor_file" "$FLATHUB_REPO_FILE" ||
+    fail "could not retrieve Flathub's official repository descriptor."
+  descriptor_values="$(
+    awk -F= '
+      /^\[Flatpak Repo\]$/ { in_repo = 1; next }
+      /^\[/ { in_repo = 0 }
+      in_repo && $1 == "Url" {
+        value = substr($0, index($0, "=") + 1)
+        sub(/\r$/, "", value)
+        url = value
+        url_count++
+      }
+      in_repo && $1 == "GPGKey" {
+        value = substr($0, index($0, "=") + 1)
+        sub(/\r$/, "", value)
+        key = value
+        key_count++
+      }
+      END {
+        if (url_count != 1 || key_count != 1) exit 1
+        print url
+        print key
+      }
+    ' "$descriptor_file"
+  )" || fail "Flathub's descriptor is missing a unique repository URL or GPG key."
+  mapfile -t descriptor_fields <<< "$descriptor_values"
+  [[ "${#descriptor_fields[@]}" -eq 2 && "${descriptor_fields[0]}" == "$FLATHUB_URL" ]] ||
+    fail "Flathub's descriptor contains an unexpected repository URL."
+  key_b64="${descriptor_fields[1]}"
+  [[ "$key_b64" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] ||
+    fail "Flathub's descriptor contains an invalid GPG-key encoding."
+  printf '%s' "$key_b64" | "$BASE64_BIN" --decode > "$gpg_key_file" ||
+    fail "could not decode Flathub's official GPG key."
+  [[ -s "$gpg_key_file" ]] || fail "Flathub's official GPG key is empty."
+  "$FLATPAK_BIN" remote-add --user --if-not-exists --gpg-import="$gpg_key_file" \
+    "$FLATHUB_REMOTE" "$FLATHUB_URL" ||
+    fail "could not add Flathub with its descriptor-provided GPG key."
 fi
 
 remote_list="$("$FLATPAK_BIN" remotes --user --columns=name,url)" ||

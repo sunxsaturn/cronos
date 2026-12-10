@@ -37,9 +37,9 @@ case "$1" in
       printf 'unexpected package transaction flags: %s\n' "$*" >&2
       exit 93
     }
-    [[ "$*" != *--noconfirm* ]] || exit 94
+    [[ "$*" == *--noconfirm* ]] || exit 94
     [[ "${MOCK_PACMAN_INSTALL_FAIL:-0}" != 1 ]] || exit 2
-    if [[ "${MOCK_PYTHON_BOOTSTRAP:-0}" == 1 && "$*" == "--sync --refresh --sysupgrade --needed python" ]]; then
+    if [[ "${MOCK_PYTHON_BOOTSTRAP:-0}" == 1 && "$*" == "--sync --refresh --sysupgrade --needed --noconfirm python" ]]; then
       [[ -n "${MOCK_PYTHON_BIN:-}" ]] || exit 96
       cat > "$MOCK_PYTHON_BIN" <<'PYTHON_WRAPPER'
 #!/usr/bin/env bash
@@ -335,7 +335,7 @@ PACMAN
   [[ "$backup_count" -eq 1 ]] || fail "pacman.conf backup was not retained"
   backup_file="$(find "$APPLY_ROOT/etc" -maxdepth 1 -name 'pacman.conf.cronos-backup.*' -print -quit)"
   [[ "$(stat -c %a "$backup_file")" == 600 ]] || fail "pacman.conf backup is not private"
-  pass "approved apply enables official multilib, installs the full package set and records completion"
+  pass "automatic apply enables official multilib, installs the full package set with --noconfirm and records completion"
 
   # A fresh minimal Arch host has no Python before its package bootstrap.
   PYTHON_BOOTSTRAP_ROOT="$(make_fixture python-bootstrap)"

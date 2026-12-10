@@ -20,4 +20,4 @@ Automated tests use fake pacman commands and databases. They cover successful re
 
 ## Installer status
 
-The public `install.sh` is an approval-gated pre-release installer. It requires successful CI for the exact pinned commit, binds recovery state to that commit, and creates a verified root-only Timeshift checkpoint before service and desktop configuration. A complete clean-install and physical graphical acceptance run is still outstanding; this repository is not yet a validated installation release. The required user-facing installation command remains unchanged.
+The public `install.sh` automatically confirms the fixed pre-release installation plan; administrator authentication remains required. It requires successful CI for the exact pinned commit, binds recovery state to that commit, and creates a verified root-only Timeshift checkpoint before service and desktop configuration. A complete clean-install and physical graphical acceptance run is still outstanding; this repository is not yet a validated installation release. The required user-facing installation command remains unchanged.

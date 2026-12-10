@@ -44,7 +44,7 @@ set -Eeuo pipefail
 [[ "$1" == "--config" && -r "$2" ]] || exit 91
 config="$2"
 shift 2
-[[ "$*" == "--sync --refresh --sysupgrade --needed curl tar python" ]] || exit 92
+[[ "$*" == "--sync --refresh --sysupgrade --needed --noconfirm curl tar python" ]] || exit 92
 for repository in core extra multilib; do
   grep -Fqx "[$repository]" "$config" || exit 93
 done
@@ -80,9 +80,7 @@ pid, terminal = pty.fork()
 if pid == 0:
     os.execvpe("bash", ["bash", wrapper], os.environ)
 output = bytearray()
-approved = False
 deadline = time.monotonic() + 20
-prompt = b"This performs a full system upgrade. Continue? [yes/NO]"
 while True:
     ready, _, _ = select.select([terminal], [], [], 0.2)
     if not ready:
@@ -100,14 +98,11 @@ while True:
     if not chunk:
         break
     output.extend(chunk)
-    if not approved and prompt in output:
-        os.write(terminal, b"yes\n")
-        approved = True
 _, status = os.waitpid(pid, 0)
 actual = os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128
 print(output.decode("utf-8", errors="replace"), end="")
-if not approved:
-    raise SystemExit("outer bootstrap did not request explicit approval")
+if b"Continue? [yes/NO]" in output:
+    raise SystemExit("outer bootstrap still requested manual confirmation")
 if actual != 0:
     raise SystemExit(f"outer bootstrap exited with status {actual}")
 if b"MOCK_OFFICIAL_BOOTSTRAP_SUCCEEDED" not in output:
@@ -118,5 +113,5 @@ PY
 
 [[ -L "$MINIMAL_BIN/curl" && -L "$MINIMAL_BIN/tar" && -L "$MINIMAL_BIN/python" ]] ||
   fail "the outer wrapper did not install all three missing prerequisites"
-pass "the exact README one-command wrapper bootstraps missing curl/tar/Python from official repositories, requires approval, and then invokes the installer"
+pass "the exact README one-command wrapper bootstraps missing curl/tar/Python from official repositories with automatic confirmations and then invokes the installer"
 printf '\nOuter bootstrap wrapper tests: PASS\n'

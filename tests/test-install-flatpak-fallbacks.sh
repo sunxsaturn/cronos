@@ -30,7 +30,10 @@ case "$command_name" in
     cat "$MOCK_REMOTES"
     ;;
   remote-add)
-    [[ "$*" == "--user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo" ]] || exit 93
+    [[ "$1" == "--user" && "$2" == "--if-not-exists" && "$3" == --gpg-import=* &&
+       "$4" == "flathub" && "$5" == "https://dl.flathub.org/repo/" ]] || exit 93
+    key_file="${3#--gpg-import=}"
+    [[ -s "$key_file" && "$(<"$key_file")" == "$MOCK_FLATHUB_KEY_TEXT" ]] || exit 94
     if ! grep -q '^flathub[[:space:]]' "$MOCK_REMOTES"; then
       printf 'flathub\thttps://dl.flathub.org/repo/\n' >> "$MOCK_REMOTES"
     fi
@@ -55,7 +58,25 @@ case "$command_name" in
     ;;
 esac
 MOCK
-chmod +x "$BIN/flatpak"
+cat > "$BIN/curl" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+output=""
+url=""
+while (($#)); do
+  case "$1" in
+    -o) output="$2"; shift 2 ;;
+    https://dl.flathub.org/repo/flathub.flatpakrepo) url="$1"; shift ;;
+    *) shift ;;
+  esac
+done
+[[ -n "$output" && "$url" == "https://dl.flathub.org/repo/flathub.flatpakrepo" ]] || exit 90
+printf '[Flatpak Repo]\nTitle=Flathub\nUrl=https://dl.flathub.org/repo/\nGPGKey=%s\n' \
+  "$MOCK_FLATHUB_KEY_B64" > "$output"
+MOCK
+chmod +x "$BIN/flatpak" "$BIN/curl"
+MOCK_FLATHUB_KEY_TEXT="Mock Flathub public signing key bytes"
+MOCK_FLATHUB_KEY_B64="$(printf '%s' "$MOCK_FLATHUB_KEY_TEXT" | base64 -w0)"
 
 reset_state() {
   local name="$1"
@@ -72,6 +93,10 @@ reset_state() {
 run_flatpak() {
   CRONOS_FLATPAK_TEST_MODE=1 \
   CRONOS_FLATPAK_BIN="$BIN/flatpak" \
+  CRONOS_FLATPAK_CURL="$BIN/curl" \
+  CRONOS_FLATPAK_BASE64="$(command -v base64)" \
+  MOCK_FLATHUB_KEY_TEXT="$MOCK_FLATHUB_KEY_TEXT" \
+  MOCK_FLATHUB_KEY_B64="$MOCK_FLATHUB_KEY_B64" \
   MOCK_REMOTES="$MOCK_REMOTES" \
   MOCK_INSTALLED="$MOCK_INSTALLED" \
   MOCK_CALLS="$MOCK_CALLS" \
@@ -123,8 +148,10 @@ awk '$1 == "flathub" && $2 == "https://dl.flathub.org/repo/" { found=1 } END { e
 for app in com.heroicgameslauncher.hgl com.ktechpit.whatsie; do
   grep -Fxq "$app" "$MOCK_INSTALLED" || fail "approved application was not installed: $app"
 done
-grep -Fq -- 'remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo' "$MOCK_CALLS" ||
-  fail "remote-add did not use the documented official Flathub descriptor"
+grep -Eq '^remote-add --user --if-not-exists --gpg-import=/tmp/cronos-flathub\.[^ ]+ flathub https://dl\.flathub\.org/repo/$' "$MOCK_CALLS" ||
+  fail "remote-add did not import the key supplied by Flathub's official descriptor"
+! grep -Fq -- '--no-gpg-verify' "$MOCK_CALLS" ||
+  fail "Flatpak signature verification was disabled"
 grep -Fq -- 'install --user --assumeyes flathub com.heroicgameslauncher.hgl com.ktechpit.whatsie' "$MOCK_CALLS" ||
   fail "applications were not installed in one per-user transaction"
 pass "approved fallback apps are installed per-user from the verified Flathub remote"

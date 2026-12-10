@@ -36,15 +36,12 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 PACMAN
   chmod 0644 "$BOOTSTRAP_CONF"
-  say "tar and/or Python is missing. This prerequisite bootstrap performs a full Arch system upgrade using official repositories only."
-  printf 'Install the missing bootstrap tools? [yes/NO] '
-  IFS= read -r answer </dev/tty || fail "could not read bootstrap approval."
-  [[ "$answer" == yes ]] || { say "bootstrap cancelled; no changes were made."; exit 0; }
+  say "tar and/or Python is missing. Automatically bootstrapping it with a full official-repository Arch upgrade."
   if command -v sudo >/dev/null 2>&1 && sudo -v; then
-    sudo pacman --config "$BOOTSTRAP_CONF" --sync --refresh --sysupgrade --needed tar python ||
+    sudo pacman --config "$BOOTSTRAP_CONF" --sync --refresh --sysupgrade --needed --noconfirm tar python ||
       fail "official tar/Python bootstrap failed."
   elif command -v su >/dev/null 2>&1; then
-    su -c "pacman --config '$BOOTSTRAP_CONF' --sync --refresh --sysupgrade --needed tar python" root ||
+    su -c "pacman --config '$BOOTSTRAP_CONF' --sync --refresh --sysupgrade --needed --noconfirm tar python" root ||
       fail "official tar/Python bootstrap failed."
   else
     fail "no working root-authentication path is available."
@@ -197,9 +194,9 @@ INSTALLER="$SOURCE_DIR/scripts/install-cronos.sh"
 
 say "Development/pre-release installer: clean-install and graphical acceptance remain release gates."
 say "Pinned and CI-verified source revision: $SOURCE_REVISION"
-say "The staged installer will show the planned system changes and require you to type yes exactly."
+say "All fixed installation confirmations are automatic; administrator authentication may still request your password."
 say "Completed-stage markers are bound to this exact revision; resume automatically reuses the stored SHA."
-if CRONOS_SOURCE_REVISION="$SOURCE_REVISION" bash "$INSTALLER" --apply </dev/tty; then
+if CRONOS_INSTALLER_APPROVED=1 CRONOS_SOURCE_REVISION="$SOURCE_REVISION" bash "$INSTALLER" --apply --yes </dev/tty; then
   say "the staged Cronos installer completed."
   exit 0
 else

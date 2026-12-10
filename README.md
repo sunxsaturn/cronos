@@ -34,9 +34,9 @@ Cronos also includes a guarded default-deny nftables firewall policy. Its previe
 
 The final SDDM step is separate from theme installation: it enables SDDM and selects `graphical.target` only after the Cronos theme is installed, while preserving other display managers and never interrupting the current session. See [the SDDM enablement guide](docs/SDDM_ENABLEMENT.md).
 
-The package bootstrap transaction automatically disables every non-approved Pacman repository, replaces custom repository sources with the standard Arch mirrorlist, retains a root-only backup of the original configuration, resolves official package metadata, detects the supported AMD target, and uses explicitly approved full Arch upgrade/install operations. A verified root-only Timeshift restore point is created before service and desktop configuration; it excludes personal files and mounted data. Package-manager transactions themselves are not automatically rolled back. See [the installation guide](docs/INSTALLATION.md). The only documented Flathub exceptions are Heroic Games Launcher and Whatsie; they install per-user in a separate approval-gated step after native Arch packages.
+The package bootstrap transaction automatically disables every non-approved Pacman repository, replaces custom repository sources with the standard Arch mirrorlist, retains a root-only backup of the original configuration, resolves official package metadata, detects the supported AMD target, and uses the fixed official full Arch upgrade/install plan with automatic confirmations when invoked through the one-command installer. A verified root-only Timeshift restore point is created before service and desktop configuration; it excludes personal files and mounted data. Package-manager transactions themselves are not automatically rolled back. See [the installation guide](docs/INSTALLATION.md). The only documented Flathub exceptions are Heroic Games Launcher and Whatsie; they install per-user after native Arch packages. The one-command installer automatically approves this fixed fallback list and imports the GPG key from Flathub's official descriptor without disabling signature verification.
 
-A separate base-service transaction enables NetworkManager and Bluetooth only after explicit approval. It refuses to layer over another active network manager and rolls back only services it changed. SDDM is intentionally left for the final login stage. See [the base-service guide](docs/BASE_SERVICES.md).
+The standalone base-service helper requires explicit approval; the one-command installer automatically approves its fixed NetworkManager/Bluetooth stage. It refuses to layer over another active network manager and rolls back only services it changed. SDDM is intentionally left for the final login stage. See [the base-service guide](docs/BASE_SERVICES.md).
 
 The full approved choices and implementation boundaries are recorded in [the project specification](docs/PROJECT_SPEC.md), [decisions log](docs/DECISIONS.md), and [compatibility notes](docs/COMPATIBILITY.md).
 
@@ -68,13 +68,11 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 PACMAN
   chmod 0644 "$bootstrap_conf"
-  printf "Cronos must bootstrap curl/tar/Python using official Arch repositories. This performs a full system upgrade. Continue? [yes/NO] "
-  IFS= read -r bootstrap_answer </dev/tty || exit 1
-  [[ "$bootstrap_answer" == yes ]] || { printf "Bootstrap cancelled; no changes made.\n"; exit 0; }
+  printf "Automatically bootstrapping curl/tar/Python from official Arch repositories; administrator authentication may request your password.\n"
   if command -v sudo >/dev/null 2>&1 && sudo -v; then
-    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed curl tar python
+    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed --noconfirm curl tar python
   elif command -v su >/dev/null 2>&1; then
-    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed curl tar python" root
+    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed --noconfirm curl tar python" root
   else
     printf "Neither sudo nor su is available.\n" >&2
     exit 1
@@ -84,7 +82,7 @@ curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh |
 '
 ```
 
-The documented wrapper bootstraps curl, tar and Python when needed from official Arch repositories. It uses a temporary official-only Pacman configuration and a full system upgrade after exact interactive approval. The public installer can bootstrap tar/Python when curl is already available; curl is inherently required to begin a curl-based network command. It resolves the main-branch commit, requires the latest CI attempt for that exact commit to pass, downloads the archive by immutable SHA, and records that SHA with installer state. A failed run automatically resumes the same SHA even if main has advanced. No packages need to be manually installed beforehand beyond the minimal Arch base, working internet, official mirrorlist, Pacman and a root-authentication path.
+The documented one-command wrapper bootstraps curl, tar and Python when needed from official Arch repositories with automatic package confirmations. The public installer can bootstrap tar/Python itself, then resolves the main-branch commit, requires the latest CI attempt for that exact commit to pass, downloads the archive by immutable SHA, and runs the staged installer in automatic-confirmation mode. Administrator authentication may still request a password; safety and preflight checks remain active. A failed run automatically resumes the same SHA even if main has advanced. No packages need to be manually installed beforehand beyond the minimal Arch base, working internet, official mirrorlist, Pacman and a root-authentication path.
 
 Before changing services, storage, firewall, SDDM or desktop files, Cronos creates and verifies a root-only Timeshift RSYNC restore point. It excludes /home, /root, /mnt and /media, and leaves scheduled snapshots disabled. This protects subsequent system configuration, not the earlier package-manager transaction, personal files or the physical disk. No automatic restore is attempted.
 

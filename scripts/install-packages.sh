@@ -302,7 +302,7 @@ if [[ "$PYTHON_AVAILABLE" -eq 0 ]]; then
   [[ ! -e "$DB_LOCK" && ! -L "$DB_LOCK" ]] ||
     fail "the pacman database became locked before the Python prerequisite transaction."
   say "Python is not installed; bootstrapping official core/python with a full system upgrade."
-  "$PACMAN_BIN" --sync --refresh --sysupgrade --needed python ||
+  "$PACMAN_BIN" --sync --refresh --sysupgrade --needed --noconfirm python ||
     fail "the full Arch upgrade/Python prerequisite transaction failed; no Cronos repository or user configuration was changed."
   [[ -x "$PYTHON_BIN" ]] || fail "the Python prerequisite transaction completed but $PYTHON_BIN is still unavailable."
   "$PYTHON_BIN" --version || fail "the installed Python runtime could not start."
@@ -315,7 +315,7 @@ fi
   fail "the installed package database has dependency errors; resolve them before installation."
 
 say "Installing the approved official package set with a full system upgrade"
-"$PACMAN_BIN" --sync --refresh --sysupgrade --needed "${packages[@]}" ||
+"$PACMAN_BIN" --sync --refresh --sysupgrade --needed --noconfirm "${packages[@]}" ||
   fail "the full pacman package transaction failed. No automatic package removal or rollback was attempted; resolve pacman errors before continuing."
 
 say "Setting the invoking desktop user\047s login shell to Zsh"

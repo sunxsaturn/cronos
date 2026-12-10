@@ -4,10 +4,10 @@
 
 ## Guarded whole-system installer
 
-The staged orchestrator is `scripts/install-cronos.sh`. The public `install.sh` resolves `main` to an immutable commit SHA, requires the latest CI attempt for that exact commit to succeed in `.github/workflows/ci.yml`, downloads the archive by that SHA, rejects unsafe archive paths and links, and invokes this orchestrator in apply mode. The orchestrator obtains exact interactive approval before applying changes.
+The staged orchestrator is `scripts/install-cronos.sh`. The public `install.sh` resolves `main` to an immutable commit SHA, requires the latest CI attempt for that exact commit to succeed in `.github/workflows/ci.yml`, downloads the archive by that SHA, rejects unsafe archive paths and links, and invokes this orchestrator in automatic-confirmation apply mode. Administrator authentication may still request a password; source, hardware, filesystem and preflight safety checks remain active.
 
 - `--dry-run` previews the official package transaction and the read-only storage/user-configuration plans without changing the machine.
-- `--apply` asks for one exact approval, obtains sudo authentication, performs the full Arch package transaction, and records each completed stage in the user's private state directory.
+- `--apply --yes` is invoked by the public parent installer, which automatically confirms the fixed installation plan; sudo/root authentication may still request a password. Direct helper invocations remain approval-gated.
 - After packages are installed, the installer runs `scripts/accept-cronos.sh --automated`: Bash syntax, Python syntax, repository policy, and every deterministic integration test. Any failed test blocks all subsequent system changes.
 - Every remaining component is previewed before the installer applies NetworkManager/Bluetooth, storage mounts, the nftables policy, and the SDDM theme.
 - It then deploys the user's configuration, installs DMS/Matugen integrations, schedules Thunar/Xfconf setup for the real graphical session, installs only the approved per-user Flathub fallbacks, and enables SDDM as the final system stage.
@@ -42,13 +42,11 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 PACMAN
   chmod 0644 "$bootstrap_conf"
-  printf "Cronos must bootstrap curl/tar/Python using official Arch repositories. This performs a full system upgrade. Continue? [yes/NO] "
-  IFS= read -r bootstrap_answer </dev/tty || exit 1
-  [[ "$bootstrap_answer" == yes ]] || { printf "Bootstrap cancelled; no changes made.\n"; exit 0; }
+  printf "Automatically bootstrapping curl/tar/Python from official Arch repositories; administrator authentication may request your password.\n"
   if command -v sudo >/dev/null 2>&1 && sudo -v; then
-    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed curl tar python
+    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed --noconfirm curl tar python
   elif command -v su >/dev/null 2>&1; then
-    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed curl tar python" root
+    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed --noconfirm curl tar python" root
   else
     printf "Neither sudo nor su is available.\n" >&2
     exit 1
@@ -58,7 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh |
 '
 ```
 
-The documented wrapper bootstraps curl, tar and Python when needed using a temporary official-only Pacman configuration and a full `pacman -Syu --needed` transaction after exact approval. The fetched installer can bootstrap tar/Python itself; curl is inherently required to invoke a curl-based transport. The public installer resolves `main` to an immutable commit SHA, requires the latest CI attempt for that exact commit to succeed in `.github/workflows/ci.yml`, downloads the archive by that SHA, rejects unsafe archive paths and links, and passes the SHA to the orchestrator. When installer state already contains a source SHA, the public bootstrap automatically downloads that exact revision for recovery even after main advances.
+The documented wrapper bootstraps curl, tar and Python when needed using a temporary official-only Pacman configuration and a full `pacman -Syu --needed --noconfirm` transaction. The fetched installer can bootstrap tar/Python itself. The one-command path automatically confirms fixed package and installation transactions; administrator authentication may still request a password. The public installer resolves `main` to an immutable commit SHA, requires the latest CI attempt for that exact commit to succeed in `.github/workflows/ci.yml`, downloads the archive by that SHA, rejects unsafe archive paths and links, and passes the SHA to the orchestrator. When installer state already contains a source SHA, the public bootstrap automatically downloads that exact revision for recovery even after main advances.
 
 A failed stage retains its log, markers and source SHA; rerunning the same command automatically resumes that exact revision. The installer never reboots, formats disks, or creates personal-file backups.
 
@@ -77,7 +75,7 @@ The helper resolves current official Arch metadata and complete dependency closu
 
 The native Arch application manifest is preferred. The separate `manifests/flatpak.tsv` contains only two required fallbacks: Heroic Games Launcher (`com.heroicgameslauncher.hgl`) and Whatsie (`com.ktechpit.whatsie`). Both are sourced from the official Flathub remote; they are not passed to pacman.
 
-`scripts/install-flatpak-fallbacks.sh` is a separate per-user transaction. Its default `--dry-run` checks the per-user installation and remote configuration without changing either. `--apply` requires the exact interactive approval `yes`; `--apply --yes` is accepted only after a top-level installer has already obtained approval. The official Flathub descriptor includes its GPG key; when a user remote must be created, the helper requires a TTY so Flatpak can display its signing-key trust prompt. No GPG verification is disabled.
+`scripts/install-flatpak-fallbacks.sh` is a separate per-user transaction. Its default `--dry-run` checks the per-user installation and remote configuration without changing either. Direct `--apply` requires exact approval; the public parent installer automatically approves its fixed fallback list. When needed, the helper fetches Flathub's official descriptor, validates its repository URL, and imports the included GPG key with Flatpak's `--gpg-import` option. No signing-key prompt is needed and GPG verification remains enabled.
 
 An existing `flathub` user remote is accepted only when its URL is the official `https://dl.flathub.org/repo/`; a different remote is preserved and causes a safe refusal. Applications are installed with `--user`, never system-wide. Existing installed apps are skipped. No AUR fallback, permission override, or automatic Flatpak update is configured.
 
@@ -106,21 +104,21 @@ Eligible fixed local filesystems with unique UUIDs can be added beneath stable, 
 
 Root, boot/EFI, swap, pseudo-filesystems, unsupported/encrypted containers, read-only devices, removable USB/FireWire media, duplicate UUIDs, ambiguous mount layouts and occupied paths are skipped or reported for manual review. Removable devices are handled separately by Thunar Volume Manager/UDisks2 when connected or inserted; they are not added as permanent boot mounts.
 
-`--apply` requires root through sudo, a validated invoking desktop account, a private fstab backup, an atomic fstab update, and exact interactive confirmation `yes`; `--apply --yes` is reserved for a parent installer transaction that has already obtained approval. The helper never formats, repartitions, relabels, deletes, or changes file contents. Immediate mount failures are reported while the new `nofail` entry remains available for the next boot.
+Direct `--apply` requires root through sudo, a validated invoking desktop account, a private fstab backup, an atomic fstab update, and exact interactive confirmation `yes`; the public parent installer invokes `--apply --yes` under the user's automatic-confirmation instruction. The helper never formats, repartitions, relabels, deletes, or changes file contents. Immediate mount failures are reported while the new `nofail` entry remains available for the next boot.
 
 The current desktop's already-mounted data SSD is preserved as-is. On a fresh install, newly discovered volumes receive UUID-derived mountpoints under `/mnt/cronos/`. DMS wallpaper setup and the SDDM snapshot helper resolve the approved wallpaper SSD by its exact UUID, not by the historical mountpoint, so the existing wallpaper library remains usable if its mount path changes. The all-volume apply path remains a fresh-install acceptance test; the physical runner's automated preview is read-only.
 
 ## Official multilib
 
-Steam requires 32-bit libraries. When `multilib` is disabled, the helper plans to enable only the official `/etc/pacman.d/mirrorlist` source. After explicit approval, it backs up the original `/etc/pacman.conf` with root-only permissions and atomically enables the standard multilib section. Custom multilib servers, nonstandard include paths and third-party repositories are rejected.
+Steam requires 32-bit libraries. When `multilib` is disabled, the helper plans to enable only the official `/etc/pacman.d/mirrorlist` source. During the fixed package stage, the installer backs up the original `/etc/pacman.conf` with root-only permissions and atomically enables the standard multilib section. Custom multilib servers, nonstandard include paths and third-party repositories are rejected.
 
 The previous pacman configuration remains available in the dated/unique backup file. The helper does not remove other repositories or modify mirrorlist contents.
 
 ## Transaction
 
-The default `--dry-run` is read-only. `--apply` requires root, the valid `SUDO_USER` identity of the intended desktop account, and exact interactive confirmation `yes`; invoke it through sudo from that account. `--apply --yes` is reserved for a main installer transaction that has already obtained the user's explicit approval.
+The default `--dry-run` is read-only. Direct `--apply` requires root, the valid `SUDO_USER` identity of the intended desktop account, and exact interactive confirmation `yes`; the public parent installer instead invokes `--apply --yes` under the user's automatic-confirmation policy.
 
-After approval, the helper verifies the pacman database and performs one full `pacman -Syu --needed` transaction for native Arch manifest packages only. It never uses a partial upgrade, `--noconfirm`, package removals, AUR, Flathub applications, or automatic reboot.
+The helper verifies the pacman database and performs one full `pacman -Syu --needed --noconfirm` transaction for native Arch manifest packages only. This automatically accepts package-manager confirmations for the fixed manifest; it does not bypass repository, hardware, dependency, database or filesystem checks. The helper never uses a partial upgrade, package removals, AUR, Flathub applications, or automatic reboot.
 
 A private state marker is created only after pacman reports complete success. It permits safe repeat runs; existing desktop stacks without that marker are refused because Cronos does not migrate another desktop environment.
 
@@ -130,6 +128,6 @@ If pacman fails after multilib has been enabled, the official repository configu
 
 ## Validation boundaries
 
-The automated test uses mocks and an isolated user namespace when available. It checks the dry-run, root gate, AMD hardware check, package/repository selection, official multilib enablement and backup, complete full-upgrade flags, absence of unattended confirmation, state-marker behavior, repeat-run safety and failed-transaction behavior.
+The automated test uses mocks and an isolated user namespace when available. It checks the dry-run, root gate, AMD hardware check, package/repository selection, official multilib enablement and backup, complete full-upgrade flags including automatic confirmation, state-marker behavior, repeat-run safety and failed-transaction behavior.
 
 A fresh minimal-Arch installation is still required to verify the real mirror configuration, package resolver, full package transaction, DMS/Hyprland session, SDDM, audio, storage, and graphical workflows. The public installer is intentionally enabled as a pre-release entry point at the user's direction; these acceptance gates remain open.

@@ -89,16 +89,20 @@ grep -Fq 'scripts/accept-cronos.sh' "$ROOT/scripts/install-cronos.sh" ||
   fail "the staged installer must run automatic acceptance"
 grep -Fq -- '--session' "$ROOT/config/systemd/user/cronos-acceptance-session.service" ||
   fail "first-login acceptance must run as a Hyprland session service"
-grep -Fq -- '--apply </dev/tty' "$INSTALLER" ||
-  fail "public entry point must route the approval prompt through the controlling terminal"
+grep -Fq -- '--apply --yes </dev/tty' "$INSTALLER" ||
+  fail "public entry point must invoke the staged installer in automatic-confirmation mode"
+grep -Fq 'CRONOS_INSTALLER_APPROVED=1' "$INSTALLER" ||
+  fail "public entry point must mark its automatic-confirmation transaction as trusted"
 grep -Fq 'pre-release' "$INSTALLER" ||
   fail "public entry point must disclose its pre-release status"
-grep -Fq 'sudo pacman --config "$BOOTSTRAP_CONF" --sync --refresh --sysupgrade --needed tar python' "$INSTALLER" ||
-  fail "the public bootstrap must use only an official full-upgrade tar/Python prerequisite transaction"
+grep -Fq 'sudo pacman --config "$BOOTSTRAP_CONF" --sync --refresh --sysupgrade --needed --noconfirm tar python' "$INSTALLER" ||
+  fail "the public bootstrap must automatically confirm the official tar/Python prerequisite transaction"
 grep -Fq 'Include = /etc/pacman.d/mirrorlist' "$INSTALLER" ||
   fail "the public prerequisite bootstrap must use official Arch mirrorlist sources"
-! grep -Eq 'pacman[^[:cntrl:]]*--noconfirm|pacman[^[:cntrl:]]*--remove' "$INSTALLER" ||
-  fail "the public prerequisite bootstrap must not suppress approval or remove packages"
+! grep -Eq 'pacman[^[:cntrl:]]*--remove' "$INSTALLER" ||
+  fail "the public prerequisite bootstrap must not remove packages"
+grep -Fq -- '--noconfirm' "$INSTALLER" ||
+  fail "the public prerequisite bootstrap must automatically confirm its fixed package transaction"
 grep -Fq 'curl tar python' "$ROOT/README.md" ||
   fail "the documented outer wrapper must bootstrap curl, tar and Python when needed"
 for helper in \
@@ -120,6 +124,6 @@ grep -Fq 'CRONOS_INSTALLER_APPROVED' "$ROOT/scripts/configure-storage-mounts.py"
   fail "unattended storage apply approval guard is missing"
 pass "privileged and unattended apply helpers require installer approval"
 
-pass "public installer is an approval-gated pre-release bootstrap; installation is delegated to the staged orchestrator"
+pass "public installer automatically confirms its fixed pre-release install plan while retaining all safety checks"
 
 printf '\nAll cronos policy checks passed.\n'

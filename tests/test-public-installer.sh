@@ -16,8 +16,9 @@ pass() { printf 'PASS: %s\n' "$*"; }
 cat > "$MOCK_REPO/scripts/install-cronos.sh" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-[[ "$#" -eq 1 && "$1" == "--apply" ]] || exit 87
-[[ -t 0 && -t 1 ]] || exit 88
+[[ "$#" -eq 2 && "$1" == "--apply" && "$2" == "--yes" ]] || exit 87
+[[ "${CRONOS_INSTALLER_APPROVED:-0}" == "1" ]] || exit 88
+[[ -t 0 && -t 1 ]] || exit 89
 [[ "$CRONOS_SOURCE_REVISION" == "$CRONOS_PUBLIC_TEST_EXPECTED_SHA" ]] || exit 89
 REVISION_PATH="$(/usr/bin/dirname "$0")/../.cronos-source-revision"
 [[ -f "$REVISION_PATH" && ! -L "$REVISION_PATH" ]] || exit 90
@@ -167,7 +168,7 @@ printf 'MOCK_PACMAN_ARGS:%s\\n' "$*" >&2
 [[ "$1" == "--config" && -r "$2" ]] || exit 80
 config="$2"
 shift 2
-[[ "$*" == "--sync --refresh --sysupgrade --needed tar python" ]] || exit 81
+[[ "$*" == "--sync --refresh --sysupgrade --needed --noconfirm tar python" ]] || exit 81
 for repo in core extra multilib; do
   grep -Fqx "[$repo]" "$config" || exit 82
   grep -Fqx "Include = /etc/pacman.d/mirrorlist" "$config" || exit 83
@@ -181,12 +182,14 @@ export CRONOS_PUBLIC_TEST_MINIMAL_BIN="$MINIMAL_BIN"
 export CRONOS_PUBLIC_TEST_REAL_TAR="$(command -v tar)"
 export CRONOS_PUBLIC_TEST_REAL_PYTHON="$PYTHON_FOR_TEST"
 export CRONOS_PUBLIC_TEST_MAIN_SHA="$EXPECTED_SHA"
-if ! PATH="$MINIMAL_BIN" run_in_pty 0 yes > "$TMP/bootstrap-missing-tools.out" 2>&1; then
+if ! PATH="$MINIMAL_BIN" run_in_pty 0 > "$TMP/bootstrap-missing-tools.out" 2>&1; then
   cat "$TMP/bootstrap-missing-tools.out" >&2
   fail "install.sh did not bootstrap tar/Python on a minimal PATH"
 fi
 grep -Fq "tar and/or Python is missing" "$TMP/bootstrap-missing-tools.out" ||
   fail "missing prerequisite bootstrap was not reported"
+! grep -Fq "Install the missing bootstrap tools?" "$TMP/bootstrap-missing-tools.out" ||
+  fail "the bootstrap still requested manual confirmation"
 [[ -L "$MINIMAL_BIN/tar" && -L "$MINIMAL_BIN/python" ]] ||
   fail "Pacman bootstrap did not provide tar and Python"
 grep -Fq "MOCK_PUBLIC_INSTALLER_REACHED" "$TMP/bootstrap-missing-tools.out" ||
