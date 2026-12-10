@@ -94,6 +94,8 @@ for base, dirs, files in os.walk(root, followlinks=False):
         mode = os.lstat(path).st_mode
         if stat.S_ISLNK(mode) or not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
             raise SystemExit("existing managed cursor theme contains a symlink or special file; it was preserved")
+        if stat.S_ISREG(mode) and os.stat(path, follow_symlinks=False).st_nlink > 1:
+            raise SystemExit("existing managed cursor theme contains a hard-linked file; it was preserved")
 PY
   cp -a -- "$THEME_DIR/." "$STAGE/"
 fi
@@ -243,7 +245,7 @@ payload = {
 print(f"Generated {len(shapes)} Matugen cursor shapes in Hyprcursor and XCursor formats using {accent}.")
 PY
 
-SDDM_PALETTE="/tmp/cronos-sddm-palette.json"
+SDDM_PALETTE="/var/tmp/cronos-sddm-palette.json"
 if [[ "${CRONOS_CURSOR_TEST_MODE:-0}" == "1" ]]; then
   SDDM_PALETTE="${CRONOS_CURSOR_TEST_PALETTE_PATH:-}"
   [[ "$SDDM_PALETTE" == /tmp/* ]] || fail "test palette destination must remain beneath /tmp."
@@ -257,7 +259,7 @@ path = pathlib.Path(sys.argv[1])
 parent = path.parent
 if parent.is_symlink() or not parent.is_dir():
     raise SystemExit("cronos dynamic cursor: SDDM palette directory is missing or unsafe.")
-if str(path) == "/tmp/cronos-sddm-palette.json":
+if str(path) == "/var/tmp/cronos-sddm-palette.json":
     info = os.stat("/tmp", follow_symlinks=False)
     if info.st_uid != 0 or not (info.st_mode & stat.S_ISVTX):
         raise SystemExit("cronos dynamic cursor: /tmp is not a root-owned sticky directory.")

@@ -19,7 +19,7 @@ Rectangle {
     function loadAccentPalette() {
         var paletteRequest = new XMLHttpRequest()
         try {
-            paletteRequest.open("GET", "file:///tmp/cronos-sddm-palette.json", false)
+            paletteRequest.open("GET", "file:///var/tmp/cronos-sddm-palette.json", false)
             paletteRequest.send()
             if (paletteRequest.status !== 0 && paletteRequest.status !== 200)
                 return

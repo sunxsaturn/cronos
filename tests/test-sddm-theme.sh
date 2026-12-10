@@ -51,7 +51,7 @@ grep -Fq 'color: "#c00b1020"' "$THEME/Main.qml" ||
   fail "the login panel is not translucent and dark"
 grep -Fq 'defaultBackground=background.svg' "$THEME/theme.conf" ||
   fail "the greeter fallback background is not configured"
-grep -Fq 'file:///tmp/cronos-sddm-palette.json' "$THEME/Main.qml" ||
+grep -Fq 'file:///var/tmp/cronos-sddm-palette.json' "$THEME/Main.qml" ||
   fail "the greeter does not read the live non-sensitive Matugen palette"
 pass "original greeter includes masked authentication, session selection and translucent styling"
 
