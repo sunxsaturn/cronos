@@ -7,10 +7,12 @@ pass() { printf 'PASS: %s\n' "$*"; }
 
 KITTY="$ROOT/config/kitty/kitty.conf"
 STARSHIP="$ROOT/config/starship/starship.toml"
+ZSH="$ROOT/config/zsh/.zshrc"
+FASTFETCH="$ROOT/config/fastfetch/config.jsonc"
 ENVIRONMENT="$ROOT/config/environment.d/90-cronos-theme.conf"
 GTK="$ROOT/config/gtk-3.0/settings.ini"
 
-for path in "$KITTY" "$STARSHIP" "$ENVIRONMENT" "$GTK"; do
+for path in "$KITTY" "$STARSHIP" "$ZSH" "$FASTFETCH" "$ENVIRONMENT" "$GTK"; do
   [[ -f "$path" ]] || fail "missing theme integration file: $path"
 done
 
@@ -30,6 +32,34 @@ fi
 grep -Eq 'style = ".*(blue|cyan|purple|red|white)' "$STARSHIP" ||
   fail "Starship must use the terminal's dynamic ANSI palette"
 pass "Starship prompt colors follow the terminal's live ANSI palette"
+
+grep -Fq "ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'" "$ZSH" ||
+  fail "Zsh autosuggestions must use the terminal's neutral ANSI palette"
+for style in "command]='fg=green'" "alias]='fg=cyan'" "function]='fg=blue'" "unknown-token]='fg=red"; do
+  grep -Fq "$style" "$ZSH" || fail "Zsh syntax highlighting is missing palette style: $style"
+done
+pass "Zsh completion, autosuggestions and syntax highlighting follow the terminal ANSI palette"
+
+python3 - "$FASTFETCH" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+config = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+if config.get("display", {}).get("color") != {"keys": "blue", "title": "cyan", "output": "white", "separator": "blue"}:
+    raise SystemExit("Fastfetch display colors must use the DMS/Matugen terminal ANSI palette.")
+if config.get("logo", {}).get("color") != {"1": "blue", "2": "cyan"}:
+    raise SystemExit("Fastfetch Arch logo colors must use the DMS/Matugen terminal ANSI palette.")
+modules = [item.get("type") if isinstance(item, dict) else item for item in config.get("modules", [])]
+required = {"title", "os", "kernel", "de", "shell", "cpu", "gpu", "memory", "disk", "uptime"}
+if not required.issubset(set(modules)):
+    raise SystemExit("Fastfetch is missing one or more concise system summary modules.")
+if len(modules) > 14:
+    raise SystemExit("Fastfetch profile is no longer minimal.")
+if any(isinstance(item, dict) and any(str(value).startswith("#") for key, value in item.items() if key in {"keyColor", "outputColor"}) for item in config["modules"]):
+    raise SystemExit("Fastfetch module colors must not hard-code RGB values.")
+PY
+pass "Fastfetch is compact and follows the live DMS/Matugen ANSI palette"
 
 grep -Fxq 'QT_QPA_PLATFORMTHEME=gtk3' "$ENVIRONMENT" ||
   fail "Qt5 GTK platform theme bridge is missing"

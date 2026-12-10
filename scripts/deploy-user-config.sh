@@ -64,6 +64,7 @@ declare -a sources=(
   "$ROOT/config/autostart/cronos-easyeffects.desktop"
   "$ROOT/config/autostart/cronos-thunar-volman.desktop"
   "$ROOT/config/systemd/user/hyprland-session.target.d/30-cronos-autostart.conf"
+  "$ROOT/config/fastfetch/config.jsonc"
 )
 declare -a destinations=(
   ".config/hypr/dms/binds-user.lua"
@@ -85,10 +86,11 @@ declare -a destinations=(
   ".config/autostart/cronos-easyeffects.desktop"
   ".config/autostart/cronos-thunar-volman.desktop"
   ".config/systemd/user/hyprland-session.target.d/30-cronos-autostart.conf"
+  ".config/fastfetch/config.jsonc"
 )
 declare -a modes=(
   "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0755"
-  "0644" "0644" "0644" "0644" "0644" "0644" "0644"
+  "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644"
 )
 declare -a actions=()
 declare -a target_paths=()

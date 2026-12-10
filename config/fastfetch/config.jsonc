@@ -1,0 +1,85 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "small",
+    "source": "arch",
+    "padding": {
+      "right": 1
+    },
+    "color": {
+      "1": "blue",
+      "2": "cyan"
+    }
+  },
+  "display": {
+    "separator": "  ",
+    "color": {
+      "keys": "blue",
+      "title": "cyan",
+      "output": "white",
+      "separator": "blue"
+    },
+    "brightColor": true,
+    "key": {
+      "width": 8,
+      "type": "string"
+    }
+  },
+  "modules": [
+    "title",
+    "separator",
+    {
+      "type": "os",
+      "key": "OS",
+      "outputColor": "white"
+    },
+    {
+      "type": "kernel",
+      "key": "Kernel",
+      "outputColor": "white"
+    },
+    {
+      "type": "de",
+      "key": "Desktop",
+      "outputColor": "white"
+    },
+    {
+      "type": "shell",
+      "key": "Shell",
+      "outputColor": "white"
+    },
+    {
+      "type": "cpu",
+      "key": "CPU",
+      "outputColor": "white"
+    },
+    {
+      "type": "gpu",
+      "key": "GPU",
+      "outputColor": "white"
+    },
+    {
+      "type": "memory",
+      "key": "RAM",
+      "outputColor": "white"
+    },
+    {
+      "type": "disk",
+      "key": "Root",
+      "folders": [
+        "/"
+      ],
+      "outputColor": "white"
+    },
+    {
+      "type": "uptime",
+      "key": "Uptime",
+      "outputColor": "white"
+    },
+    "break",
+    {
+      "type": "colors",
+      "symbol": "circle"
+    }
+  ]
+}

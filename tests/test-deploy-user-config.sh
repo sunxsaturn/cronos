@@ -46,6 +46,8 @@ run_deployer --apply --yes > "$TEMP_ROOT/apply.log"
   fail "DMS and Qt theme environment defaults were not installed"
 [[ -s "$TEMP_ROOT/home/.config/gtk-3.0/settings.ini" ]] ||
   fail "GTK theme settings were not installed"
+[[ -s "$TEMP_ROOT/home/.config/fastfetch/config.jsonc" ]] ||
+  fail "the minimal wallpaper-synced Fastfetch profile was not installed"
 cmp -s "$TEMP_ROOT/kitty.original" "$TEMP_ROOT/home/.config/kitty/kitty.conf" ||
   fail "non-empty Kitty configuration was overwritten"
 [[ -s "$TEMP_ROOT/home/.zshrc" ]] ||
@@ -79,6 +81,8 @@ after="$(sha256sum "$TEMP_ROOT/home/.zshrc" | cut -d ' ' -f 1)"
 [[ "$before" == "$after" ]] || fail "repeat deployment changed a non-empty managed file"
 grep -q 'skip-nonempty.*\.zshrc' "$TEMP_ROOT/repeat.log" ||
   fail "repeat deployment did not preserve the non-empty .zshrc"
+grep -q 'skip-nonempty.*config/fastfetch/config.jsonc' "$TEMP_ROOT/repeat.log" ||
+  fail "repeat deployment did not preserve the installed Fastfetch profile"
 pass "repeat deployment is idempotent and preserves later user edits"
 
 mkdir -p "$TEMP_ROOT/outside"
