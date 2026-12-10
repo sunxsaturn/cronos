@@ -27,6 +27,8 @@ TEMPLATE_SOURCE="$ROOT/config/matugen/templates/cronos-icon-palette.json"
 TEMPLATE_TARGET="$TEMPLATE_DIR/cronos-icon-palette.json"
 GENERATOR_SOURCE="$ROOT/scripts/generate-papirus-overlay.sh"
 GENERATOR_TARGET="$HOME_REAL/.local/libexec/cronos/generate-papirus-overlay.sh"
+CURSOR_GENERATOR_SOURCE="$ROOT/scripts/generate-cronos-cursor.sh"
+CURSOR_GENERATOR_TARGET="$HOME_REAL/.local/libexec/cronos/generate-cronos-cursor.sh"
 STATE_ROOT="$(realpath -m -- "$STATE_REAL/cronos")"
 
 [[ ! -L "$MATUGEN_CONFIG" ]] || fail "the existing Matugen config is a symlink; it was preserved."
@@ -41,10 +43,12 @@ assert_home_path "$TEMPLATE_DIR"
 assert_home_path "$MATUGEN_CONFIG"
 assert_home_path "$TEMPLATE_TARGET"
 assert_home_path "$GENERATOR_TARGET"
+assert_home_path "$CURSOR_GENERATOR_TARGET"
 assert_home_path "$STATE_ROOT"
 
 [[ -f "$TEMPLATE_SOURCE" && ! -L "$TEMPLATE_SOURCE" ]] || fail "the repository Matugen palette template is missing or unsafe."
 [[ -f "$GENERATOR_SOURCE" && ! -L "$GENERATOR_SOURCE" ]] || fail "the Papirus overlay generator is missing or unsafe."
+[[ -f "$CURSOR_GENERATOR_SOURCE" && ! -L "$CURSOR_GENERATOR_SOURCE" ]] || fail "the dynamic cursor generator is missing or unsafe."
 
 install_managed_file() {
   local source="$1" destination="$2" mode="$3"
@@ -58,6 +62,29 @@ install_managed_file() {
 }
 install_managed_file "$TEMPLATE_SOURCE" "$TEMPLATE_TARGET" 0644
 install_managed_file "$GENERATOR_SOURCE" "$GENERATOR_TARGET" 0755
+
+# Upgrade only helpers that are positively identified as Cronos-managed.
+# Arbitrary user files, symlinks and files outside HOME are never replaced.
+install_managed_helper() {
+  local source="$1" destination="$2" mode="$3" marker="$4" temp
+  assert_home_path "$destination"
+  if [[ -e "$destination" || -L "$destination" ]]; then
+    [[ -f "$destination" && ! -L "$destination" ]] || fail "existing helper is not a regular file; it was preserved: $destination"
+    cmp -s -- "$source" "$destination" && return 0
+    if ! grep -Fq -- "$marker" "$destination" &&
+       ! { [[ "$marker" == "cronos-papirus-overlay-v1" ]] && grep -Fq 'cronos Papirus overlay: ERROR' "$destination"; }; then
+      fail "existing helper is not recognized as Cronos-managed; it was preserved: $destination"
+    fi
+    temp="$(mktemp "$(dirname -- "$destination")/.cronos-helper.XXXXXXXX")" ||
+      fail "could not create a temporary helper update."
+    if ! install -m "$mode" -- "$source" "$temp"; then rm -f -- "$temp"; fail "could not stage helper update: $destination"; fi
+    mv -fT -- "$temp" "$destination" || { rm -f -- "$temp"; fail "could not atomically update helper: $destination"; }
+    return 0
+  fi
+  install -D -m "$mode" -- "$source" "$destination"
+}
+install_managed_helper "$GENERATOR_SOURCE" "$GENERATOR_TARGET" 0755 "cronos-papirus-overlay-v1"
+install_managed_helper "$CURSOR_GENERATOR_SOURCE" "$CURSOR_GENERATOR_TARGET" 0755 "CRONOS-MANAGED-HELPER: dynamic-cursor-v1"
 [[ ! -L "$MATUGEN_CONFIG" ]] || fail "the existing Matugen config is a symlink; it was preserved."
 if [[ -e "$MATUGEN_CONFIG" ]]; then
   [[ -f "$MATUGEN_CONFIG" ]] || fail "the existing Matugen config is not a regular file; it was preserved."
