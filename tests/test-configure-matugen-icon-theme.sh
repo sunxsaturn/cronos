@@ -98,6 +98,18 @@ cmp -s "$TMP/original-config.toml" "${backup_files[0]}" || fail "backup does not
 [[ "$(stat -c %a "${backup_files[0]}")" == 600 ]] || fail "Matugen config backup permissions are not private"
 pass "the original Matugen config is backed up with mode 0600"
 
+# Previously deployed Cronos helpers must be upgraded atomically, while
+# unmanaged helpers remain protected by the marker checks.
+PAPIRUS_HELPER="$HOME_DIR/.local/libexec/cronos/generate-papirus-overlay.sh"
+CURSOR_HELPER="$HOME_DIR/.local/libexec/cronos/generate-cronos-cursor.sh"
+printf '%s\\n' '#!/usr/bin/env bash' '# cronos-papirus-overlay-v1: previous managed revision' > "$PAPIRUS_HELPER"
+printf '%s\\n' '#!/usr/bin/env bash' '# CRONOS-MANAGED-HELPER: dynamic-cursor-v1 previous revision' > "$CURSOR_HELPER"
+chmod 0755 "$PAPIRUS_HELPER" "$CURSOR_HELPER"
+run_setup > "$TMP/upgrade.log" || fail "managed helper upgrade failed"
+cmp -s "$ROOT/scripts/generate-papirus-overlay.sh" "$PAPIRUS_HELPER" || fail "managed Papirus helper was not upgraded"
+cmp -s "$ROOT/scripts/generate-cronos-cursor.sh" "$CURSOR_HELPER" || fail "managed cursor helper was not upgraded"
+pass "previously deployed Cronos-managed helpers are upgraded to the current revision"
+
 before="$(sha256sum "$CONFIG" | awk '{print $1}')"
 count_before="$(find "$STATE/cronos" -maxdepth 1 -name 'matugen-config-backup-*.toml' | wc -l)"
 run_setup > "$TMP/repeat.log" || fail "idempotent Matugen setup rerun failed"
