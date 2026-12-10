@@ -82,7 +82,22 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   [[ "$(stat -c %a "$backup")" == 600 ]] || fail "original config backup is not mode 0600"
   [[ "$(sha256sum "$backup" | awk '{print $1}')" == "$ORIGINAL" ]] ||
     fail "original pacman.conf backup does not match the exact pre-change file"
-  pass "approved apply disables non-approved repositories, canonicalizes official sources and preserves exact backup"
+  normalized_hash="$(sha256sum "$ROOT_DIR/etc/pacman.conf" | awk '{print $1}')"
+  if ! unshare --user --map-root-user -- env \\
+    PATH="$BIN:$PATH" \\
+    CRONOS_PACMAN_NORMALIZE_TEST_MODE=1 \\
+    CRONOS_PACMAN_CONF_BIN="$BIN/pacman-conf" \\
+    CRONOS_PACMAN_CONF_FILE="$ROOT_DIR/etc/pacman.conf" \\
+    bash "$SCRIPT" --apply --yes > "$TMP/reapply.log"; then
+    fail "second normalization pass failed"
+  fi
+  grep -Fq 'already uses only the canonical official repositories' "$TMP/reapply.log" ||
+    fail "second normalization pass was not recognized as a no-op"
+  [[ "$(sha256sum "$ROOT_DIR/etc/pacman.conf" | awk '{print $1}')" == "$normalized_hash" ]] ||
+    fail "second normalization pass rewrote pacman.conf"
+  [[ "$(find "$ROOT_DIR/etc" -maxdepth 1 -name 'pacman.conf.cronos-backup.*' | wc -l)" -eq 1 ]] ||
+    fail "second normalization pass created another backup"
+  pass "approved apply disables non-approved repositories, canonicalizes official sources, preserves an exact backup and is idempotent"
 else
   printf 'SKIP: user namespaces are unavailable; apply-path coverage is exercised by the package transaction test.\n'
 fi
