@@ -14,6 +14,7 @@ for repo in core extra multilib; do : > "$TEMP_ROOT/db/$repo"; done
 
 # Create a deterministic fake sync database from required manifest records.
 for manifest in "$ROOT"/manifests/*.tsv; do
+  [[ "$(basename -- "$manifest")" != "flatpak.tsv" ]] || continue
   while IFS=$'\t' read -r package repository status _ || [[ -n "${package:-}" ]]; do
     [[ -z "${package:-}" || "$package" == \#* || "$package" == package ]] && continue
     if [[ "$status" == required ]]; then
