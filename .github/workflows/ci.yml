@@ -57,8 +57,6 @@ jobs:
       - name: Test safe NetworkManager and Bluetooth service setup
         run: bash tests/test-configure-base-services.sh
 
-      - name: Test safe NetworkManager and Bluetooth service setup
-        run: bash tests/test-configure-base-services.sh
 
       - name: Resolve required packages from official Arch repositories (read-only)
         run: bash scripts/check-official-packages.sh --status required
@@ -128,6 +126,8 @@ jobs:
 
       - name: Test private SDDM wallpaper snapshot workflow
         run: bash tests/test-sddm-wallpaper.sh
+      - name: Test final SDDM enablement for the next boot
+        run: bash tests/test-enable-sddm.sh
 
       - name: Validate the SDDM QML theme when its Qt6 tooling is available
         run: |
