@@ -56,8 +56,8 @@ cat > "$LSBLK_JSON" <<JSON
     {"path":"/dev/sdd","type":"disk","children":[
       {"path":"/dev/sdd1","type":"part","fstype":"crypto_LUKS","uuid":"luks-uuid-1111","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
     ]},
-    {"path":"/dev/sde","type":"disk","children":[
-      {"path":"/dev/sde1","type":"part","fstype":"ext4","uuid":"readonly-uuid-1111","label":"Read Only","ro":true,"rm":false,"tran":"sata","mountpoints":[]}
+    {"path":"/dev/sde","type":"disk","ro":true,"children":[
+      {"path":"/dev/sde1","type":"part","fstype":"ext4","uuid":"readonly-uuid-1111","label":"Read Only","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
     ]},
     {"path":"/dev/sdf","type":"disk","children":[
       {"path":"/dev/sdf1","type":"part","fstype":"ext4","uuid":"home-uuid-1111","label":"Home","ro":false,"rm":false,"tran":"sata","mountpoints":["/home"]}
@@ -82,7 +82,7 @@ cat > "$FSTAB" <<FSTAB
 # <file system> <dir> <type> <options> <dump> <pass>
 UUID=root-uuid-1111 / ext4 defaults 0 1
 UUID=boot-uuid-1111 /boot vfat defaults 0 2
-UUID=$DATA_UUID $MOUNT_ROOT/SSD\\040SATA ext4 defaults,nofail,x-systemd.device-timeout=10s,noatime 0 2
+UUID=$DATA_UUID $MOUNT_ROOT/SSD\040SATA ext4 defaults,nofail,x-systemd.device-timeout=10s,noatime 0 2
 UUID=$EXISTING_UUID $MOUNT_ROOT/Existing ext4 defaults,nofail 0 2
 FSTAB
 cp "$FSTAB" "$TMP/fstab.original"
