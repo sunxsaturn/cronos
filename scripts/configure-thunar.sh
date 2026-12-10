@@ -44,8 +44,8 @@ done
 command -v thunar >/dev/null 2>&1 || fail "Thunar is not installed."
 command -v "$XFCONF_BIN" >/dev/null 2>&1 || fail "xfconf-query is not installed."
 
-# These are documented Thunar 4.x preferences. Do not write unknown
-# properties or mutate unrelated Xfconf channels.
+# These are documented Thunar and Thunar Volman Xfconf properties. Do not
+# write unknown properties or mutate unrelated desktop settings.
 declare -a paths=(
   "/last-view"
   "/last-details-view-visible-columns"
@@ -184,6 +184,7 @@ printf 'Created: %s\n' "$(date -u +%FT%TZ)" >>"$backup_dir/README"
 printf 'Properties: %s\n' "${#paths[@]}" >>"$backup_dir/README"
 
 for i in "${!paths[@]}"; do
+  printf '%s' "${channels[i]}" >"$backup_dir/$i.channel"
   printf '%s' "${paths[i]}" >"$backup_dir/$i.path"
   printf '%s' "${was_present[i]}" >"$backup_dir/$i.present"
   printf '%s' "${old_types[i]}" >"$backup_dir/$i.type"
