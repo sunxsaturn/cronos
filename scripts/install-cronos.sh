@@ -1,0 +1,242 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+MODE="dry-run"
+CONFIRM_YES=0
+TEST_MODE="${CRONOS_INSTALLER_TEST_MODE:-0}"
+
+fail() { printf 'cronos installer: ERROR: %s\n' "$*" >&2; exit 1; }
+say() { printf 'cronos installer: %s\n' "$*"; }
+
+usage() {
+  cat <<'USAGE'
+Usage: scripts/install-cronos.sh [--dry-run | --apply [--yes]]
+
+The default is a read-only preview. --apply requests one explicit approval,
+then performs the staged Cronos installation on a fresh minimal Arch system.
+--apply --yes is reserved for a trusted parent installer that already
+obtained explicit approval (CRONOS_INSTALLER_APPROVED=1).
+
+The installer records completed stages beneath the user's private state
+directory so a failed run can resume. It never reboots automatically.
+USAGE
+}
+
+while (($#)); do
+  case "$1" in
+    --dry-run) MODE="dry-run"; shift ;;
+    --apply) MODE="apply"; shift ;;
+    --yes) CONFIRM_YES=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) fail "unknown argument: $1 (try --help)" ;;
+  esac
+done
+[[ "$MODE" == "apply" || "$CONFIRM_YES" -eq 0 ]] || fail "--yes is valid only with --apply."
+[[ "$TEST_MODE" == "0" || "$TEST_MODE" == "1" ]] || fail "the test-mode flag is invalid."
+if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != "1" && "${CRONOS_INSTALLER_APPROVED:-0}" != "1" ]]; then
+  fail "--yes is reserved for a trusted parent installer after explicit approval."
+fi
+
+[[ "$EUID" -ne 0 ]] || fail "run as the intended desktop user, not root."
+[[ -n "${HOME:-}" && -d "$HOME" ]] || fail "HOME must exist."
+for command_name in bash sudo realpath findmnt flock install mkdir chmod tee dirname; do
+  command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
+done
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+for required in install-packages.sh configure-base-services.sh configure-storage-mounts.sh \
+  configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
+  configure-dms-session.sh install-flatpak-fallbacks.sh; do
+  [[ -f "$ROOT/scripts/$required" && ! -L "$ROOT/scripts/$required" ]] ||
+    fail "required Cronos installer component is missing or unsafe: $required"
+done
+
+if [[ "$TEST_MODE" != "1" ]]; then
+  [[ -r /etc/os-release ]] || fail "cannot verify the operating system."
+  # shellcheck disable=SC1091
+  source /etc/os-release
+  [[ "${ID:-}" == "arch" ]] || fail "Cronos supports Arch Linux only."
+  [[ "$(uname -m)" == "x86_64" ]] || fail "Cronos supports Arch Linux x86_64 only."
+  root_fstype="$(findmnt -n -o FSTYPE -T / 2>/dev/null)" ||
+    fail "cannot identify the root filesystem."
+  [[ "$root_fstype" == "ext4" ]] ||
+    fail "the current Timeshift and update policy requires an ext4 root filesystem; found '$root_fstype'."
+  [[ -d /sys/bus/pci/devices ]] || fail "PCI sysfs is unavailable; AMD graphics cannot be verified."
+  amd_gpu=0
+  for device in /sys/bus/pci/devices/*; do
+    [[ -r "$device/vendor" && -r "$device/class" ]] || continue
+    if [[ "$(<"$device/vendor")" == "0x1002" && "$(<"$device/class")" == 0x03* ]]; then
+      amd_gpu=1
+      break
+    fi
+  done
+  [[ "$amd_gpu" -eq 1 ]] || fail "no AMD display controller was detected; this Cronos profile is AMD-only."
+fi
+
+HOME_REAL="$(realpath -e -- "$HOME")"
+STATE_BASE="${XDG_STATE_HOME:-$HOME_REAL/.local/state}"
+STATE_REAL="$(realpath -m -- "$STATE_BASE")"
+case "$STATE_REAL/" in
+  "$HOME_REAL/"*) ;;
+  *) fail "XDG_STATE_HOME resolves outside HOME and was refused." ;;
+esac
+STATE_DIR="$STATE_REAL/cronos/installer"
+MARKER_DIR="$STATE_DIR/completed"
+LOG_FILE="$STATE_DIR/install.log"
+LOCK_FILE="$STATE_DIR/install.lock"
+for path in "$STATE_REAL/cronos" "$STATE_DIR" "$MARKER_DIR"; do
+  [[ ! -L "$path" ]] || fail "installer state path is a symlink and was preserved: $path"
+done
+
+is_done() {
+  local marker="$MARKER_DIR/$1.done"
+  [[ ! -e "$marker" && ! -L "$marker" ]] && return 1
+  [[ -f "$marker" && ! -L "$marker" ]] ||
+    fail "installer completion marker is not a regular file; it was preserved: $marker"
+  return 0
+}
+
+run_preview() {
+  local script="$1"
+  shift
+  say "Preview: $script"
+  bash "$ROOT/scripts/$script" "$@"
+}
+
+preview_remaining() {
+  local key script
+  local -a steps=(
+    "base-services:configure-base-services.sh"
+    "storage:configure-storage-mounts.sh"
+    "firewall:configure-firewall.sh"
+    "sddm-theme:install-sddm-theme.sh"
+    "user-config:deploy-user-config.sh"
+    "flatpak:install-flatpak-fallbacks.sh"
+  )
+  for entry in "${steps[@]}"; do
+    key="${entry%%:*}"
+    script="${entry#*:}"
+    is_done "$key" && continue
+    run_preview "$script" --dry-run
+  done
+  if ! is_done sddm-enable && ! is_done sddm-theme; then
+    say "SDDM enablement preview will run after its Cronos theme is installed."
+  elif ! is_done sddm-enable; then
+    run_preview enable-sddm.sh --dry-run
+  fi
+}
+
+if [[ "$MODE" == "dry-run" ]]; then
+  if is_done complete; then
+    say "the installer already has a complete-stage marker; no changes are needed."
+    exit 0
+  fi
+  if is_done packages; then
+    say "official package stage is already marked complete."
+  else
+    run_preview install-packages.sh --dry-run
+  fi
+  if ! is_done packages; then
+    run_preview configure-storage-mounts.sh --dry-run
+    run_preview deploy-user-config.sh --dry-run
+  else
+    preview_remaining
+  fi
+  say "dry-run complete; no packages, services, mounts, firewall rules, or user files were changed."
+  exit 0
+fi
+
+if [[ "$CONFIRM_YES" -eq 0 ]]; then
+  [[ -t 0 && -t 1 && -r /dev/tty ]] ||
+    fail "--apply requires an interactive terminal and explicit confirmation."
+  printf '\nThis will full-upgrade Arch and install Cronos, enable NetworkManager/Bluetooth,\n'
+  printf 'prepare eligible local data-disk mounts, apply the default-deny inbound firewall,\n'
+  printf 'install the Cronos SDDM theme, deploy the DMS session/configuration, install the\n'
+  printf 'two approved per-user Flathub fallbacks, and enable SDDM for the next boot.\n'
+  printf 'No drives will be formatted, no personal files backed up, and no reboot started.\n'
+  printf 'Continue on this fresh minimal Arch installation? [yes/NO] '
+  IFS= read -r answer </dev/tty || fail "could not read explicit approval."
+  [[ "$answer" == "yes" ]] || { say "cancelled; no changes were made."; exit 0; }
+fi
+
+sudo -v || fail "sudo authentication failed; no installation stage was started."
+mkdir -p -- "$MARKER_DIR"
+[[ ! -L "$STATE_DIR" && ! -L "$MARKER_DIR" ]] ||
+  fail "installer state directory changed during setup."
+chmod 700 -- "$STATE_DIR" "$MARKER_DIR"
+[[ ! -L "$LOCK_FILE" ]] || fail "installer lock path is a symlink; it was preserved."
+[[ ! -e "$LOG_FILE" && ! -L "$LOG_FILE" ]] || [[ -f "$LOG_FILE" && ! -L "$LOG_FILE" ]] ||
+  fail "installer log path is not a regular file; it was preserved."
+if [[ ! -e "$LOG_FILE" ]]; then
+  install -m 0600 /dev/null "$LOG_FILE"
+fi
+exec > >(tee -a "$LOG_FILE") 2>&1
+exec {lock_fd}>"$LOCK_FILE"
+flock -n "$lock_fd" || fail "another Cronos installation is already running."
+
+mark_done() {
+  local marker="$MARKER_DIR/$1.done"
+  [[ ! -e "$marker" && ! -L "$marker" ]] ||
+    fail "a completion marker appeared during this stage; it was preserved: $marker"
+  install -m 0600 /dev/null "$marker"
+}
+
+run_root_stage() {
+  local key="$1" script="$2"
+  shift 2
+  if is_done "$key"; then
+    say "SKIP completed stage: $key"
+    return 0
+  fi
+  say "Apply system stage: $key"
+  if ! sudo env CRONOS_INSTALLER_APPROVED=1 bash "$ROOT/scripts/$script" "$@"; then
+    fail "stage '$key' failed. Completed stages are recorded; fix the reported issue and rerun to resume. Log: $LOG_FILE"
+  fi
+  mark_done "$key"
+}
+
+run_user_stage() {
+  local key="$1" script="$2"
+  shift 2
+  if is_done "$key"; then
+    say "SKIP completed stage: $key"
+    return 0
+  fi
+  say "Apply user stage: $key"
+  if ! env CRONOS_INSTALLER_APPROVED=1 bash "$ROOT/scripts/$script" "$@"; then
+    fail "stage '$key' failed. Completed stages are recorded; fix the reported issue and rerun to resume. Log: $LOG_FILE"
+  fi
+  mark_done "$key"
+}
+
+if ! is_done packages; then
+  run_preview install-packages.sh --dry-run
+  run_root_stage packages install-packages.sh --apply --yes
+else
+  say "SKIP completed stage: packages"
+fi
+
+# Validate every remaining component after package installation, while keeping
+# all later stages unapplied until every read-only check succeeds.
+preview_remaining
+
+run_root_stage base-services configure-base-services.sh --apply --yes
+run_root_stage storage configure-storage-mounts.sh --apply --yes
+run_root_stage firewall configure-firewall.sh --apply --yes
+run_root_stage sddm-theme install-sddm-theme.sh --apply --yes
+
+if ! is_done sddm-enable; then
+  run_preview enable-sddm.sh --dry-run
+fi
+
+run_user_stage user-config deploy-user-config.sh --apply --yes
+run_user_stage dms-session configure-dms-session.sh
+run_user_stage flatpak install-flatpak-fallbacks.sh --apply --yes
+run_root_stage sddm-enable enable-sddm.sh --apply --yes
+mark_done complete
+
+say "all automated Cronos installation stages completed."
+say "SDDM is enabled for the next boot; Cronos did not start the greeter, log out, or reboot."
+say "Use the DMS launcher to initialize the optional root-only Timeshift snapshot configuration."
+say "Installation log: $LOG_FILE"

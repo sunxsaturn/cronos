@@ -58,6 +58,8 @@ jobs:
 
       - name: Test guarded official Arch package installation
         run: bash tests/test-install-packages.sh
+      - name: Test staged Cronos installer orchestration and resume
+        run: bash tests/test-install-cronos.sh
 
       - name: Test guarded Zsh login shell configuration
         run: bash tests/test-configure-login-shell.sh

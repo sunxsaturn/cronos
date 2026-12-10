@@ -13,6 +13,8 @@ All notable cronos changes will be documented here.
 
 ## Unreleased
 
+- Added the guarded staged installer orchestrator with one approval, full package upgrade, base services, safe storage/firewall setup, SDDM theme, DMS user session, per-user Flathub fallbacks, resumable stage markers and final SDDM enablement. The public `install.sh` remains disabled pending fresh-Arch validation.
+
 - Removed the arbitrary 100-wallpaper prerequisite: first-run DMS setup now links every supported image in the approved local collection, so the existing 48-image library is ready for graphical rotation testing. Source files are never copied, moved, or modified.
 
 - Initialized the public repository foundation and recorded the approved specification.

@@ -2,6 +2,19 @@
 
 `scripts/install-packages.sh` is the guarded bootstrap package transaction used by the future full installer. The public `install.sh` remains fail-closed and does not invoke it until the remaining fresh-install and graphical acceptance gates pass.
 
+## Guarded whole-system installer
+
+The staged orchestrator is `scripts/install-cronos.sh`. It is deliberately separate from the public `install.sh`, which remains fail-closed until the complete fresh-install and graphical acceptance gates pass.
+
+- `--dry-run` previews the official package transaction and the read-only storage/user-configuration plans without changing the machine.
+- `--apply` asks for one exact approval, obtains sudo authentication, performs the full Arch package transaction, and records each completed stage in the user's private state directory.
+- After packages are installed, every remaining component is previewed before the installer applies NetworkManager/Bluetooth, storage mounts, the nftables policy, and the SDDM theme.
+- It then deploys the user's configuration, runs the DMS/Thunar/Matugen session setup as the desktop user, installs only the approved per-user Flathub fallbacks, and enables SDDM as the final system stage.
+- A failed component stops the transaction. Completed stages are recorded so rerunning can resume without repeating successful stages. The installer never reboots, starts/restarts SDDM, formats disks, or configures personal-file backups.
+- Timeshift's root-only configuration remains an explicit DMS launcher action; scheduled snapshots are disabled, and no initial snapshot is silently created.
+
+Automated tests use substitute helper scripts and a mocked sudo command to validate order, approval, failure-stop, resume, and repeat-run behavior. This is not fresh-Arch evidence: do not use the staged orchestrator on an existing desktop or treat it as a released installation command.
+
 ## Selection and hardware
 
 The helper reads the package manifests and selects only entries marked `required` or `conditional`. The current supported profile requires an AMD display controller and ext4 root filesystem. AMD-specific Vulkan packages, including the 32-bit Steam driver, are selected from the conditional manifest entries.

@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SOURCE_INSTALLER="$ROOT/scripts/install-cronos.sh"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-installer-test.XXXXXXXX")"
+trap 'rm -rf -- "$TMP"' EXIT
+REPO="$TMP/repo"
+BIN="$TMP/bin"
+HOME_DIR="$TMP/home"
+LOG="$TMP/calls.log"
+mkdir -p "$REPO/scripts" "$BIN" "$HOME_DIR"
+
+fail() { printf 'Cronos installer test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
+
+cp "$SOURCE_INSTALLER" "$REPO/scripts/install-cronos.sh"
+for script in install-packages.sh configure-base-services.sh configure-storage-mounts.sh \
+  configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
+  configure-dms-session.sh install-flatpak-fallbacks.sh; do
+  cat > "$REPO/scripts/$script" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf 'CALL:%s:%s\n' "$(basename "$0")" "$*" >> "${CRONOS_TEST_LOG:?}"
+if [[ "${CRONOS_TEST_FAIL_STAGE:-}" == "$(basename "$0")" && " $* " == *" --apply "* ]]; then
+  exit 42
+fi
+MOCK
+  chmod +x "$REPO/scripts/$script"
+done
+
+cat > "$BIN/sudo" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf 'SUDO:%s\n' "$*" >> "${CRONOS_TEST_LOG:?}"
+if [[ "${1:-}" == "-v" ]]; then exit 0; fi
+[[ "${1:-}" == env ]] || exit 90
+shift
+while (($#)) && [[ "$1" == *=* ]]; do
+  export "$1"
+  shift
+done
+exec "$@"
+MOCK
+chmod +x "$BIN/sudo"
+
+BASE_ENV=(
+  "HOME=$HOME_DIR"
+  "XDG_STATE_HOME=$HOME_DIR/.local/state"
+  "PATH=$BIN:$PATH"
+  "CRONOS_INSTALLER_TEST_MODE=1"
+  "CRONOS_TEST_LOG=$LOG"
+)
+
+env "${BASE_ENV[@]}" bash "$REPO/scripts/install-cronos.sh" --dry-run > "$TMP/dry-run.log"
+grep -Fq 'CALL:install-packages.sh:--dry-run' "$LOG" || fail "package preview was not run"
+grep -Fq 'CALL:configure-storage-mounts.sh:--dry-run' "$LOG" || fail "storage preview was not run"
+grep -Fq 'CALL:deploy-user-config.sh:--dry-run' "$LOG" || fail "user-config preview was not run"
+! grep -Fq 'SUDO:' "$LOG" || fail "dry-run unexpectedly requested sudo"
+[[ ! -e "$HOME_DIR/.local/state/cronos/installer" ]] || fail "dry-run created installer state"
+pass "dry-run previews package/storage/user configuration without sudo or state changes"
+
+if env "${BASE_ENV[@]}" bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/unapproved.log" 2>&1; then
+  fail "unapproved unattended top-level apply unexpectedly succeeded"
+fi
+grep -Fq 'trusted parent installer after explicit approval' "$TMP/unapproved.log" ||
+  fail "unapproved --yes was not refused"
+pass "top-level unattended apply requires prior explicit approval"
+
+if env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 CRONOS_TEST_FAIL_STAGE=configure-firewall.sh \
+  bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/failure.log" 2>&1; then
+  fail "mock firewall failure was not propagated"
+fi
+STATE="$HOME_DIR/.local/state/cronos/installer/completed"
+for stage in packages base-services storage; do
+  [[ -f "$STATE/$stage.done" && ! -L "$STATE/$stage.done" ]] ||
+    fail "successful stage '$stage' was not recorded"
+done
+[[ ! -e "$STATE/firewall.done" && ! -L "$STATE/firewall.done" ]] ||
+  fail "failed firewall stage was incorrectly marked complete"
+[[ ! -e "$STATE/sddm-theme.done" ]] ||
+  fail "later SDDM stage ran after firewall failure"
+pass "failed stages stop the transaction and retain completed-stage markers"
+
+env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
+  bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/resume.log"
+grep -Fq 'SKIP completed stage: packages' "$TMP/resume.log" || fail "resume did not skip the package stage"
+grep -Fq 'SKIP completed stage: base-services' "$TMP/resume.log" || fail "resume did not skip base services"
+grep -Fq 'SKIP completed stage: storage' "$TMP/resume.log" || fail "resume did not skip storage"
+[[ -f "$STATE/complete.done" ]] || fail "successful resume did not record overall completion"
+
+apply_lines="$(grep -n 'CALL:.*:.*--apply' "$LOG" | tail -n 9 | cut -d: -f1)"
+last_apply="$(printf '%s\n' "$apply_lines" | tail -n 1)"
+enable_line="$(grep -n 'CALL:enable-sddm.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
+[[ -n "$enable_line" && "$enable_line" == "$last_apply" ]] ||
+  fail "SDDM enablement was not the final applied component"
+pass "resume continues at the failed stage and enables SDDM only at the end"
+
+before_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
+env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
+  bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/repeat.log"
+after_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
+[[ "$before_count" == "$after_count" ]] || fail "completed installer re-applied components"
+grep -Fq 'already has a complete-stage marker' "$TMP/repeat.log" ||
+  fail "completed repeat did not exit safely"
+pass "completed installation is idempotent and does not repeat applied stages"
+
+printf '\nCronos installer orchestration tests: PASS\n'

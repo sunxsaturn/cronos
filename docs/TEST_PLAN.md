@@ -4,6 +4,8 @@ This file separates automated checks from physical-machine validation.
 
 ## Automated repository checks
 
+- Verify the staged installer requests explicit approval, runs package/system/user steps in order, stops on failure, resumes only incomplete stages, enables SDDM last, and performs no repeat apply after completion.
+
 - Bash syntax validation for every shell script.
 - Current official Arch repository database downloads into an isolated temporary pacman database, followed by direct package and dependency-closure resolution; no root privileges, host database refresh or package installation.
 - ShellCheck with no ignored warnings unless a justified, documented exception exists.
