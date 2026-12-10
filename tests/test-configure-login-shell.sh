@@ -36,7 +36,7 @@ set -Eeuo pipefail
 printf 'usermod %s %s\n' "$2" "$3" >> "$MOCK_USERMOD_LOG"
 [[ "${MOCK_USERMOD_FAIL:-0}" != 1 ]] || exit 2
 requested="$2"
-if [[ "${MOCK_USERMOD_MISSET_FIRST:-0}" == 1 && ! -e "$MOCK_USERMOD_FIRST_DONE" ]]; then
+if [[ "${MOCK_USERMOD_MISSET_FIRST:-0}" == 1 && ! -e "${MOCK_USERMOD_FIRST_DONE:-/nonexistent-cronos-test-marker}" ]]; then
   : > "$MOCK_USERMOD_FIRST_DONE"
   requested="/bin/sh"
 fi
