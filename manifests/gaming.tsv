@@ -3,3 +3,7 @@ steam	multilib	required	Game library and launcher
 gamemode	extra	required	Temporary per-game performance optimization
 lib32-gamemode	multilib	optional	32-bit GameMode integration when required by a supported game
 lib32-vulkan-radeon	multilib	conditional	32-bit AMD Vulkan driver when AMD GPU is detected for Steam
+lib32-mesa	multilib	required	32-bit OpenGL driver libraries for Steam and legacy games on AMD
+lib32-libpulse	multilib	required	32-bit PulseAudio client compatibility through PipeWire-Pulse for Steam audio
+lib32-alsa-plugins	multilib	required	32-bit ALSA audio plugin compatibility for Steam games
+lib32-pipewire	multilib	optional	Direct 32-bit PipeWire client support for games that use the native PipeWire API
