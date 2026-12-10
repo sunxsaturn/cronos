@@ -162,6 +162,12 @@ export MOCK_SYSTEMCTL_LOG="$SYSTEMCTL_LOG"
 export MOCK_MOUNT_FAIL=0
 export MOCK_SYSTEMCTL_FAIL=0
 
+if env -u CRONOS_STORAGE_TEST_MODE -u CRONOS_INSTALLER_APPROVED "$SCRIPT" --apply --yes > "$TMP/unapproved-yes.log" 2>&1; then
+  fail "production --yes was accepted outside an approved installer transaction"
+fi
+assert_contains "$TMP/unapproved-yes.log" "--yes is reserved for the top-level installer" "production apply approval gate was not enforced"
+printf 'PASS: unattended storage apply is restricted to an approved top-level installer\n'
+
 "$SCRIPT" --dry-run > "$TMP/dry-run.log"
 assert_contains "$TMP/dry-run.log" "UUID=$NTFS_UUID" "dry-run omitted an unmounted NTFS volume"
 assert_contains "$TMP/dry-run.log" "UUID=$PROJECTS_UUID" "dry-run omitted an unmounted ext4 volume"
@@ -196,7 +202,7 @@ if "$SCRIPT" --apply --yes > "$TMP/reload-failure.log" 2>&1; then
   fail "systemd reload failure unexpectedly succeeded"
 fi
 cmp -s "$FSTAB" "$TMP/fstab.original" || fail "systemd reload failure did not restore fstab"
-[[ ! -e "$GAMES_MOUNT" && ! -e "$PROJECTS_MOUNT" ]] || fail "systemd reload failure left empty mountpoint directories"
+[[ ! -e "$GAMES_MOUNT" && ! -e "$PROJECTS_MOUNT" && ! -e "$LVM_MOUNT" && ! -e "$WHOLE_DISK_MOUNT" ]] || fail "systemd reload failure left empty mountpoint directories"
 export MOCK_SYSTEMCTL_FAIL=0
 rm -rf "$BACKUPS"
 printf 'PASS: failed systemd reload restores fstab and cleans up new directories\n'
