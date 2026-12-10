@@ -101,6 +101,20 @@ jobs:
         run: bash tests/test-cronos-update.sh
       - name: Test safe Timeshift configuration initialization
         run: bash tests/test-configure-timeshift.sh
+      - name: Test Cronos SDDM greeter and safe theme installation
+        run: bash tests/test-sddm-theme.sh
+
+      - name: Test private SDDM wallpaper snapshot workflow
+        run: bash tests/test-sddm-wallpaper.sh
+
+      - name: Validate the SDDM QML theme when its Qt6 tooling is available
+        run: |
+          set -Eeuo pipefail
+          if command -v qmllint >/dev/null 2>&1 && [[ -r /usr/lib/qt6/qml/SddmComponents/qmldir ]]; then
+            qmllint -I /usr/lib/qt6/qml config/sddm/cronos/Main.qml
+          else
+            printf 'SKIP: Qt6 qmllint or SDDM QML components are not installed; static QML policy checks still ran.\\n'
+          fi
       - name: Preview physical-root Timeshift configuration (read-only)
         run: |
           if command -v timeshift >/dev/null 2>&1 && [[ -r /etc/timeshift/default.json ]]; then
