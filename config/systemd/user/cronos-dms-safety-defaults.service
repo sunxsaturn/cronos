@@ -7,3 +7,6 @@ PartOf=hyprland-session.target
 Type=oneshot
 ExecStart=%h/.local/bin/cronos-dms-safety-defaults
 TimeoutStartSec=45
+
+[Install]
+WantedBy=hyprland-session.target
