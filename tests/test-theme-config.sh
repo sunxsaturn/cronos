@@ -35,13 +35,21 @@ grep -Fxq 'QT_QPA_PLATFORMTHEME=gtk3' "$ENVIRONMENT" ||
   fail "Qt5 GTK platform theme bridge is missing"
 grep -Fxq 'QT_QPA_PLATFORMTHEME_QT6=gtk3' "$ENVIRONMENT" ||
   fail "Qt6 GTK platform theme bridge is missing"
-grep -Fxq 'QS_ICON_THEME=Papirus-Dark' "$ENVIRONMENT" ||
+grep -Fxq 'QS_ICON_THEME=Cronos-Papirus-Dark' "$ENVIRONMENT" ||
   fail "DMS icon theme override is missing"
-pass "DMS icon selection and Qt-to-GTK theme bridge are configured"
+pass "DMS selects the generated Cronos Papirus overlay through its native icon theme override"
+
+grep -Fq 'gtk-icon-theme-name=Cronos-Papirus-Dark' "$GTK" ||
+  fail "GTK must select the generated Cronos Papirus overlay"
+TEMPLATE="$ROOT/config/matugen/templates/cronos-icon-palette.json"
+[[ -f "$TEMPLATE" ]] || fail "Matugen icon palette template is missing"
+grep -Fq '{{ colors.primary.default.hex }}' "$TEMPLATE" ||
+  fail "Matugen icon template does not use its live primary palette"
+
 
 grep -Fxq 'gtk-theme-name=adw-gtk3-dark' "$GTK" ||
   fail "GTK dark theme default is missing"
-grep -Fxq 'gtk-icon-theme-name=Papirus-Dark' "$GTK" ||
+grep -Fxq 'gtk-icon-theme-name=Cronos-Papirus-Dark' "$GTK" ||
   fail "GTK Papirus icon theme default is missing"
 grep -Fxq 'gtk-application-prefer-dark-theme=1' "$GTK" ||
   fail "GTK dark preference is missing"
