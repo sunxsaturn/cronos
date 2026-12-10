@@ -95,7 +95,19 @@ grep -Fq 'Open inbound service ports: none' <<< "$preview" || fail "dry-run omit
 [[ ! -s "$TMP/dry-run-calls.log" ]] || fail "dry-run queried live firewall/systemd state"
 pass "default preview is read-only and opens no inbound service ports"
 
-if run_firewall unprivileged --apply --yes > "$TMP/unprivileged.log" 2>&1; then
+if env -u CRONOS_FIREWALL_TEST_MODE -u CRONOS_FIREWALL_ALLOW_TEST_PATHS bash "$SCRIPT" --apply --yes > "$TMP/unapproved-yes.log" 2>&1; then
+  fail "--yes bypassed the explicit installer approval gate"
+fi
+grep -Fq -- "--yes is reserved for the top-level installer" "$TMP/unapproved-yes.log" ||
+  fail "unattended firewall approval refusal was not reported"
+if CRONOS_FIREWALL_ALLOW_TEST_PATHS=1 bash "$SCRIPT" --dry-run > "$TMP/unapproved-paths.log" 2>&1; then
+  fail "test path overrides were accepted outside isolated test mode"
+fi
+grep -Fq "test destination overrides are unavailable" "$TMP/unapproved-paths.log" ||
+  fail "production test-path refusal was not reported"
+pass "unattended firewall apply and test destination overrides fail closed"
+
+if run_firewall unprivileged --apply > "$TMP/unprivileged.log" 2>&1; then
   fail "unprivileged firewall apply unexpectedly succeeded"
 fi
 grep -Fq -- '--apply requires root' "$TMP/unprivileged.log" || fail "root-only apply guard was not enforced"
