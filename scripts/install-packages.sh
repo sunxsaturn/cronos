@@ -273,19 +273,6 @@ fi
 exec {lock_fd}>"$LOCK_FILE"
 flock -n "$lock_fd" || fail "another Cronos package transaction is already running."
 
-# A minimal Arch install may not include Python yet. Bootstrap it with a FULL
-# upgrade before invoking Python-backed configuration/state helpers.
-if [[ "$PYTHON_AVAILABLE" -eq 0 ]]; then
-  [[ ! -e "$DB_LOCK" && ! -L "$DB_LOCK" ]] ||
-    fail "the pacman database became locked before the Python prerequisite transaction."
-  say "Python is not installed; bootstrapping official core/python with a full system upgrade."
-  "$PACMAN_BIN" --sync --refresh --sysupgrade --needed python ||
-    fail "the full Arch upgrade/Python prerequisite transaction failed; no Cronos repository or user configuration was changed."
-  [[ -x "$PYTHON_BIN" ]] || fail "the Python prerequisite transaction completed but $PYTHON_BIN is still unavailable."
-  "$PYTHON_BIN" --version || fail "the installed Python runtime could not start."
-  PYTHON_AVAILABLE=1
-fi
-
 # Normalize every effective Pacman source before ANY package download.
 # This helper uses existing base-system tools and therefore works before Python.
 backup_file=""
@@ -300,6 +287,19 @@ if ! normalize_output="$(
 fi
 printf '%s\n' "$normalize_output"
 backup_file="$(sed -n 's/^Original pacman.conf backup: //p' <<< "$normalize_output" | tail -n 1)"
+
+# A minimal Arch install may not include Python yet. Bootstrap it with a FULL
+# upgrade before invoking Python-backed configuration/state helpers.
+if [[ "$PYTHON_AVAILABLE" -eq 0 ]]; then
+  [[ ! -e "$DB_LOCK" && ! -L "$DB_LOCK" ]] ||
+    fail "the pacman database became locked before the Python prerequisite transaction."
+  say "Python is not installed; bootstrapping official core/python with a full system upgrade."
+  "$PACMAN_BIN" --sync --refresh --sysupgrade --needed python ||
+    fail "the full Arch upgrade/Python prerequisite transaction failed; no Cronos repository or user configuration was changed."
+  [[ -x "$PYTHON_BIN" ]] || fail "the Python prerequisite transaction completed but $PYTHON_BIN is still unavailable."
+  "$PYTHON_BIN" --version || fail "the installed Python runtime could not start."
+  PYTHON_AVAILABLE=1
+fi
 
 [[ ! -e "$DB_LOCK" && ! -L "$DB_LOCK" ]] ||
   fail "the pacman database became locked before the package transaction."
