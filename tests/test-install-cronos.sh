@@ -22,6 +22,7 @@ for script in install-packages.sh configure-timeshift.sh create-install-snapshot
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf 'CALL:%s:%s\n' "$(basename "$0")" "$*" >> "${CRONOS_TEST_LOG:?}"
+printf 'IDENTITY:%s:%s:%s\n' "${SUDO_USER:-missing}" "${SUDO_UID:-missing}" "${SUDO_GID:-missing}" >> "${CRONOS_TEST_LOG:?}"
 if [[ "${CRONOS_TEST_FAIL_STAGE:-}" == "$(basename "$0")" && " $* " == *" --apply "* ]]; then
   exit 42
 fi
@@ -33,7 +34,10 @@ cat > "$BIN/sudo" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf 'SUDO:%s\n' "$*" >> "${CRONOS_TEST_LOG:?}"
-if [[ "${1:-}" == "-v" ]]; then exit 0; fi
+if [[ "${1:-}" == "-v" ]]; then
+  [[ "${CRONOS_TEST_SUDO_UNAVAILABLE:-0}" != 1 ]]
+  exit
+fi
 [[ "${1:-}" == env ]] || exit 90
 shift
 while (($#)) && [[ "$1" == *=* ]]; do
@@ -43,6 +47,14 @@ done
 exec "$@"
 MOCK
 chmod +x "$BIN/sudo"
+cat > "$BIN/su" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf 'SU:%s\n' "$*" >> "${CRONOS_TEST_LOG:?}"
+[[ "${1:-}" == "-c" ]] || exit 91
+bash -c "$2"
+MOCK
+chmod +x "$BIN/su"
 
 BASE_ENV=(
   "HOME=$HOME_DIR"
@@ -103,6 +115,24 @@ grep -Fq 'SKIP completed stage: storage' "$TMP/resume.log" || fail "resume did n
 grep -Fq 'CALL:accept-cronos.sh:--automated' "$LOG" || fail "automatic pre-deployment acceptance did not run"
 grep -Fq 'CALL:accept-cronos.sh:--install' "$LOG" || fail "automatic post-install acceptance did not run"
 pass "system acceptance passes, but completion is deferred until the first graphical session"
+
+# Force the su-only escalation route. The invoking desktop user's numeric
+# identity must reach root helpers, especially the filesystem mount planner.
+SU_HOME="$TMP/su-home"
+mkdir -p "$SU_HOME"
+env "HOME=$SU_HOME" "XDG_STATE_HOME=$SU_HOME/.local/state" "PATH=$BIN:$PATH" \
+  "CRONOS_INSTALLER_TEST_MODE=1" "CRONOS_TEST_LOG=$TMP/su-calls.log" \
+  "CRONOS_TEST_SUDO_UNAVAILABLE=1" "CRONOS_INSTALLER_APPROVED=1" \
+  bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/su-resume.log"
+desktop_user="$(id -un)"
+desktop_uid="$(id -u)"
+desktop_gid="$(id -g)"
+grep -Fqx "IDENTITY:$desktop_user:$desktop_uid:$desktop_gid" "$TMP/su-calls.log" ||
+  fail "su fallback did not pass the desktop user's UID/GID to root stages"
+grep -Fq "CALL:configure-storage-mounts.sh:--apply --yes" "$TMP/su-calls.log" ||
+  fail "the storage stage did not execute through su fallback"
+pass "su fallback preserves the invoking user's UID/GID for FAT/exFAT/NTFS mount planning"
+
 
 apply_lines="$(grep -n 'CALL:.*:.*--apply' "$LOG" | tail -n 11 | cut -d: -f1)"
 last_apply="$(printf '%s\n' "$apply_lines" | tail -n 1)"
