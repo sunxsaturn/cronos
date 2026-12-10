@@ -36,3 +36,4 @@ git	extra	required	Version-controlled configuration and upstream metadata
 qt6-svg	extra	required	Qt 6 SVG image plugin for the bundled SDDM fallback background
 qt6-imageformats	extra	required	Qt6 WebP and additional image-format plugins for local wallpaper snapshots displayed by SDDM
 nftables	extra	required	Dedicated Cronos-managed default-deny inbound firewall
+xfconf	extra	required	Provide xfconf-query for the reversible Thunar preferences integration
