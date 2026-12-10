@@ -28,7 +28,7 @@ while (($#)); do
     *) exit 2 ;;
   esac
 done
-[[ "$channel" == thunar ]] || exit 2
+[[ "$channel" == thunar || "$channel" == thunar-volman ]] || exit 2
 if [[ "$action" == list ]]; then
   [[ "$MOCK_FAIL_LIST" != 1 ]] || exit 3
   exit 0
@@ -66,6 +66,8 @@ seed() {
 reset_case
 "$SCRIPT" --dry-run >"$TMP/dry-run.log"
 grep -q 'Detailed list view' "$TMP/dry-run.log" || fail "dry-run omitted detailed view"
+grep -q 'Mount removable drives when connected' "$TMP/dry-run.log" || fail "dry-run omitted removable-drive automount"
+grep -q 'Mount removable media when inserted' "$TMP/dry-run.log" || fail "dry-run omitted inserted-media automount"
 [[ ! -d "$XDG_STATE_HOME" ]] || fail "dry-run created state directory"
 "$SCRIPT" --apply --yes >"$TMP/apply.log"
 key="$(printf '%s' '/last-view' | tr -c 'A-Za-z0-9' '_')"
@@ -74,6 +76,14 @@ key="$(printf '%s' '/last-sort-order' | tr -c 'A-Za-z0-9' '_')"
 assert_eq "GTK_SORT_ASCENDING" "$(cat "$DB/$key.value")" "sort order"
 key="$(printf '%s' '/misc-folders-first' | tr -c 'A-Za-z0-9' '_')"
 assert_eq "true" "$(cat "$DB/$key.value")" "folders-first value"
+key="$(printf '%s' '/automount-drives/enabled' | tr -c 'A-Za-z0-9' '_')"
+assert_eq "true" "$(cat "$DB/$key.value")" "removable-drive automount value"
+key="$(printf '%s' '/automount-media/enabled' | tr -c 'A-Za-z0-9' '_')"
+assert_eq "true" "$(cat "$DB/$key.value")" "inserted-media automount value"
+key="$(printf '%s' '/autobrowse/enabled' | tr -c 'A-Za-z0-9' '_')"
+assert_eq "false" "$(cat "$DB/$key.value")" "automatic browse should remain disabled"
+key="$(printf '%s' '/autoopen/enabled' | tr -c 'A-Za-z0-9' '_')"
+assert_eq "false" "$(cat "$DB/$key.value")" "automatic open should remain disabled"
 backup_root="$XDG_STATE_HOME/cronos/thunar"
 before="$(find "$backup_root" -mindepth 1 -maxdepth 1 -type d -name 'backup-*' | wc -l)"
 "$SCRIPT" --apply --yes >"$TMP/repeat.log"
@@ -82,12 +92,17 @@ after="$(find "$backup_root" -mindepth 1 -maxdepth 1 -type d -name 'backup-*' | 
 assert_eq "$before" "$after" "repeat apply created redundant backup"
 reset_case
 seed "/last-view" "ThunarIconView" string
-export MOCK_FAIL_PROPERTY="/last-show-hidden"
+seed "/automount-drives/enabled" "false" bool
+export MOCK_FAIL_PROPERTY="/automount-media/enabled"
 "$SCRIPT" --apply --yes >"$TMP/rollback.log" 2>&1 && fail "injected failure unexpectedly succeeded"
 key="$(printf '%s' '/last-view' | tr -c 'A-Za-z0-9' '_')"
 assert_eq "ThunarIconView" "$(cat "$DB/$key.value")" "rollback did not restore original"
 key="$(printf '%s' '/last-details-view-visible-columns' | tr -c 'A-Za-z0-9' '_')"
 [[ ! -f "$DB/$key.value" ]] || fail "rollback left a new property behind"
+key="$(printf '%s' '/automount-drives/enabled' | tr -c 'A-Za-z0-9' '_')"
+assert_eq "false" "$(cat "$DB/$key.value")" "rollback did not restore the previous Thunar Volman value"
+key="$(printf '%s' '/automount-media/enabled' | tr -c 'A-Za-z0-9' '_')"
+[[ ! -f "$DB/$key.value" ]] || fail "rollback left a new Thunar Volman property behind"
 grep -q 'rolled back' "$TMP/rollback.log" || fail "rollback was not reported"
 reset_case
 export MOCK_FAIL_LIST=1
