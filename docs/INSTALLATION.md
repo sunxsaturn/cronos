@@ -1,10 +1,10 @@
 # Cronos package installation transaction
 
-`scripts/install-packages.sh` is the guarded bootstrap package transaction used by the future full installer. The public `install.sh` remains fail-closed and does not invoke it until the remaining fresh-install and graphical acceptance gates pass.
+`scripts/install-packages.sh` is the guarded bootstrap package transaction used by the public one-command installer. The public entry point is enabled in development/pre-release mode; fresh-install and graphical acceptance gates remain outstanding.
 
 ## Guarded whole-system installer
 
-The staged orchestrator is `scripts/install-cronos.sh`. It is deliberately separate from the public `install.sh`, which remains fail-closed until the complete fresh-install and graphical acceptance gates pass.
+The staged orchestrator is `scripts/install-cronos.sh`. The public `install.sh` downloads the current main-branch archive into a private temporary directory and invokes this orchestrator in apply mode. The orchestrator obtains exact interactive approval before applying changes.
 
 - `--dry-run` previews the official package transaction and the read-only storage/user-configuration plans without changing the machine.
 - `--apply` asks for one exact approval, obtains sudo authentication, performs the full Arch package transaction, and records each completed stage in the user's private state directory.
@@ -13,7 +13,13 @@ The staged orchestrator is `scripts/install-cronos.sh`. It is deliberately separ
 - A failed component stops the transaction. Completed stages are recorded so rerunning can resume without repeating successful stages. The installer never reboots, starts/restarts SDDM, formats disks, or configures personal-file backups.
 - Timeshift's root-only configuration remains an explicit DMS launcher action; scheduled snapshots are disabled, and no initial snapshot is silently created.
 
-Automated tests use substitute helper scripts and a mocked sudo command to validate order, approval, failure-stop, resume, and repeat-run behavior. This is not fresh-Arch evidence: do not use the staged orchestrator on an existing desktop or treat it as a released installation command.
+The supported public command is:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
+```
+
+The bootstrap requires a controlling terminal, rejects root invocation, downloads over HTTPS, validates the archive format, extracts into a private temporary directory, and passes the approval prompt through `/dev/tty`. A failed stage retains its private state markers and log so rerunning the same public command can resume. Automated tests use a mock archive and mock installer to verify the TTY handoff and apply-mode invocation. These checks are not fresh-Arch evidence: use only on a newly installed minimal Arch system, and do not treat the current pre-release installer as a validated v1 release.
 
 ## Selection and hardware
 
@@ -83,4 +89,4 @@ If pacman fails after multilib has been enabled, the official repository configu
 
 The automated test uses mocks and an isolated user namespace when available. It checks the dry-run, root gate, AMD hardware check, package/repository selection, official multilib enablement and backup, complete full-upgrade flags, absence of unattended confirmation, state-marker behavior, repeat-run safety and failed-transaction behavior.
 
-A fresh minimal-Arch installation is still required to verify the real mirror configuration, package resolver, full package transaction, DMS/Hyprland session, SDDM, audio, storage, and graphical workflows. The helper is implemented, but the public installer remains deliberately disabled until all release gates pass.
+A fresh minimal-Arch installation is still required to verify the real mirror configuration, package resolver, full package transaction, DMS/Hyprland session, SDDM, audio, storage, and graphical workflows. The public installer is intentionally enabled as a pre-release entry point at the user's direction; these acceptance gates remain open.

@@ -4,15 +4,15 @@ This file separates automated checks from physical-machine validation.
 
 ## Automated repository checks
 
-- Verify the staged installer requests explicit approval, runs package/system/user steps in order, stops on failure, resumes only incomplete stages, enables SDDM last, and performs no repeat apply after completion.
+- Verify the public installer refuses non-interactive execution, downloads and extracts the source archive, invokes the staged orchestrator through the controlling TTY, and does not perform privileged actions itself. Verify the staged installer requests explicit approval, runs package/system/user steps in order, stops on failure, resumes only incomplete stages, enables SDDM last, and performs no repeat apply after completion.
 
 - Bash syntax validation for every shell script.
 - Current official Arch repository database downloads into an isolated temporary pacman database, followed by direct package and dependency-closure resolution; no root privileges, host database refresh or package installation.
 - ShellCheck with no ignored warnings unless a justified, documented exception exists.
 - Manifest field validation, package uniqueness and official-repository allowlist.
 - Forbidden AUR helpers, AUR/development package references, MangoHud, Hypridle, Swayidle and duplicate desktop-stack packages are rejected.
-- Guarded installer behavior is tested until the actual installer is ready.
-- Check the required install command remains unchanged.
+- Public one-command bootstrap behavior is tested with a mock archive and mock staged installer; this does not substitute for a fresh-Arch installation test.
+- Check the required public installation command remains unchanged.
 - Validate generated Hyprland/DMS/Matugen/SDDM configuration with the exact stable package versions in the target Arch environment.
 - Mock Timeshift setup and verify read-only preview, root UUID targeting, ext4-only policy, disabled schedules, personal/external-data exclusions, non-overwrite behavior, symlink rejection and root-only apply gate.
 - Test Papirus overlay fallback, allowed hue bands, yellow/orange/brown rejection, user-added file preservation, unmarked theme refusal, symlink safety, Matugen config backup/collision handling, and idempotent DMS setup.
@@ -29,7 +29,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 
 1. Minimal Arch detection and supported architecture checks.
 2. Package source resolution: official repositories only, no AUR.
-3. Installer dry-run, cancellation, repeat run, failure behavior, and recovery.
+3. Run the public one-command installer; test explicit cancellation, repeat run, failure behavior, recovery and resume on the fresh minimal installation.
 4. Storage inventory; confirm no formatting, partitioning, erase or personal-file changes.
 5. Hyprland startup, DMS shell, SDDM login, Polkit, portal behavior.
    Preview the Cronos theme with `sddm-greeter-qt6 --test-mode`; validate the DMS wallpaper snapshot launcher and verify the original image remains byte-identical.

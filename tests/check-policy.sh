@@ -70,21 +70,17 @@ grep -Fq 'curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/in
   fail "required installation command changed or is missing"
 pass "required installation command preserved"
 
-# Until implementation passes release gates, install.sh must remain a no-op
-# other than printing its status. This test intentionally changes when a
-# reviewed installer is introduced.
-grep -Fq 'cronos is under development.' "$INSTALLER" ||
-  fail "guarded installer status message missing"
-if grep -Eiq '(^|[[:space:]])(pacman|systemctl|mkfs[^[:space:]]*|wipefs|parted|sgdisk|fdisk|dd)([[:space:]]|$)' "$INSTALLER"; then
-  fail "guarded installer must not contain system-changing commands"
+grep -Fq 'https://codeload.github.com/sunxsaturn/cronos/tar.gz/refs/heads/main' "$INSTALLER" ||
+  fail "public entry point must download the repository archive from the canonical GitHub source"
+grep -Fq 'scripts/install-cronos.sh' "$INSTALLER" ||
+  fail "public entry point must invoke the staged installer"
+grep -Fq -- '--apply </dev/tty' "$INSTALLER" ||
+  fail "public entry point must route the approval prompt through the controlling terminal"
+grep -Fq 'pre-release' "$INSTALLER" ||
+  fail "public entry point must disclose its pre-release status"
+if grep -Eiq '(^|[[:space:]])(pacman|systemctl|mkfs[^[:space:]]*|wipefs|parted|sgdisk|fdisk|dd|sudo)([[:space:]]|$)' "$INSTALLER"; then
+  fail "public bootstrap must not apply system changes or escalate privileges itself"
 fi
-set +e
-bash "$INSTALLER" >/tmp/cronos-installer.stdout 2>/tmp/cronos-installer.stderr
-status=$?
-set -e
-[[ "$status" -eq 2 ]] || fail "guarded installer should exit with status 2, got $status"
-grep -Fq 'No packages, services, filesystems, or user configuration have been changed.' /tmp/cronos-installer.stderr ||
-  fail "guarded installer did not clearly state that it made no changes"
 for helper in \
   scripts/configure-base-services.sh \
   scripts/configure-firewall.sh \
@@ -102,6 +98,6 @@ grep -Fq 'CRONOS_INSTALLER_APPROVED' "$ROOT/scripts/configure-storage-mounts.py"
   fail "unattended storage apply approval guard is missing"
 pass "privileged and unattended apply helpers require installer approval"
 
-pass "installer is fail-closed and makes no system changes"
+pass "public installer is an approval-gated pre-release bootstrap; installation is delegated to the staged orchestrator"
 
 printf '\nAll cronos policy checks passed.\n'

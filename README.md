@@ -4,7 +4,7 @@
 
 cronos is an installer, configuration set, and maintenance system built around existing desktop applications. Its priorities are stability, safety, coherent wallpaper-driven theming, and graphical control for a user who does not program.
 
-> **Development status: foundation committed; installer not released.** The repository is being built in validated stages. The current `install.sh` is deliberately fail-closed and makes no system changes. Do not use the installation command until a tested release is announced.
+> **Development/pre-release status: public one-command installer enabled.** Automated repository tests pass, but the complete fresh-Arch installation and graphical acceptance gates remain open. Use it only on a newly installed, minimal Arch Linux x86_64 system that meets the supported AMD/ext4 requirements. This is not a validated v1 release.
 
 ## Project rules
 
@@ -42,13 +42,13 @@ The full approved choices and implementation boundaries are recorded in [the pro
 
 Local data disks are discovered by filesystem UUID and prepared for safe, failure-tolerant boot mounting; removable media is handled separately through Thunar/UDisks2 when inserted. The storage helper is preview-first and preserves existing filesystems and mount configuration.
 
-## Installation command (reserved for the validated release)
+## Installation command (development/pre-release)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
 ```
 
-This command is not ready for use yet. The guarded installer currently exits without making changes.
+The command is intentionally enabled as a development/pre-release installer. It downloads the current main-branch source into a private temporary directory, then asks for an exact `yes` before applying any installation stage. It can full-upgrade Arch, install packages, configure services, storage mounts and the firewall, deploy the desktop, and enable SDDM for the next boot. It does not format or repartition disks and does not reboot automatically. A failed run records completed stages; rerun the same command to resume. Do not use it on an existing desktop or treat it as a validated v1 release.
 
 ## Development and CI
 The first-run DMS safety migration is installed through the session setup helper with HOME path-containment checks; it does not rewrite an existing DMS profile and remains user-editable after application.
