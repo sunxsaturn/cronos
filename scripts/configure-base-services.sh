@@ -95,7 +95,11 @@ check_conflicts() {
   for unit in "${conflict_units[@]}"; do
     load="$("$SYSTEMCTL_BIN" show "$unit" --property=LoadState --value 2>/dev/null)" ||
       fail "cannot inspect possible conflicting service $unit."
-    [[ "$load" == "loaded" ]] || continue
+    case "$load" in
+      not-found) continue ;;
+      loaded|masked) ;;
+      *) fail "cannot safely inspect possible conflicting service $unit (load state: $load)." ;;
+    esac
     enabled="$("$SYSTEMCTL_BIN" show "$unit" --property=UnitFileState --value 2>/dev/null)" ||
       fail "cannot inspect possible conflicting service $unit."
     active="$("$SYSTEMCTL_BIN" show "$unit" --property=ActiveState --value 2>/dev/null)" ||

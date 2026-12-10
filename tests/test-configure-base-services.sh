@@ -136,6 +136,20 @@ grep -Fq "connman.service is active or enabled" "$TMP/runtime-enabled.log" ||
 [[ ! -s "$RUNTIME/actions.log" ]] || fail "runtime-enabled conflict changed service state"
 pass "runtime-enabled and linked network managers are preserved and block installation"
 
+# A unit masked after it was started can remain active; LoadState=masked must
+# not cause the preflight to skip its active-state check.
+MASKED_ACTIVE="$(make_state masked-active-conflict)"
+printf 'masked\n' > "$MASKED_ACTIVE/state/systemd-networkd.service.load"
+printf 'masked\n' > "$MASKED_ACTIVE/state/systemd-networkd.service.enabled"
+printf 'active\n' > "$MASKED_ACTIVE/state/systemd-networkd.service.active"
+if run_services masked-active-conflict --dry-run > "$TMP/masked-active.log" 2>&1; then
+  fail "an active masked network manager was accepted"
+fi
+grep -Fq 'systemd-networkd.service is active or enabled' "$TMP/masked-active.log" ||
+  fail "active masked manager was not reported"
+[[ ! -s "$MASKED_ACTIVE/actions.log" ]] || fail "active masked manager changed service state"
+pass "a masked-but-active network manager still blocks installation"
+
 # Masked target units are never unmasked or modified.
 MASKED="$(make_state masked)"
 printf 'masked\n' > "$MASKED/state/bluetooth.service.enabled"
