@@ -68,3 +68,5 @@ All notable cronos changes will be documented here.
 - Added a guarded NetworkManager/Bluetooth service setup transaction with existing-manager conflict detection, exact service-state preservation and rollback after partial failure. SDDM remains a separately validated final login-stage operation; owner-machine CI covers mocked setup, idempotency and rollback.
 
 - Enabled the one-time DMS power/screen safety helper under `hyprland-session.target` after DMS session integration, and added regression coverage that confirms the helper is activated only with the compositor session.
+
+- Added explicit DHCPv4/v6 client-reply exceptions to the default-deny firewall so NetworkManager can obtain address leases; no application ports are opened. Updated the firewall regression test to allow only these exact inbound UDP tuples.
