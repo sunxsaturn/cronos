@@ -167,15 +167,17 @@ fi
 repo_output="$("$PACMAN_CONF_BIN" --config "$PACMAN_CONF_FILE" --repo-list 2>&1)" ||
   fail "cannot read the live pacman repository configuration: $repo_output"
 declare -A enabled_repos=()
+declare -a unsupported_repos=()
 while IFS= read -r repo; do
   [[ -n "$repo" ]] || continue
-  case "$repo" in core|extra|multilib) enabled_repos["$repo"]=1 ;;
-    *) fail "non-official or unsupported pacman repository is enabled: $repo" ;;
+  case "$repo" in
+    core|extra|multilib) enabled_repos["$repo"]=1 ;;
+    *) unsupported_repos+=("$repo") ;;
   esac
 done <<< "$repo_output"
-[[ -n "${enabled_repos[core]+x}" && -n "${enabled_repos[extra]+x}" ]] ||
-  fail "official core and extra repositories must be enabled."
 
+# The approved apply stage normalizes pacman.conf before the first package
+# transaction. Missing official sections are restored from Arch's mirrorlist.
 multilib_needed=0
 if [[ -z "${enabled_repos[multilib]+x}" ]]; then
   multilib_needed=1
@@ -208,7 +210,11 @@ say "Cronos fresh-Arch package transaction preview"
 printf '  OS: %s (%s)\n' "${PRETTY_NAME:-Arch Linux}" "$(uname -m)"
 printf '  Root filesystem: %s (%s)\n' "$root_fstype" "$root_uuid"
 printf '  AMD display controller: detected\n'
-printf '  Repositories: core, extra%s\n' "$([[ "$multilib_needed" -eq 1 ]] && printf ', multilib (will enable official multilib)' || printf ', multilib')"
+printf '  Repositories after normalization: core, extra, multilib\n'
+printf '  Repository policy: disable unsupported sections and replace custom sources with /etc/pacman.d/mirrorlist before any package transaction\n'
+if (("${#unsupported_repos[@]}" > 0)); then
+  printf '  Unsupported repositories to disable automatically: %s\n' "$(IFS=', '; printf '%s' "${unsupported_repos[*]}")"
+fi
 printf '  Package source: official Arch repositories only\n'
 if [[ "$PYTHON_AVAILABLE" -eq 1 ]]; then
   printf '  Transaction: one full pacman -Syu --needed operation\n'
@@ -280,91 +286,20 @@ if [[ "$PYTHON_AVAILABLE" -eq 0 ]]; then
   PYTHON_AVAILABLE=1
 fi
 
-# Enable only the official multilib mirrorlist when Steam's required 32-bit
-# packages need it. Preserve the exact old configuration in a root-only backup.
+# Normalize every effective Pacman source before ANY package download.
+# This helper uses existing base-system tools and therefore works before Python.
 backup_file=""
-if [[ "$multilib_needed" -eq 1 ]]; then
-  backup_file="$(mktemp "$PACMAN_CONF_FILE.cronos-backup.XXXXXXXX")" ||
-    fail "could not create a pacman.conf backup."
-  cp -a -- "$PACMAN_CONF_FILE" "$backup_file"
-  chmod 0600 -- "$backup_file"
-  temp_conf="$(mktemp "$(dirname -- "$PACMAN_CONF_FILE")/.pacman.conf.cronos.XXXXXXXX")" ||
-    fail "could not stage pacman.conf."
-  if ! "$PYTHON_BIN" - "$PACMAN_CONF_FILE" "$temp_conf" <<'PY'
-import os, re, shutil, sys
-source, destination = sys.argv[1:3]
-with open(source, "r", encoding="utf-8") as stream:
-    text = stream.read()
-lines = text.splitlines(keepends=True)
-active = []
-commented = []
-for index, line in enumerate(lines):
-    match = re.match(r"^\s*\[([^\]]+)\]\s*(?:#.*)?$", line)
-    if match and match.group(1).strip().lower() == "multilib":
-        active.append(index)
-    match = re.match(r"^\s*#\s*\[multilib\]\s*(?:#.*)?$", line, re.I)
-    if match:
-        commented.append(index)
-if len(active) > 1 or len(commented) > 1:
-    raise SystemExit("multiple multilib section declarations were found; refusing to edit pacman.conf")
-if active:
-    start = active[0]
-    end = len(lines)
-    for index in range(start + 1, len(lines)):
-        if re.match(r"^\s*\[[^\]]+\]", lines[index]):
-            end = index
-            break
-    section = lines[start + 1:end]
-    include_values = []
-    for line in section:
-        match = re.match(r"^\s*Include\s*=\s*(.*?)\s*(?:#.*)?$", line, re.I)
-        if match:
-            include_values.append(match.group(1).strip())
-        if re.match(r"^\s*Server\s*=", line, re.I):
-            raise SystemExit("a custom multilib Server directive exists; refusing to change repository sources")
-    if include_values and any(value != "/etc/pacman.d/mirrorlist" for value in include_values):
-        raise SystemExit("multilib uses a nonstandard Include path; refusing to replace it")
-    if not include_values:
-        lines.insert(start + 1, "Include = /etc/pacman.d/mirrorlist\n")
-elif commented:
-    start = commented[0]
-    lines[start] = re.sub(r"^(\s*)#\s*(\[multilib\])", r"\1\2", lines[start], flags=re.I)
-    end = len(lines)
-    for index in range(start + 1, len(lines)):
-        if re.match(r"^\s*#?\s*\[[^\]]+\]", lines[index]):
-            end = index
-            break
-    found_include = False
-    for index in range(start + 1, end):
-        match = re.match(r"^(\s*)#\s*Include\s*=\s*(.*?)\s*(?:#.*)?$", lines[index], re.I)
-        if match and match.group(2).strip() == "/etc/pacman.d/mirrorlist":
-            lines[index] = re.sub(r"^(\s*)#\s*(Include\s*=)", r"\1\2", lines[index], flags=re.I)
-            found_include = True
-    if not found_include:
-        lines.insert(start + 1, "Include = /etc/pacman.d/mirrorlist\n")
-else:
-    if lines and not lines[-1].endswith("\n"):
-        lines[-1] += "\n"
-    lines.extend(["\n[multilib]\n", "Include = /etc/pacman.d/mirrorlist\n"])
-mode = os.stat(source, follow_symlinks=False).st_mode & 0o777
-with open(destination, "w", encoding="utf-8") as stream:
-    stream.writelines(lines)
-os.chmod(destination, mode)
-PY
-  then
-    rm -f -- "$temp_conf"
-    cp -a -- "$backup_file" "$PACMAN_CONF_FILE"
-    fail "could not safely enable official multilib; original pacman.conf restored. Backup: $backup_file"
-  fi
-  chown --reference="$PACMAN_CONF_FILE" "$temp_conf"
-  chmod --reference="$PACMAN_CONF_FILE" "$temp_conf"
-  mv -fT -- "$temp_conf" "$PACMAN_CONF_FILE"
-  repo_output="$("$PACMAN_CONF_BIN" --config "$PACMAN_CONF_FILE" --repo-list 2>&1)" ||
-    { cp -a -- "$backup_file" "$PACMAN_CONF_FILE"; fail "pacman could not parse the multilib change; original config restored."; }
-  [[ "$repo_output" == $'core\nextra\nmultilib' ]] ||
-    { cp -a -- "$backup_file" "$PACMAN_CONF_FILE"; fail "the enabled repositories are not exactly core, extra and multilib; original config restored."; }
-  say "Enabled only the official multilib mirrorlist. Backup: $backup_file"
+normalize_output=""
+if ! normalize_output="$(
+  CRONOS_PACMAN_CONF_FILE="$PACMAN_CONF_FILE" \
+  CRONOS_PACMAN_CONF_BIN="$PACMAN_CONF_BIN" \
+  CRONOS_PACMAN_NORMALIZE_TEST_MODE="$TEST_MODE" \
+  bash "$ROOT/scripts/normalize-pacman-conf.sh" --apply --yes
+)"; then
+  fail "could not safely disable unsupported pacman repositories and normalize official sources."
 fi
+printf '%s\n' "$normalize_output"
+backup_file="$(sed -n 's/^Original pacman.conf backup: //p' <<< "$normalize_output" | tail -n 1)"
 
 [[ ! -e "$DB_LOCK" && ! -L "$DB_LOCK" ]] ||
   fail "the pacman database became locked before the package transaction."
