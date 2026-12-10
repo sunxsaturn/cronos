@@ -47,7 +47,6 @@ if [[ "$action" == show ]]; then
   fi
   exit 0
 fi
-printf '%s\n' "$*" >> "$MOCK_ACTIONS"
 unit="${!#}"
 file="$state/$unit"
 case "$action" in
@@ -55,14 +54,17 @@ case "$action" in
     cat "$MOCK_DEFAULT"
     ;;
   enable)
+    printf '%s\n' "$*" >> "$MOCK_ACTIONS"
     [[ "$unit" == sddm.service ]] || exit 92
     printf 'enabled\n' > "$file.enabled"
     ;;
   disable)
+    printf '%s\n' "$*" >> "$MOCK_ACTIONS"
     [[ "$unit" == sddm.service ]] || exit 93
     printf 'disabled\n' > "$file.enabled"
     ;;
   set-default)
+    printf '%s\n' "$*" >> "$MOCK_ACTIONS"
     printf '%s\n' "$2" > "$MOCK_DEFAULT"
     ;;
   *) exit 94 ;;
@@ -86,6 +88,7 @@ run_enable() {
   local name="$1"
   shift
   local dir="$TMP/$name"
+  local theme="${MOCK_THEME:-$THEME}"
   env \
     PATH="$BIN:$PATH" \
     MOCK_STATE_DIR="$dir/state" \
@@ -94,7 +97,7 @@ run_enable() {
     CRONOS_SDDM_ENABLE_TEST_MODE=1 \
     CRONOS_SDDM_ENABLE_SYSTEMCTL="$BIN/systemctl" \
     CRONOS_SDDM_ENABLE_CONFIG="$CONFIG" \
-    CRONOS_SDDM_ENABLE_THEME="$THEME" \
+    CRONOS_SDDM_ENABLE_THEME="$theme" \
     CRONOS_SDDM_ENABLE_DISPLAY_ALIAS="$dir/system/display-manager.service" \
     CRONOS_SDDM_ENABLE_LOCK="$dir/lock/enable.lock" \
     CRONOS_SDDM_ENABLE_DEFAULT_TARGET="$dir/system/default.target" \
@@ -115,7 +118,7 @@ NO_THEME="$TMP/no-theme"
 mkdir -p "$NO_THEME/state" "$NO_THEME/lock" "$NO_THEME/system"
 printf 'multi-user.target\n' > "$NO_THEME/default-target"
 ln -s /usr/lib/systemd/system/multi-user.target "$NO_THEME/system/default.target"
-if CRONOS_SDDM_ENABLE_THEME="$TMP/missing-theme" run_enable no-theme --dry-run > "$TMP/no-theme.log" 2>&1; then
+if MOCK_THEME="$TMP/missing-theme" run_enable no-theme --dry-run > "$TMP/no-theme.log" 2>&1; then
   fail "missing SDDM theme was accepted"
 fi
 grep -Fq 'installed Cronos SDDM theme is missing' "$TMP/no-theme.log" || fail "missing theme refusal was not reported"
