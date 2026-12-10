@@ -44,7 +44,7 @@ cmp -s "$TEMP_ROOT/kitty.original" "$TEMP_ROOT/home/.config/kitty/kitty.conf" ||
   fail "empty Zsh configuration placeholder was not populated"
 pass "apply installs missing defaults and preserves non-empty user files"
 
-for app in firefox spotify steam discord easyeffects; do
+for app in firefox spotify steam discord easyeffects thunar-volman; do
   [[ -s "$TEMP_ROOT/home/.config/autostart/cronos-$app.desktop" ]] ||
     fail "autostart entry was not installed for $app"
 done
@@ -53,6 +53,8 @@ grep -q 'Wants=xdg-desktop-autostart.target' \
   fail "Hyprland session target does not pull in XDG autostart"
 grep -q -- '--service-mode --hide-window' "$TEMP_ROOT/home/.config/autostart/cronos-easyeffects.desktop" ||
   fail "Easy Effects must start in background service mode without opening its window"
+grep -q 'Exec=/usr/bin/thunar --daemon' "$TEMP_ROOT/home/.config/autostart/cronos-thunar-volman.desktop" ||
+  fail "Thunar daemon autostart must activate removable-volume handling"
 grep -q 'pgrep -x easyeffects' "$TEMP_ROOT/home/.config/autostart/cronos-easyeffects.desktop" ||
   fail "Easy Effects autostart must avoid a duplicate process"
 pass "DMS-native app entries, including background Easy Effects, are installed with the XDG session hook"
