@@ -82,8 +82,11 @@
 - [x] Integrate DMS-native daily update discovery/notifications with AUR and Flatpak sources disabled; `cronos-update` requires explicit approval, checks repository/lock/root/Timeshift safety, creates a root-only system snapshot, and runs only full `pacman -Syu --needed`. Physical-runner CI covers approval, cancellation, snapshot failure, package-lock and unsupported-root guards.
 - [x] Added a dry-run-first Timeshift initializer for ext4 root-only RSYNC configuration: root UUID destination, scheduled snapshots disabled, explicit exclusions for personal and mounted data, safe refusal of existing incompatible files, and exact root-only approval for creation. Mocked local tests pass; real-device initialization and snapshot/restore remain release gates.
 - [x] Exposed the Timeshift initializer through a DMS application launcher and a root-confirmed desktop wrapper; session setup deploys the helper without modifying `/etc` or enabling snapshots.
+- [x] Added an original Qt6 SDDM greeter theme with masked password input, session/layout selectors, translucent styling, live clock and a bundled SVG fallback; the guarded installer preserves existing theme selections and creates only a new drop-in.
+- [x] Added a DMS launcher that snapshots the current wallpaper into a root-owned SDDM asset only after explicit confirmation; it validates image contents, source ownership, home/approved SSD path containment, and the SSD UUID. Source wallpapers remain untouched.
 - [ ] Validate Timeshift initialization and a real update on a fresh minimal Arch installation; verify the snapshot target is the root UUID and never perform a real upgrade without explicit approval.
 - [ ] Validate the DMS Timeshift launcher graphically, including sudo authentication, explicit confirmation, and cancellation without modifying existing configuration.
+- [ ] Preview the SDDM theme with `sddm-greeter-qt6 --test-mode`, verify the current wallpaper snapshot, test session/layout selection and complete a real login on the fresh Arch system.
 - Storage detection and a reviewed mount plan with no destructive operations.
 - GameMode for supported games; no MangoHud.
 - Configuration snapshots and restore procedures; no personal-file backup automation.
