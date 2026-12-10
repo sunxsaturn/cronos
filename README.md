@@ -30,6 +30,8 @@ The DMS launcher also includes **Refresh Cronos Login Wallpaper**. It updates a 
 
 DMS/Matugen also generates a small **Cronos-Papirus-Dark** overlay that inherits the official Papirus-Dark icon theme and accents only generic folder icons. Red, green, blue and purple are permitted; yellow, orange and brown are excluded. See [the Papirus overlay guide](docs/PAPIRUS_OVERLAY.md).
 
+Cronos also includes a guarded default-deny nftables firewall policy. Its preview is read-only; applying it requires explicit approval and refuses to replace any existing firewall manager or non-empty ruleset. See [the firewall guide](docs/FIREWALL.md).
+
 The full approved choices and implementation boundaries are recorded in [the project specification](docs/PROJECT_SPEC.md), [decisions log](docs/DECISIONS.md), and [compatibility notes](docs/COMPATIBILITY.md).
 
 ## Installation command (reserved for the validated release)
