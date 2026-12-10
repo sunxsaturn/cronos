@@ -47,15 +47,12 @@ LocalFileSigLevel = Optional
 
 [core]
 Include = $MIRRORLIST
-Usage = Sync Search
 
 [extra]
 Include = $MIRRORLIST
-Usage = Sync Search
 
 [multilib]
 Include = $MIRRORLIST
-Usage = Sync Search
 EOF
 chmod 600 -- "$CONFIG_PATH"
 

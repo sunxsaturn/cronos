@@ -19,3 +19,4 @@ wireplumber	extra	required	PipeWire session manager
 mesa	extra	conditional	OpenGL support when compatible GPU detected
 vulkan-radeon	extra	conditional	AMD RADV Vulkan driver when AMD GPU detected
 curl\tcore\trequired\tSecure HTTPS retrieval of official repository metadata and project bootstrap\n
+curl	core	required	Secure HTTPS retrieval of official repository metadata and project bootstrap
