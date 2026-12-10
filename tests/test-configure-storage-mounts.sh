@@ -47,7 +47,7 @@ cat > "$LSBLK_JSON" <<JSON
       {"path":"/dev/sdb1","type":"part","fstype":"ntfs","uuid":"$NTFS_UUID","label":"Games Disk","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
     ]},
     {"path":"/dev/sdc","type":"disk","rm":true,"tran":"usb","children":[
-      {"path":"/dev/sdc1","type":"part","fstype":"exfat","uuid":"usb-uuid-1111","label":"USB Disk","ro":false,"rm":true,"tran":"usb","mountpoints":[]}
+      {"path":"/dev/sdc1","type":"part","fstype":"exfat","uuid":"usb-uuid-1111","label":"USB Disk","ro":false,"rm":false,"tran":"","mountpoints":[]}
     ]},
     {"path":"/dev/sdd","type":"disk","children":[
       {"path":"/dev/sdd1","type":"part","fstype":"crypto_LUKS","uuid":"luks-uuid-1111","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
@@ -63,6 +63,12 @@ cat > "$LSBLK_JSON" <<JSON
     ]},
     {"path":"/dev/sdh","type":"disk","children":[
       {"path":"/dev/sdh1","type":"part","fstype":"ext4","uuid":"$PROJECTS_UUID","label":"Projects","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+    ]},
+    {"path":"/dev/sdi","type":"disk","children":[
+      {"path":"/dev/sdi1","type":"part","fstype":"ext4","uuid":"bbbbbbbb-cccc-dddd-eeee-ffffffffffff","label":"Collision","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+    ]},
+    {"path":"/dev/sdj","type":"disk","children":[
+      {"path":"/dev/sdj1","type":"part","fstype":"ext4","uuid":"cccccccc-dddd-eeee-ffff-000000000000","label":"Collision Holder","ro":false,"rm":false,"tran":"sata","mountpoints":["$MOUNT_ROOT/cronos/Collision-bbbbbbbb"]}
     ]}
   ]
 }
@@ -149,6 +155,7 @@ assert_contains "$TMP/dry-run.log" "removable device is handled by UDisks2/Thuna
 assert_contains "$TMP/dry-run.log" "read-only" "read-only filesystem was not excluded"
 assert_contains "$TMP/dry-run.log" "unsupported/non-data filesystem crypto_luks" "encrypted volume was not reported for manual handling"
 assert_contains "$TMP/dry-run.log" "already mounted at /home" "existing system mount was not preserved"
+assert_contains "$TMP/dry-run.log" "target $MOUNT_ROOT/cronos/Collision-bbbbbbbb is already mounted" "an occupied mountpoint was not detected"
 cmp -s "$FSTAB" "$TMP/fstab.original" || fail "dry-run modified fstab"
 [[ ! -e "$MOUNT_ROOT/cronos" ]] || fail "dry-run created mountpoint directories"
 [[ ! -e "$BACKUPS" ]] || fail "dry-run created backups"
