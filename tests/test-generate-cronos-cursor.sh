@@ -52,7 +52,7 @@ fi
 cat > "$BIN/hyprctl" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-printf '%s\\n' "$*" >> "${CRONOS_CURSOR_HYPRCTL_LOG:?}"
+printf '%s\n' "$*" >> "${CRONOS_CURSOR_HYPRCTL_LOG:?}"
 [[ "$*" == "setcursor Cronos-Dynamic-Cursor 24" ]]
 STUB
 chmod 0755 "$BIN/"* 2>/dev/null || true
