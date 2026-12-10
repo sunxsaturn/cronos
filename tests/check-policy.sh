@@ -59,7 +59,7 @@ manifest_has() {
 manifest_has runtime python core required || fail "the required official Core Python runtime is missing from runtime.tsv"
 manifest_has runtime sudo core required || fail "the required sudo privilege tool is missing from runtime.tsv"
 manifest_has runtime flatpak extra required || fail "the official Flatpak runtime is required for approved Flathub fallbacks"
-manifest_has runtime curl core required || fail "the official curl bootstrap/runtime dependency is missing"
+manifest_has base curl core required || fail "the official curl bootstrap/runtime dependency is missing"
 manifest_has runtime tar core required || fail "the archive extraction dependency is missing"
 [[ -f "$ROOT/scripts/normalize-pacman-conf.sh" ]] || fail "the automatic Pacman repository normalizer is missing"
 [[ -f "$ROOT/tests/test-normalize-pacman-conf.sh" ]] || fail "the Pacman normalizer regression test is missing"
