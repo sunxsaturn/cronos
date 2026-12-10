@@ -307,5 +307,18 @@ except Exception:
     raise
 PY
 
+# Hyprland caches the active Hyprcursor theme. Reload it after replacing the
+# generated files so wallpaper changes become visible in the current session.
+# Initial setup and non-Hyprland invocations simply leave the files ready for
+# the next session.
+if [[ -n "${WAYLAND_DISPLAY:-}" && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] &&
+   command -v hyprctl >/dev/null 2>&1; then
+  if hyprctl setcursor Cronos-Dynamic-Cursor 24 >/dev/null 2>&1; then
+    say "Reloaded the active Hyprland cursor manager."
+  else
+    say "WARNING: the active Hyprland cursor manager could not be reloaded; the new theme will apply on the next session." >&2
+  fi
+fi
+
 say "Cronos-Dynamic-Cursor is ready for Hyprcursor and XCursor clients."
 say "SDDM's non-sensitive accent palette was refreshed."
