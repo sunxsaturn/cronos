@@ -64,7 +64,9 @@ DMS does not launch XDG entries itself. On systemd, systemd-xdg-autostart-genera
 - DMS Autostart documentation: https://duxlabs.dev/docs/dms/autostart
 - Arch core procps-ng (provides pgrep): https://archlinux.org/packages/core/x86_64/procps-ng/
 
-The DMS 2.1 media keybindings use the documented `mpris previous/playPause/next` and `audio mute/increment/decrement` IPC calls rather than a separate playerctl/wpctl control path. See [DMS 2.1 Keybinds & IPC](https://duxlabs.dev/docs/dms/keybinds-ipc). The physical keyboard keysyms and audio behavior still require runtime verification.\n\nThe workspace placement depends on the committed DMS window rules and real application window classes. App process names, systemd target activation, audio processing continuity, and login ordering remain runtime acceptance tests; CI validates desktop-entry syntax and deployment behavior.
+The DMS 2.1 media keybindings use the documented `mpris previous/playPause/next` and `audio mute/increment/decrement` IPC calls rather than a separate playerctl/wpctl control path. See [DMS 2.1 Keybinds & IPC](https://duxlabs.dev/docs/dms/keybinds-ipc). The physical keyboard keysyms and audio behavior still require runtime verification.
+
+The workspace placement depends on the committed DMS window rules and real application window classes. App process names, systemd target activation, audio processing continuity, and login ordering remain runtime acceptance tests; CI validates desktop-entry syntax and deployment behavior.
 
 ## Swayimg image viewer
 
@@ -114,11 +116,11 @@ Validation: CI tests the configuration/deployment contract. GTK/Qt/Kitty runtime
 
 ## Approved secondary data volume
 
-The user-approved data SSD is the ext4 filesystem with UUID \`17245c0f-83b2-4f51-ae23-fedac9c1c7c0\`. The current desktop mounts it at \`/mnt/SSD SATA\`, but Cronos does not assume that historical mount path on a fresh installation.
+The user-approved data SSD is the ext4 filesystem with UUID `17245c0f-83b2-4f51-ae23-fedac9c1c7c0`. The current desktop mounts it at `/mnt/SSD SATA`, but Cronos does not assume that historical mount path on a fresh installation.
 
-\`scripts/configure-storage-mounts.py\` discovers eligible local filesystems from live block-device metadata. It proposes stable UUID-based mount points under \`/mnt/cronos/\`, preserves existing UUID/PARTUUID/label entries and mount options, and adds failure-tolerant \`nofail\` entries with finite device timeouts. It excludes root/boot/EFI, swap, pseudo-filesystems, unsupported or ambiguous devices, removable media, read-only filesystems, duplicate identifiers, and occupied/non-empty mount paths. It never formats, partitions, relabels, or modifies filesystem contents.
+`scripts/configure-storage-mounts.py` discovers eligible local filesystems from live block-device metadata. It proposes stable UUID-based mount points under `/mnt/cronos/`, preserves existing UUID/PARTUUID/label entries and mount options, and adds failure-tolerant `nofail` entries with finite device timeouts. It excludes root/boot/EFI, swap, pseudo-filesystems, unsupported or ambiguous devices, removable media, read-only filesystems, duplicate identifiers, and occupied/non-empty mount paths. It never formats, partitions, relabels, or modifies filesystem contents.
 
-\`scripts/configure-storage-mounts.sh\` defaults to a read-only preview. The installer applies the reviewed plan only after its explicit top-level approval, makes a private fstab backup, writes atomically, reloads systemd, and attempts the required mounts. Missing secondary disks do not block boot. The privileged apply path remains a fresh-install acceptance test; CI exercises the planner with mocked devices and a temporary fstab, while the physical runner uses read-only inventory.
+`scripts/configure-storage-mounts.sh` defaults to a read-only preview. The installer applies the reviewed plan only after its explicit top-level approval, makes a private fstab backup, writes atomically, reloads systemd, and attempts the required mounts. Missing secondary disks do not block boot. The privileged apply path remains a fresh-install acceptance test; CI exercises the planner with mocked devices and a temporary fstab, while the physical runner uses read-only inventory.
 
 ## Local wallpaper-library discovery
 
@@ -126,11 +128,11 @@ The physical-runner diagnostic resolves the approved data volume by its exact UU
 
 ## DMS first-run wallpaper profile
 
-The first-run wallpaper helper resolves the exact approved SSD UUID to its current mount point and uses the existing \`Wallpapers Sun\` folder. It accepts every supported regular image found there; there is no arbitrary 100-image threshold. Symbolic links in the source tree are not followed. Cronos creates a private, user-owned catalogue containing a numbered symlink for each supported image, then creates the DMS 2.1 version-7 \`session.json\` profile for sequential wallpaper cycling every 60 seconds. Source images are never copied, renamed, moved, or modified.
+The first-run wallpaper helper resolves the exact approved SSD UUID to its current mount point and uses the existing `Wallpapers Sun` folder. It accepts every supported regular image found there; there is no arbitrary 100-image threshold. Symbolic links in the source tree are not followed. Cronos creates a private, user-owned catalogue containing a numbered symlink for each supported image, then creates the DMS 2.1 version-7 `session.json` profile for sequential wallpaper cycling every 60 seconds. Source images are never copied, renamed, moved, or modified.
 
 The helper is first-run-only: an existing DMS session file or catalogue is preserved. It skips without changes when the approved volume is absent, its UUID does not match, the wallpaper folder is unavailable, or no supported images are found. The active wallpaper path and catalogue are stored under the user's home; original files stay on the data SSD.
 
-DMS 2.1 stores this session data at \`$XDG_STATE_HOME/dms/session.json\`; its version-7 session schema uses \`wallpaperCyclingInterval\` in seconds. The implementation follows that upstream contract: [DMS 2.1 session data](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Common/SessionData.qml), [session specification](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Common/settings/SessionSpec.js), and [wallpaper cycling UI/service](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Modules/Settings/WallpaperCyclingTab.qml).
+DMS 2.1 stores this session data at `$XDG_STATE_HOME/dms/session.json`; its version-7 session schema uses `wallpaperCyclingInterval` in seconds. The implementation follows that upstream contract: [DMS 2.1 session data](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Common/SessionData.qml), [session specification](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Common/settings/SessionSpec.js), and [wallpaper cycling UI/service](https://github.com/duxlabs-dev/dux-shell/blob/v2.1.0/quickshell/Modules/Settings/WallpaperCyclingTab.qml).
 
 ## DMS first-run power and screen policy
 

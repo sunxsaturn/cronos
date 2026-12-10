@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setu
 
 Paste the temporary token when requested. The input is hidden and the token is used only to register the runner; it is not saved by the setup script.
 
-The script downloads the latest stable official GitHub Actions runner, verifies the archive against GitHub's published SHA-256 digest, registers the machine with the custom label `cronos-arch`, and enables a user-level systemd service. It does not use sudo, request a personal access token, create system accounts, write under /opt, or change system-file ownership and permissions.
+The script rejects symlinked path components under HOME, downloads the latest stable official GitHub Actions runner over HTTPS (including HTTPS-only release redirects), verifies the archive against GitHub's published SHA-256 digest, registers the machine with the custom label `cronos-arch`, and enables a user-level systemd service. It does not use sudo, request a personal access token, create system accounts, write under /opt, or change system-file ownership and permissions.
 
 ## Execution identity and safety
 

@@ -75,7 +75,6 @@ if [[ -e "$RUNNER_DIR/.runner" || -L "$RUNNER_DIR/.runner" ]]; then
   grep -Fqx 'ExecStart=%h/.local/share/cronos/actions-runner/run.sh' "$SERVICE_FILE" ||
     fail "the existing runner service has an unexpected executable; it was preserved."
   note "A validated runner registration already exists at $RUNNER_DIR."
-  note "A runner registration already exists at $RUNNER_DIR."
   systemctl --user enable --now "$SERVICE_NAME" ||
     fail "the existing runner is registered, but its user service could not be enabled and started."
   systemctl --user is-active --quiet "$SERVICE_NAME" ||
@@ -167,7 +166,7 @@ unset release_json
 asset_path="$temp_dir/$asset_name"
 asset_url="https://github.com/actions/runner/releases/download/$release_tag/$asset_name"
 note "Downloading $asset_name."
-curl --fail --location --silent --show-error "$asset_url" --output "$asset_path" ||
+curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 15 --max-time 900 --max-filesize 250000000 --silent --show-error "$asset_url" --output "$asset_path" ||
   fail "could not download the official runner archive."
 printf '%s  %s\n' "$asset_digest" "$asset_path" | sha256sum --check --status ||
   fail "the runner archive SHA-256 did not match GitHub's published digest."
