@@ -97,6 +97,7 @@ for helper in \
   scripts/enable-sddm.sh \
   scripts/configure-timeshift.sh \
   scripts/install-packages.sh \
+  scripts/normalize-pacman-conf.sh \
   scripts/configure-login-shell.sh \
   scripts/deploy-user-config.sh \
   scripts/install-flatpak-fallbacks.sh; do
