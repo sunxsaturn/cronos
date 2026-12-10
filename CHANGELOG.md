@@ -56,3 +56,5 @@ All notable cronos changes will be documented here.
 - Added required official packages for Python helper execution, sudo-controlled approvals, Qt6 SVG fallback rendering, and Qt6 WebP wallpaper snapshots; policy checks now enforce these manifest entries. Owner-machine CI run #231 passed the complete workflow, including SDDM tests and QML lint.
 
 - Added an isolated-namespace success-path test for Timeshift initialization and reserved `--apply --yes` for a previously approved main-installer transaction; normal DMS setup continues to require the user's exact confirmation.
+
+- Added DMS/Matugen-driven Cronos-Papirus-Dark folder icon accents: the user-owned theme inherits upstream Papirus-Dark, overrides only generic folder icons, excludes yellow/orange/brown hue families, and preserves existing icons and Matugen settings. Added owner-runner regression coverage for palette generation, config safety and DMS deployment; graphical GTK/Qt acceptance remains open.
