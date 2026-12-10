@@ -56,6 +56,14 @@ install_managed_file() {
 }
 install_managed_file "$TEMPLATE_SOURCE" "$TEMPLATE_TARGET" 0644
 install_managed_file "$GENERATOR_SOURCE" "$GENERATOR_TARGET" 0755
+[[ ! -L "$MATUGEN_CONFIG" ]] || fail "the existing Matugen config is a symlink; it was preserved."
+if [[ -e "$MATUGEN_CONFIG" ]]; then
+  [[ -f "$MATUGEN_CONFIG" ]] || fail "the existing Matugen config is not a regular file; it was preserved."
+fi
+
+# First-run fallback only. An existing valid overlay keeps its current dynamic
+# palette when this setup helper is run again.
+bash "$GENERATOR_TARGET" --fallback
 
 mkdir -p -- "$MATUGEN_DIR" "$TEMPLATE_DIR" "$STATE_ROOT"
 chmod 700 -- "$STATE_ROOT"
@@ -124,13 +132,16 @@ except tomllib.TOMLDecodeError as exc:
 
 parent = os.path.dirname(config_path)
 os.makedirs(parent, mode=0o700, exist_ok=True)
-backup_path = os.path.join(
-    os.path.dirname(output_path),
-    "matugen-config-backup-" + str(os.getpid()) + ".toml",
-)
+backup_path = None
 temporary = None
 try:
     if original:
+        descriptor, backup_path = tempfile.mkstemp(
+            prefix="matugen-config-backup-",
+            suffix=".toml",
+            dir=os.path.dirname(output_path),
+        )
+        os.close(descriptor)
         shutil.copy2(config_path, backup_path)
         os.chmod(backup_path, 0o600)
     descriptor, temporary = tempfile.mkstemp(prefix=".config.toml.cronos.", dir=parent)
@@ -155,10 +166,6 @@ PY
 then
   fail "Matugen configuration was not changed."
 fi
-
-# Create a blue fallback first; the Matugen post-hook replaces it after the
-# next wallpaper-driven palette generation using an approved hue family.
-bash "$GENERATOR_TARGET" --fallback
 
 say "Papirus-Dark overlay is ready as Cronos-Papirus-Dark."
 say "DMS/Matugen will refresh its folder accent after wallpaper changes."
