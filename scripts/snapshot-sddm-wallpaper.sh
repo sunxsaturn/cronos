@@ -52,13 +52,7 @@ CALLING_UID="${SUDO_UID:-$EUID}"
 [[ "$CALLING_UID" =~ ^[0-9]+$ ]] || fail "the calling user's UID is unavailable."
 [[ "$CALLING_UID" -ne 0 ]] || fail "run this command from the desktop user's account."
 PASSWD_ENTRY="$("$GETENT_BIN" passwd "$CALLING_UID")" || fail "could not identify the calling desktop user."
-USER_NAME="${PASSWD_ENTRY%%:*}"
-PASSWD_REST="${PASSWD_ENTRY#*:}"
-PASSWD_REST="${PASSWD_REST#*:}"
-PASSWD_REST="${PASSWD_REST#*:}"
-PASSWD_REST="${PASSWD_REST#*:}"
-PASSWD_REST="${PASSWD_REST#*:}"
-PASSWD_HOME="${PASSWD_REST%%:*}"
+IFS=: read -r USER_NAME _ _ _ _ PASSWD_HOME _ <<< "$PASSWD_ENTRY"
 [[ -n "$PASSWD_HOME" && "$PASSWD_HOME" == /* && "$PASSWD_HOME" != "/" ]] ||
   fail "the calling user's home directory is invalid."
 [[ -z "$REQUESTED_HOME" || "$REQUESTED_HOME" == "$PASSWD_HOME" ]] ||
@@ -154,12 +148,16 @@ IFS= read -r answer </dev/tty || fail "could not read explicit approval."
   fail "the snapshot destination must remain the private Cronos SDDM directory."
 [[ ! -L /var/lib/cronos && ! -L "$TARGET_DIR" ]] ||
   fail "the Cronos snapshot directory is a symlink; no files were changed."
-if [[ -e /var/lib/cronos ]]; then
-  [[ -d /var/lib/cronos ]] || fail "/var/lib/cronos is not a directory."
-fi
-if [[ -e "$TARGET_DIR" ]]; then
-  [[ -d "$TARGET_DIR" ]] || fail "the SDDM snapshot destination is not a directory."
-fi
+for managed_dir in /var/lib/cronos "$TARGET_DIR"; do
+  if [[ -e "$managed_dir" ]]; then
+    [[ -d "$managed_dir" ]] || fail "$managed_dir is not a directory."
+    [[ "$("$STAT_BIN" -c %u -- "$managed_dir")" == 0 ]] ||
+      fail "$managed_dir is not root-owned; it was preserved."
+    mode="$("$STAT_BIN" -c %a -- "$managed_dir")"
+    [[ "$mode" =~ ^[0-7]{3,4}$ ]] || fail "cannot verify permissions on $managed_dir."
+    (( (8#$mode & 0022) == 0 )) || fail "$managed_dir is group/world writable; it was preserved."
+  fi
+done
 if [[ -e "$TARGET" || -L "$TARGET" ]]; then
   [[ -f "$TARGET" && ! -L "$TARGET" ]] ||
     fail "the existing SDDM snapshot is not a regular file; it was preserved."
