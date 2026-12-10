@@ -67,6 +67,8 @@ jobs:
         run: bash tests/test-install-cronos.sh
       - name: Test the public installer bootstrap and exact-commit CI gate
         run: bash tests/test-public-installer.sh
+      - name: Test the documented one-command curl bootstrap wrapper
+        run: bash tests/test-bootstrap-wrapper.sh
       - name: Test verified pre-desktop Timeshift restore point
         run: bash tests/test-create-install-snapshot.sh
       - name: Test automatic first-login acceptance
