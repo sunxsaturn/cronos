@@ -71,7 +71,7 @@ Mandatory utilities and integrations:
 - Hyprpolkitagent
 - NetworkManager and BlueZ, subject to DMS integration
 - Hyprland-compatible Wayland portals
-- GameMode for supported games, activated only for game processes; no MangoHud
+- No GameMode or MangoHud; use Steam with only the required official 32-bit graphics/audio compatibility packages.
 
 Do not add a graphical software store. Install the approved application set from the installer. Verify package names and repository availability at implementation time. Optional Flatpak apps must be separately justified and minimally permissioned.
 
@@ -231,7 +231,7 @@ Use PipeWire/WirePlumber only. Do not add a second audio server.
 - Do not install Hypridle or Swayidle.
 - Use AMD P-State/EPP performance preference only when supported and verified.
 - Preserve all CPU/GPU thermal, current, and firmware protections.
-- Use GameMode for supported games as selected, with only temporary game-scoped optimization. Do not install MangoHud or persistent overlays.
+- Do not install GameMode or MangoHud. Keep gaming integrations limited to the approved Steam, graphics and audio stack.
 - Do not automatically alter BIOS/UEFI voltage, PBO, Curve Optimizer, EXPO, GPU voltage, power limits, or clocks. Any later tuning requires verified hardware access, a validated plan, stability testing, and recovery procedures.
 
 ## 15. Security, snapshots, and updates
