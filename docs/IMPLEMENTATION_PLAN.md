@@ -22,6 +22,8 @@
 - [x] Added Thunar preference configuration with dry-run, explicit apply, path containment, private backup, rollback and idempotency tests.
 - [x] Added DMS-native Matugen theming defaults for GTK/Qt, DMS Papirus icon selection, Kitty live theme includes and ANSI-driven Starship prompt colors.
 - [x] Added a user-owned Cronos-Papirus-Dark overlay that inherits official Papirus-Dark and replaces only generic folder icons. A DMS/Matugen custom template and post-hook constrain accents to red/green/blue/purple, preserve existing overlays and user icons, and have mocked regression coverage; visual GTK/Qt acceptance remains open.
+- [x] Selected the official Vimix XCursor theme at 24 px for the compositor and GTK settings. No HYPRCURSOR_THEME is set because the approved Arch package does not provide a matching Hyprcursor theme; cross-toolkit visual validation remains open.
+- [x] Added a user-owned Cronos-Papirus-Dark overlay that inherits official Papirus-Dark and replaces only generic folder icons. A DMS/Matugen custom template and post-hook constrain accents to red/green/blue/purple, preserve existing overlays and user icons, and have mocked regression coverage; visual GTK/Qt acceptance remains open.
 - [x] Added first-run DMS power safety defaults using supported IPC, with one-time application, verification, and preservation of existing user profiles.
 - [x] Changed CI so every job runs exclusively on the owner's physical Arch machine; GitHub-hosted runners and pull-request triggers are disabled.
 - [x] Added Bash syntax, repository safety, package-source, screenshot, deployer, DMS-session and Thunar tests to the owner-machine workflow.
@@ -43,6 +45,7 @@
 - [ ] Complete the graphical OCR acceptance test: export a distinct searchable PDF, verify search/text selection in Papers, and confirm the source PDF is byte-identical afterwards.
 - [ ] Complete audio-device behavior and verify Easy Effects profile persistence/background processing; finish remaining appearance and maintenance integrations.
 - [ ] Validate GTK/Qt/Kitty theme propagation and Papirus icon consistency across native/Flatpak/XWayland apps in the physical session.
+- [ ] Validate Vimix pointer appearance and the 24 px size in Hyprland, GTK, Qt, Electron/Chromium and XWayland; retain XCursor fallback until a matching Vimix Hyprcursor package is officially available.
 - [ ] Validate wallpaper-triggered Matugen palette changes and Cronos-Papirus-Dark folder rendering in Thunar, GTK4, Qt and XWayland applications; confirm application logos and upstream Papirus assets remain unchanged.
 - [ ] Complete fresh-install, repeat-run, storage-safety, and physical AMD hardware validation.
 - [ ] Tag and publish a v1 release only after all release gates pass.
@@ -75,7 +78,7 @@
 ## Stage 4 — Personalization
 
 - Matugen wallpaper generation and consumers.
-- Papirus-Dark overlay generation and rollback.
+- [x] Papirus-Dark folder overlay generation and rollback; only the two generic folder icons are overridden.
 - Font/cursor consistency, SDDM wallpaper snapshot, DMS panel, window appearance, animation and keybinding controls.
 - Preserve local wallpaper files and active wallpaper across reboot.
 
@@ -87,7 +90,8 @@
 - [x] Added an original Qt6 SDDM greeter theme with masked password input, session/layout selectors, translucent styling, live clock and a bundled SVG fallback; the guarded installer preserves existing theme selections and creates only a new drop-in.
 - [x] Added a DMS launcher that snapshots the current wallpaper into a root-owned SDDM asset only after explicit confirmation; it validates image contents, source ownership, home/approved SSD path containment, and the SSD UUID. Source wallpapers remain untouched.
 - [x] Declared Python, sudo, Qt6 SVG and Qt6 image-format plugins as required official packages because the installer helpers, SDDM fallback and selected wallpaper formats rely on them.
-- [x] Owner-machine CI run #231 passed all 32 workflow steps, including fresh official package/dependency resolution, Timeshift safety tests, SDDM theme/wallpaper tests and conditional QML lint. No package installation or system configuration mutation occurred.
+- [x] Owner-machine CI run #231 passed all required automated tests; Qt6 QML lint, Lua validation and ShellCheck were explicitly skipped because those tools/components were not installed. No package installation or system configuration mutation occurred.
+- [x] Owner-machine CI run #270 passed all 34 workflow steps, including official package/dependency resolution, DMS session deployment, Timeshift safety, SDDM theme/wallpaper, Papirus overlay, Matugen config, theme integration and Thunar regression tests. QML lint, Lua and ShellCheck were explicitly skipped because optional tools/components were unavailable. No package installation or system configuration mutation occurred.
 - [ ] Validate Timeshift initialization and a real update on a fresh minimal Arch installation; verify the snapshot target is the root UUID and never perform a real upgrade without explicit approval.
 - [ ] Validate the DMS Timeshift launcher graphically, including sudo authentication, explicit confirmation, and cancellation without modifying existing configuration.
 - [ ] Preview the SDDM theme with `sddm-greeter-qt6 --test-mode`, verify the current wallpaper snapshot, test session/layout selection and complete a real login on the fresh Arch system.
