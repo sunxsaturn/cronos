@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Cronos Thunar Volume Manager
+Comment=Keep Thunar ready to mount and safely eject removable drives.
+TryExec=/usr/bin/thunar
+Exec=/usr/bin/thunar --daemon
+Icon=drive-removable-media
+Terminal=false
+StartupNotify=false
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
