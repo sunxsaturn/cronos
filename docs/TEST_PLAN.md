@@ -48,8 +48,10 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
     Open the DMS launcher, confirm the helper requests authentication and exact approval, and verify cancellation and an existing unsafe config leave files unchanged.
 17. No idle lock/screen blanking/monitor power-off/suspend/hibernate.
 18. Timeshift restore and configuration rollback tested without touching personal file backups.
-19. GameMode activates only for supported game sessions; no MangoHud.
-20. Firewall networking acceptance: DHCPv4/v6, DNS, IPv6 neighbour/router discovery, VPNs and normal outbound traffic; verify DHCPv4/v6, DNS and IPv6 router discovery work while no unsolicited application ports are exposed.
+19. Confirm GameMode and MangoHud are absent from manifests, installed package selection, autostart and game launch integrations.
+20. Heroic and Whatsie: install only from the approved per-user Flathub manifest; validate DMS launcher discovery, Heroic's built-in Wine/Proton manager, narrow Steam-library access when needed, and Whatsie's Wayland portal permissions/notifications. Do not enable AUR/Flatpak automatic updates or grant broad filesystem/camera/microphone permissions by default.
+21. Flatpak fallback permissions: verify only the two approved IDs are installed per-user, Flathub's GPG key is trusted, mismatched remotes are refused, and repeat runs do not reinstall apps.
+22. Firewall networking acceptance: DHCPv4/v6, DNS, IPv6 neighbour/router discovery, VPNs and normal outbound traffic; verify DHCPv4/v6, DNS and IPv6 router discovery work while no unsolicited application ports are exposed.
 21. Actual AMD hardware benchmark/stability/thermal validation.
 
 ## Physical hardware gate
