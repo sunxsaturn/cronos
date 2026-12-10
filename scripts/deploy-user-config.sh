@@ -42,6 +42,7 @@ fi
 command -v realpath >/dev/null 2>&1 || fail "realpath is required."
 command -v install >/dev/null 2>&1 || fail "install (coreutils) is required."
 command -v flock >/dev/null 2>&1 || fail "flock (util-linux) is required."
+command -v stat >/dev/null 2>&1 || fail "stat (coreutils) is required."
 
 HOME_REAL="$(realpath -e -- "$HOME")"
 declare -a sources=(
@@ -115,7 +116,11 @@ for i in "${!sources[@]}"; do
   elif [[ -f "$target" && -s "$target" ]]; then
     actions[i]="skip-nonempty"
   elif [[ -f "$target" ]]; then
-    actions[i]="backup-empty"
+    if [[ "$(stat -c %h -- "$target")" != "1" ]]; then
+      actions[i]="skip-hardlink"
+    else
+      actions[i]="backup-empty"
+    fi
   else
     actions[i]="create"
   fi
@@ -207,7 +212,7 @@ for i in "${!sources[@]}"; do
 
   # Re-check immediately before writing; do not clobber a file created since preview.
   if [[ -e "$target" || -L "$target" ]]; then
-    if [[ "$action" == "backup-empty" && -f "$target" && ! -s "$target" ]]; then
+    if [[ "$action" == "backup-empty" && -f "$target" && ! -s "$target" && "$(stat -c %h -- "$target")" == "1" ]]; then
       :
     else
       printf 'SKIP (changed since preview): %s\n' "$rel" >&2
