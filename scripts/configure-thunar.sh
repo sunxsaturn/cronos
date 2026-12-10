@@ -61,21 +61,22 @@ declare -a paths=(
   "/automount-media/enabled"
   "/autobrowse/enabled"
   "/autoopen/enabled"
+  "/autorun/enabled"
 )
 declare -a types=(
   "string" "string" "string" "bool" "bool" "bool" "bool" "string" "string" "bool"
-  "bool" "bool" "bool" "bool"
+  "bool" "bool" "bool" "bool" "bool"
 )
 declare -a channels=(
   "thunar" "thunar" "thunar" "thunar" "thunar" "thunar" "thunar" "thunar" "thunar" "thunar"
-  "thunar-volman" "thunar-volman" "thunar-volman" "thunar-volman"
+  "thunar-volman" "thunar-volman" "thunar-volman" "thunar-volman" "thunar-volman"
 )
 declare -a values=(
   "ThunarDetailsView"
   "THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED"
   "THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED"
   "false" "false" "false" "true" "THUNAR_COLUMN_NAME" "GTK_SORT_ASCENDING" "true"
-  "true" "true" "false" "false"
+  "true" "true" "false" "false" "false"
 )
 declare -a descriptions=(
   "Detailed list view"
@@ -92,6 +93,7 @@ declare -a descriptions=(
   "Mount removable media when inserted"
   "Do not automatically browse mounted media"
   "Do not automatically open inserted media"
+  "Never autorun commands from inserted media"
 )
 declare -a was_present=()
 declare -a old_types=()
