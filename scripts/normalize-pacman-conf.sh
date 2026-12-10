@@ -28,8 +28,14 @@ for command_name in "$PACMAN_CONF_BIN" awk cmp cp chmod chown mktemp mv rm dirna
 done
 [[ -f "$PACMAN_CONF_FILE" && ! -L "$PACMAN_CONF_FILE" && -r "$PACMAN_CONF_FILE" ]] ||
   fail "pacman.conf is missing, unreadable, or a symlink; it was preserved."
-repo_output="$("$PACMAN_CONF_BIN" --config "$PACMAN_CONF_FILE" --repo-list 2>&1)" ||
-  fail "cannot read enabled pacman repositories: $repo_output"
+repo_output="$(awk '
+/^[[:space:]]*\[[^]]+\][[:space:]]*(#.*)?$/ {
+  name = $0
+  sub(/^[[:space:]]*\[/, "", name)
+  sub(/\].*$/, "", name)
+  if (name != "options") print name
+}' "$PACMAN_CONF_FILE")" ||
+  fail "cannot inspect the configured repository sections: $PACMAN_CONF_FILE"
 declare -a unsupported=()
 while IFS= read -r repo; do
   [[ -n "$repo" ]] || continue
@@ -82,11 +88,15 @@ function add_body(value) {
   if (current == "options") {
     if (lower ~ /^[[:space:]]*include[[:space:]]*=/)
       disabled = disabled "# [cronos-disabled] disabled options Include: " line "\n"
+    else if (lower ~ /^[[:space:]]*siglevel[[:space:]]*=/)
+      disabled = disabled "# [cronos-disabled-security-override] replaced global signature policy: " line "\n"
     else add_body(line)
   } else if (current == "core" || current == "extra" || current == "multilib") {
     if (lower ~ /^[[:space:]]*(server|include)[[:space:]]*=/)
       disabled = disabled "# [cronos-disabled-source] [" current "] " line "\n"
-    else if (lower ~ /^[[:space:]]*(siglevel|usage)[[:space:]]*=/ || line ~ /^[[:space:]]*($|#)/)
+    else if (lower ~ /^[[:space:]]*siglevel[[:space:]]*=/)
+      disabled = disabled "# [cronos-disabled-security-override] [" current "] " line "\n"
+    else if (lower ~ /^[[:space:]]*usage[[:space:]]*=/ || line ~ /^[[:space:]]*($|#)/)
       add_body(line)
     else
       disabled = disabled "# [cronos-disabled] unsupported directive in [" current "]: " line "\n"
@@ -97,6 +107,7 @@ function add_body(value) {
 END {
   print "[options]"
   printf "%s", options
+  print "SigLevel = Required DatabaseOptional"
   count = split("core extra multilib", repos, " ")
   for (i = 1; i <= count; i++) {
     current = repos[i]
