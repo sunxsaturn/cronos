@@ -8,9 +8,11 @@ The package manifest includes Thunar, GVfs, UDisks2, Thunar Volume Manager, Tumb
 
 ## Preference configurator
 
-scripts/configure-thunar.sh is a user-scoped, dry-run-first helper. It checks that the Thunar Xfconf channel is reachable and limits changes to that channel. Defaults include detailed view, name/size/type/modified columns, alphabetical ascending sorting, folders first, hidden files off, double-click activation, Trash-oriented deletion, and restoring the previous tabs.
+scripts/configure-thunar.sh is a user-scoped, dry-run-first helper. It checks that the Thunar Xfconf channel is reachable and updates only the selected properties in the `thunar` and `thunar-volman` channels. Defaults include detailed view, name/size/type/modified columns, alphabetical ascending sorting, folders first, hidden files off, double-click activation, Trash-oriented deletion, and restoring the previous tabs. Thunar Volman is set to automount removable drives and inserted media, while automatic browsing and opening are disabled.
 
-Before applying, it backs up the original presence, type, and value of each selected preference under ~/.local/state/cronos/thunar/ with private directory permissions. Failed writes are rolled back in reverse order. Re-running an already-correct configuration creates no redundant backup.
+The DMS session autostarts `thunar --daemon` through `config/autostart/cronos-thunar-volman.desktop` so Thunar's volume integration is available when devices are connected or inserted. UDisks2/GVfs provide the actual mount/eject backend; devices are not silently opened in new windows.
+
+Before applying, the configurator backs up the original presence, type, and value of each selected property across both Xfconf channels under `~/.local/state/cronos/thunar/` with private directory permissions. Failed writes are rolled back in reverse order, including across channels. Re-running an already-correct configuration creates no redundant backup.
 
 ## Archive workflow acceptance
 
@@ -22,7 +24,8 @@ Physical-session acceptance remains required:
 3. Create a ZIP from a selection and reopen it in Thunar.
 4. Repeat extraction and creation with a 7z archive.
 5. Confirm conflicts use the normal graphical prompt and originals remain unchanged.
-6. Confirm removable storage can be safely ejected from Thunar's sidebar.
+6. Insert a USB drive and confirm it mounts automatically without opening a folder window.
+7. Confirm removable storage can be safely ejected from Thunar's sidebar.
 
 The automated test uses a mock Xfconf command. It does not inspect a live context menu, so CI alone does not satisfy graphical acceptance.
 
