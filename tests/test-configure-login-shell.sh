@@ -33,7 +33,7 @@ cat > "$BIN/usermod" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 [[ "$#" -eq 3 && "$1" == --shell ]] || exit 92
-printf 'usermod %s %s\n' "$2" "$3" >> "$MOCK_USERMOD_LOG"
+printf 'usermod %s %s %s\n' "$1" "$2" "$3" >> "$MOCK_USERMOD_LOG"
 [[ "${MOCK_USERMOD_FAIL:-0}" != 1 ]] || exit 2
 requested="$2"
 if [[ "${MOCK_USERMOD_MISSET_FIRST:-0}" == 1 && ! -e "${MOCK_USERMOD_FIRST_DONE:-/nonexistent-cronos-test-marker}" ]]; then
