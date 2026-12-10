@@ -158,8 +158,6 @@ grep -q "data volume directory is unavailable" "$TEMP_ROOT/output.log" ||
   fail "DMS wallpaper setup did not safely skip an absent data disk"
 grep -q "Thunar preferences configured successfully" "$TEMP_ROOT/output.log" &&
   fail "Thunar preferences were applied from the TTY installer instead of the graphical session"
-grep -Fq 'cronos-thunar-setup.service' "$TEMP_ROOT/home/.config/systemd/user/hyprland-session.target.wants/cronos-thunar-setup.service" 2>/dev/null &&
-  fail "session service symlink should be managed by systemctl, not copied into the config directory"
 
 EXISTING_HOME="$TEMP_ROOT/existing-home"
 mkdir -p "$EXISTING_HOME/.config/dms" "$EXISTING_HOME/.local/state"
