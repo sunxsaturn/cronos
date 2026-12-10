@@ -29,6 +29,8 @@ GENERATOR_SOURCE="$ROOT/scripts/generate-papirus-overlay.sh"
 GENERATOR_TARGET="$HOME_REAL/.local/libexec/cronos/generate-papirus-overlay.sh"
 STATE_ROOT="$(realpath -m -- "$STATE_REAL/cronos")"
 
+[[ ! -L "$MATUGEN_CONFIG" ]] || fail "the existing Matugen config is a symlink; it was preserved."
+
 assert_home_path() {
   local path="$1" resolved
   resolved="$(realpath -m -- "$path")"
