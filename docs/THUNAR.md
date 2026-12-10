@@ -8,7 +8,7 @@ The package manifest includes Thunar, GVfs, UDisks2, Thunar Volume Manager, Tumb
 
 ## Preference configurator
 
-scripts/configure-thunar.sh is a user-scoped, dry-run-first helper. It checks that the Thunar Xfconf channel is reachable and updates only the selected properties in the `thunar` and `thunar-volman` channels. Defaults include detailed view, name/size/type/modified columns, alphabetical ascending sorting, folders first, hidden files off, double-click activation, Trash-oriented deletion, and restoring the previous tabs. Thunar Volman is set to automount removable drives and inserted media, while automatic browsing and opening are disabled.
+scripts/configure-thunar.sh is a user-scoped, dry-run-first helper. It checks that the Thunar Xfconf channel is reachable and updates only the selected properties in the `thunar` and `thunar-volman` channels. Defaults include detailed view, name/size/type/modified columns, alphabetical ascending sorting, folders first, hidden files off, double-click activation, Trash-oriented deletion, and restoring the previous tabs. Thunar Volman is set to automount removable drives and inserted media, while automatic browsing, opening, and autorun are disabled.
 
 The DMS session autostarts `thunar --daemon` through `config/autostart/cronos-thunar-volman.desktop` so Thunar's volume integration is available when devices are connected or inserted. UDisks2/GVfs provide the actual mount/eject backend; devices are not silently opened in new windows.
 
