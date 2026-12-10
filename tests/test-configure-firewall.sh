@@ -77,8 +77,8 @@ run_firewall() {
     MOCK_CONFLICT_UNIT="${MOCK_CONFLICT_UNIT:-}" \
     MOCK_SYSTEMD_VERIFY_FAIL="${MOCK_SYSTEMD_VERIFY_FAIL:-0}" \
     MOCK_ENABLE_FAIL="${MOCK_ENABLE_FAIL:-0}" \
-    CRONOS_FIREWALL_CONFIG_DIR="$root/cronos" \
-    CRONOS_FIREWALL_CONFIG_FILE="$root/cronos/firewall.nft" \
+    CRONOS_FIREWALL_CONFIG_DIR="${MOCK_CONFIG_DIR:-$root/cronos}" \
+    CRONOS_FIREWALL_CONFIG_FILE="${MOCK_CONFIG_FILE:-$root/cronos/firewall.nft}" \
     CRONOS_FIREWALL_UNIT_FILE="$root/systemd/cronos-firewall.service" \
     CRONOS_FIREWALL_NFT="$BIN/nft" \
     CRONOS_FIREWALL_SYSTEMCTL="$BIN/systemctl" \
@@ -101,11 +101,16 @@ fi
 grep -Fq -- '--apply requires root' "$TMP/unprivileged.log" || fail "root-only apply guard was not enforced"
 pass "firewall apply requires root"
 
-if MOCK_ALLOW_TEST_PATHS=0 CRONOS_FIREWALL_CONFIG_DIR="$TMP/untrusted" run_firewall unsafe-path --dry-run > "$TMP/unsafe-path.log" 2>&1; then
+if MOCK_ALLOW_TEST_PATHS=0 MOCK_CONFIG_DIR="$TMP/untrusted" MOCK_CONFIG_FILE="$TMP/untrusted/firewall.nft" run_firewall unsafe-path --dry-run > "$TMP/unsafe-path.log" 2>&1; then
   fail "a production destination override was accepted"
 fi
 grep -Fq 'production firewall destinations are fixed' "$TMP/unsafe-path.log" || fail "production destination refusal was not reported"
 pass "production firewall destinations and system binaries are fixed outside test mode"
+
+if env CRONOS_FIREWALL_NFT="$BIN/nft" bash "$SCRIPT" --dry-run > "$TMP/unsafe-tool.log" 2>&1; then
+  fail "a production firewall executable override was accepted"
+fi
+grep -Fq 'production firewall tools must use the verified Arch system binaries' "$TMP/unsafe-tool.log" || fail "production tool-path refusal was not reported"
 
 if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/dev/null 2>&1; then
   if MOCK_ROOT_NAMESPACE=1 MOCK_NFT_RULESET=$'table inet existing {\n}\n' run_firewall occupied --apply --yes > "$TMP/occupied.log" 2>&1; then
