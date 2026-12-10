@@ -4,6 +4,7 @@ umask 077
 
 MODE="dry-run"
 CONFIRM_YES=0
+TEST_MODE="${CRONOS_SDDM_THEME_TEST_MODE:-0}"
 fail() { printf 'cronos SDDM theme setup: ERROR: %s\n' "$*" >&2; exit 1; }
 say() { printf 'cronos SDDM theme setup: %s\n' "$*"; }
 usage() {
@@ -35,8 +36,20 @@ THEME_DIR="${CRONOS_SDDM_THEME_DIR:-$THEME_PARENT/cronos}"
 MAIN_CONFIG="${CRONOS_SDDM_MAIN_CONFIG:-/etc/sddm.conf}"
 CONFIG_DIR="${CRONOS_SDDM_CONFIG_DIR:-/etc/sddm.conf.d}"
 CONFIG_FILE="${CRONOS_SDDM_CONFIG_FILE:-$CONFIG_DIR/50-cronos-theme.conf}"
-GREETER="${CRONOS_SDDM_GREETER:-}"
+GREETER="${CRONOS_SDDM_GREETER:-/usr/bin/sddm-greeter-qt6}"
 COMPONENTS="${CRONOS_SDDM_COMPONENTS:-/usr/lib/qt6/qml/SddmComponents/qmldir}"
+
+if [[ "$TEST_MODE" != "1" ]]; then
+  [[ "$THEME_SOURCE" == "$ROOT/config/sddm/cronos" &&
+     "$THEME_PARENT" == "/usr/share/sddm/themes" &&
+     "$THEME_DIR" == "/usr/share/sddm/themes/cronos" &&
+     "$MAIN_CONFIG" == "/etc/sddm.conf" &&
+     "$CONFIG_DIR" == "/etc/sddm.conf.d" &&
+     "$CONFIG_FILE" == "/etc/sddm.conf.d/50-cronos-theme.conf" &&
+     "$GREETER" == "/usr/bin/sddm-greeter-qt6" &&
+     "$COMPONENTS" == "/usr/lib/qt6/qml/SddmComponents/qmldir" ]] ||
+    fail "production SDDM theme paths and greeter are fixed."
+fi
 
 for command_name in realpath grep find mktemp cp chown chmod install ln rm mkdir mv; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
