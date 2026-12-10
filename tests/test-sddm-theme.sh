@@ -105,4 +105,44 @@ grep -Fq -- '--apply requires root' "$TMP/nonroot-apply.log" || fail "root-only 
 [[ ! -e "$TARGET" && ! -e "$DROPIN" ]] || fail "unprivileged apply created system files"
 pass "applying the SDDM theme is root-only"
 
+# Exercise a successful first-time installation in an isolated rootless user
+# namespace when the host allows unprivileged user namespaces. All destinations
+# remain beneath this test's temporary directory.
+if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/dev/null 2>&1; then
+  APPLY_ROOT="$TMP/namespace-apply"
+  APPLY_THEMES="$APPLY_ROOT/themes"
+  APPLY_CONFIG="$APPLY_ROOT/etc/sddm.conf.d"
+  APPLY_MAIN="$APPLY_ROOT/etc/sddm.conf"
+  APPLY_DROPIN="$APPLY_CONFIG/50-cronos-theme.conf"
+  APPLY_TARGET="$APPLY_THEMES/cronos"
+  mkdir -p "$APPLY_ROOT/etc"
+  unshare --user --map-root-user -- env \
+    CRONOS_SDDM_THEME_SOURCE="$THEME" \
+    CRONOS_SDDM_THEME_PARENT="$APPLY_THEMES" \
+    CRONOS_SDDM_THEME_DIR="$APPLY_TARGET" \
+    CRONOS_SDDM_MAIN_CONFIG="$APPLY_MAIN" \
+    CRONOS_SDDM_CONFIG_DIR="$APPLY_CONFIG" \
+    CRONOS_SDDM_CONFIG_FILE="$APPLY_DROPIN" \
+    CRONOS_SDDM_GREETER="$GREETER" \
+    CRONOS_SDDM_COMPONENTS="$QML/qmldir" \
+    bash "$SCRIPT" --apply --yes > "$TMP/namespace-apply.log" ||
+      fail "the confirmed isolated first-time SDDM installation failed"
+  [[ -f "$APPLY_TARGET/.cronos-managed" ]] || fail "installed theme marker is missing"
+  grep -Fqx 'cronos-sddm-theme-v1' "$APPLY_TARGET/.cronos-managed" ||
+    fail "installed theme marker content is invalid"
+  cmp -s "$THEME/Main.qml" "$APPLY_TARGET/Main.qml" ||
+    fail "installed greeter source does not match the repository source"
+  grep -Fqx '[Theme]' "$APPLY_DROPIN" || fail "new SDDM drop-in is missing its Theme section"
+  grep -Fqx 'Current=cronos' "$APPLY_DROPIN" || fail "new SDDM drop-in did not select Cronos"
+  [[ "$(stat -c %a "$APPLY_DROPIN")" == 644 ]] || fail "SDDM drop-in permissions are not 0644"
+  if find "$APPLY_THEMES" -mindepth 1 -maxdepth 1 -type d -name '.cronos-theme.*' | grep -q .; then
+    fail "successful install left behind a temporary theme staging directory"
+  fi
+  grep -Fq 'installed the original Cronos Qt6 SDDM theme' "$TMP/namespace-apply.log" ||
+    fail "successful theme installation was not reported"
+  pass "confirmed SDDM installation creates only the new theme directory and drop-in in an isolated namespace"
+else
+  printf 'SKIP: unprivileged user namespaces are unavailable; root-only SDDM installation remains an install-time acceptance gate.\n'
+fi
+
 printf '\nSDDM theme tests: PASS\n'
