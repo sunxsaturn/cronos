@@ -11,6 +11,18 @@ The desktop manifest includes `xfconf` for the reversible Thunar preference inte
 
 The helper resolves current official Arch metadata and complete dependency closures using the isolated, read-only fresh-metadata checker before offering the transaction. It uses only the official `core`, `extra` and `multilib` repositories.
 
+## Storage discovery and boot mounts
+
+`scripts/configure-storage-mounts.sh` delegates to the Python storage planner. Its default `--dry-run` scans block-device metadata with `lsblk` and reads `/etc/fstab`; it does not mount drives, create directories, or write backups.
+
+Eligible fixed local filesystems with unique UUIDs can be added beneath stable, label-derived paths under `/mnt/cronos/`. Existing mount points and UUID/PARTUUID/LABEL fstab entries are preserved. Filesystem types with native Linux read-write support are considered; FAT/exFAT/NTFS use the invoking desktop user's UID/GID. New entries use `nofail` and a finite device timeout so an absent secondary disk does not block boot.
+
+Root, boot/EFI, swap, pseudo-filesystems, unsupported/encrypted containers, read-only devices, removable USB/FireWire media, duplicate UUIDs, ambiguous mount layouts and occupied paths are skipped or reported for manual review. Removable devices are handled separately by Thunar Volume Manager/UDisks2 when connected or inserted; they are not added as permanent boot mounts.
+
+`--apply` requires root through sudo, a validated invoking desktop account, a private fstab backup, an atomic fstab update, and exact interactive confirmation `yes`; `--apply --yes` is reserved for a parent installer transaction that has already obtained approval. The helper never formats, repartitions, relabels, deletes, or changes file contents. Immediate mount failures are reported while the new `nofail` entry remains available for the next boot.
+
+The current desktop's already-mounted data SSD is preserved as-is. The all-volume apply path remains a fresh-install acceptance test; the physical runner's automated preview is read-only.
+
 ## Official multilib
 
 Steam requires 32-bit libraries. When `multilib` is disabled, the helper plans to enable only the official `/etc/pacman.d/mirrorlist` source. After explicit approval, it backs up the original `/etc/pacman.conf` with root-only permissions and atomically enables the standard multilib section. Custom multilib servers, nonstandard include paths and third-party repositories are rejected.
