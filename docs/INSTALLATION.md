@@ -24,6 +24,8 @@ After approval, the helper verifies the pacman database and performs one full `p
 
 A private state marker is created only after pacman reports complete success. It permits safe repeat runs; existing desktop stacks without that marker are refused because Cronos does not migrate another desktop environment.
 
+After the approved package transaction installs Zsh, the helper applies `/usr/bin/zsh` as the invoking `SUDO_USER` login shell. It validates the regular account and `/etc/shells`, changes no other account field, and restores the prior shell if verification fails. The current session is not restarted; the new shell takes effect at the next login.
+
 If pacman fails after multilib has been enabled, the official repository configuration is retained so any partially installed 32-bit packages remain resolvable. The state marker is not written, and the helper reports the failure rather than claiming a completed installation.
 
 ## Validation boundaries
