@@ -49,13 +49,20 @@ output="${@: -1}"
 printf 'mock-xcursor\n' > "$output"
 STUB
 fi
+cat > "$BIN/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf '%s\\n' "$*" >> "${CRONOS_CURSOR_HYPRCTL_LOG:?}"
+[[ "$*" == "setcursor Cronos-Dynamic-Cursor 24" ]]
+STUB
 chmod 0755 "$BIN/"* 2>/dev/null || true
 
 run_generator() {
-  env HOME="$HOME_DIR" XDG_DATA_HOME="$DATA" XDG_STATE_HOME="$STATE" CRONOS_CURSOR_TEST_MODE=1 CRONOS_CURSOR_TEST_PALETTE_PATH="$SDDM" PATH="$BIN:$PATH" bash "$SCRIPT" "$@"
+  env HOME="$HOME_DIR" XDG_DATA_HOME="$DATA" XDG_STATE_HOME="$STATE" CRONOS_CURSOR_TEST_MODE=1 CRONOS_CURSOR_TEST_PALETTE_PATH="$SDDM" WAYLAND_DISPLAY=wayland-cronos-test HYPRLAND_INSTANCE_SIGNATURE=cronos-test CRONOS_CURSOR_HYPRCTL_LOG="$TMP/hyprctl.log" PATH="$BIN:$PATH" bash "$SCRIPT" "$@"
 }
 
 run_generator --fallback > "$TMP/fallback.log" || fail "fallback cursor generation failed"
+grep -Fqx 'setcursor Cronos-Dynamic-Cursor 24' "$TMP/hyprctl.log" || fail "active Hyprland cursor manager was not reloaded"
 THEME="$DATA/icons/Cronos-Dynamic-Cursor"
 [[ -f "$THEME/.cronos-managed" ]] || fail "managed cursor marker is missing"
 grep -Fqx 'cronos-dynamic-cursor-v1' "$THEME/.cronos-managed" || fail "managed cursor marker is invalid"
@@ -78,6 +85,7 @@ with open(sys.argv[1],"w",encoding="utf-8") as stream:
 PY
 printf 'user-owned cursor note\n' > "$THEME/custom-note.txt"
 run_generator "$PALETTE" > "$TMP/dynamic.log" || fail "Matugen cursor update failed"
+[[ "$(grep -Fc 'setcursor Cronos-Dynamic-Cursor 24' "$TMP/hyprctl.log")" -eq 2 ]] || fail "wallpaper regeneration did not reload the live cursor manager"
 grep -Fq 'user-owned cursor note' "$THEME/custom-note.txt" || fail "user-added cursor theme file was lost"
 python3 - "$SDDM" <<'PY'
 import json,sys
