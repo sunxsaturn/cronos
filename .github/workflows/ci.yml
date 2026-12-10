@@ -101,6 +101,13 @@ jobs:
         run: bash tests/test-cronos-update.sh
       - name: Test safe Timeshift configuration initialization
         run: bash tests/test-configure-timeshift.sh
+      - name: Preview physical-root Timeshift configuration (read-only)
+        run: |
+          if command -v timeshift >/dev/null 2>&1 && [[ -r /etc/timeshift/default.json ]]; then
+            bash scripts/configure-timeshift.sh --dry-run
+          else
+            printf 'SKIP: Timeshift and its official configuration template are not installed on this runner. No system changes were made.\\n'
+          fi
 
       - name: Test DMS Matugen and toolkit theme integration
         run: bash tests/test-theme-config.sh
