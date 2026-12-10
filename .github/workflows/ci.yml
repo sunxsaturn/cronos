@@ -103,6 +103,17 @@ jobs:
         run: bash tests/test-cronos-update.sh
       - name: Test safe Timeshift configuration initialization
         run: bash tests/test-configure-timeshift.sh
+      - name: Test safe default-deny firewall setup
+        run: bash tests/test-configure-firewall.sh
+
+      - name: Validate nftables policy syntax when nft is already installed
+        run: |
+          set -Eeuo pipefail
+          if command -v nft >/dev/null 2>&1; then
+            nft --check --file config/nftables/cronos-firewall.nft
+          else
+            printf 'SKIP: nftables is not installed on the runner; mocked firewall policy tests still ran.\n'
+          fi
       - name: Test Cronos SDDM greeter and safe theme installation
         run: bash tests/test-sddm-theme.sh
 
