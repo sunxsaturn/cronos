@@ -15,12 +15,19 @@ DATA="$HOME_DIR/.local/share"
 STATE="$HOME_DIR/.local/state"
 ICON="$DATA/icons/Cronos-Papirus-Dark"
 PALETTE="$STATE/cronos/matugen-icon-palette.json"
-mkdir -p "$HOME_DIR" "$STATE/cronos"
+CURSOR_LOG="$TMP/cursor-generator.log"
+mkdir -p "$HOME_DIR" "$STATE/cronos" "$HOME_DIR/.local/libexec/cronos"
+cat > "$HOME_DIR/.local/libexec/cronos/generate-cronos-cursor.sh" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "$CRONOS_CURSOR_TEST_LOG"
+STUB
+chmod 0755 "$HOME_DIR/.local/libexec/cronos/generate-cronos-cursor.sh"
 
 run_generator() {
   HOME="$HOME_DIR" \
   XDG_DATA_HOME="$DATA" \
   XDG_STATE_HOME="$STATE" \
+  CRONOS_CURSOR_TEST_LOG="$CURSOR_LOG" \
   bash "$SCRIPT" "$@"
 }
 
@@ -39,6 +46,7 @@ rgb = tuple(int(match.group(1)[i:i+2], 16)/255 for i in (0,2,4))
 hue = colorsys.rgb_to_hsv(*rgb)[0] * 360
 assert 190 <= hue <= 255, f"first-run fallback is not blue: {hue}"
 PY
+grep -Fqx -- "--fallback" "$CURSOR_LOG" || fail "first-run fallback did not invoke the cursor generator"
 pass "first-run overlay inherits Papirus-Dark and creates only generic folder overrides"
 
 # A yellow/orange/brown source must be mapped into the approved hue families.
@@ -65,6 +73,7 @@ assert approved, f"unapproved hue {degrees}"
 assert not (10 < degrees < 90), "yellow/orange hue was not excluded"
 assert not (330 < degrees < 345), "unapproved orange-red hue was not excluded"
 PY
+grep -Fqx -- "$PALETTE" "$CURSOR_LOG" || fail "Matugen refresh did not pass its palette to the cursor generator"
 pass "yellow wallpaper accents are constrained to the approved red/green/blue/purple palette"
 
 # Neutral wallpaper palettes do not produce muddy colors.

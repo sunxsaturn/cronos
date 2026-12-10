@@ -173,6 +173,8 @@ jobs:
 
       - name: Test safe Matugen Papirus overlay generation
         run: bash tests/test-generate-papirus-overlay.sh
+      - name: Test wallpaper-derived Hyprcursor and XCursor generation
+        run: bash tests/test-generate-cronos-cursor.sh
 
       - name: Test idempotent Matugen icon palette integration
         run: bash tests/test-configure-matugen-icon-theme.sh

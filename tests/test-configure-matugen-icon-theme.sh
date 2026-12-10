@@ -16,6 +16,34 @@ STATE="$HOME_DIR/.local/state"
 DATA="$HOME_DIR/.local/share"
 
 mkdir -p "$(dirname "$CONFIG")" "$STATE/cronos"
+mkdir -p "$TMP/bin"
+cat > "$TMP/bin/hyprcursor-util" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+source_dir=""
+output_dir=""
+while (($#)); do
+  case "$1" in --create) source_dir="$2"; shift 2 ;; --output) output_dir="$2"; shift 2 ;; *) shift ;; esac
+done
+mkdir -p "$output_dir/create_Cronos-Dynamic-Cursor"
+cp -a "$source_dir/manifest.hl" "$output_dir/create_Cronos-Dynamic-Cursor/"
+cp -a "$source_dir/hyprcursors" "$output_dir/create_Cronos-Dynamic-Cursor/"
+STUB
+cat > "$TMP/bin/rsvg-convert" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+output=""
+while (($#)); do case "$1" in --output) output="$2"; shift 2 ;; *) shift ;; esac; done
+printf 'mock-png\\n' > "$output"
+STUB
+cat > "$TMP/bin/xcursorgen" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+output="${@: -1}"
+printf 'mock-xcursor\\n' > "$output"
+STUB
+chmod 0755 "$TMP/bin/"*
+
 cat > "$CONFIG" <<'TOML'
 [config]
 version_check = false
@@ -32,6 +60,9 @@ run_setup() {
   XDG_CONFIG_HOME="$HOME_DIR/.config" \
   XDG_STATE_HOME="$STATE" \
   XDG_DATA_HOME="$DATA" \
+  CRONOS_CURSOR_TEST_MODE=1 \
+  CRONOS_CURSOR_TEST_PALETTE_PATH="$TMP/sddm-palette.json" \
+  PATH="$TMP/bin:$PATH" \
   bash "$SCRIPT" "$@"
 }
 
@@ -41,6 +72,10 @@ grep -Fq 'version_check = false' "$CONFIG" || fail "existing Matugen config sect
 grep -Fq '[templates.kitty]' "$CONFIG" || fail "existing Kitty template was removed"
 [[ -f "$HOME_DIR/.config/matugen/templates/cronos-icon-palette.json" ]] || fail "Matugen template was not installed"
 [[ -x "$HOME_DIR/.local/libexec/cronos/generate-papirus-overlay.sh" ]] || fail "Papirus generator was not deployed"
+[[ -x "$HOME_DIR/.local/libexec/cronos/generate-cronos-cursor.sh" ]] || fail "dynamic cursor generator was not deployed"
+[[ -f "$DATA/icons/Cronos-Dynamic-Cursor/manifest.hl" ]] || fail "Hyprcursor theme was not generated"
+[[ -s "$DATA/icons/Cronos-Dynamic-Cursor/cursors/left_ptr" ]] || fail "XCursor pointer asset was not generated"
+[[ -s "$TMP/sddm-palette.json" ]] || fail "SDDM palette snapshot was not generated"
 [[ -f "$DATA/icons/Cronos-Papirus-Dark/index.theme" ]] || fail "first-run Papirus overlay was not generated"
 grep -Fq 'Inherits=Papirus-Dark,hicolor' "$DATA/icons/Cronos-Papirus-Dark/index.theme" || fail "generated theme does not inherit Papirus-Dark"
 
