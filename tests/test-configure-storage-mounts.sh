@@ -32,6 +32,10 @@ DATA_UUID="17245c0f-83b2-4f51-ae23-fedac9c1c7c0"
 NTFS_UUID="11111111-2222-3333-4444-555555555555"
 PROJECTS_UUID="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 EXISTING_UUID="99999999-8888-7777-6666-555555555555"
+GAMES_MOUNT="$MOUNT_ROOT/cronos/Games-Disk-${NTFS_UUID//-/}"
+PROJECTS_MOUNT="$MOUNT_ROOT/cronos/Projects-${PROJECTS_UUID//-/}"
+COLLISION_UUID="bbbbbbbb-cccc-dddd-eeee-ffffffffffff"
+COLLISION_MOUNT="$MOUNT_ROOT/cronos/Collision-${COLLISION_UUID//-/}"
 
 cat > "$LSBLK_JSON" <<JSON
 {
@@ -65,10 +69,10 @@ cat > "$LSBLK_JSON" <<JSON
       {"path":"/dev/sdh1","type":"part","fstype":"ext4","uuid":"$PROJECTS_UUID","label":"Projects","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
     ]},
     {"path":"/dev/sdi","type":"disk","children":[
-      {"path":"/dev/sdi1","type":"part","fstype":"ext4","uuid":"bbbbbbbb-cccc-dddd-eeee-ffffffffffff","label":"Collision","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+      {"path":"/dev/sdi1","type":"part","fstype":"ext4","uuid":"$COLLISION_UUID","label":"Collision","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
     ]},
     {"path":"/dev/sdj","type":"disk","children":[
-      {"path":"/dev/sdj1","type":"part","fstype":"ext4","uuid":"cccccccc-dddd-eeee-ffff-000000000000","label":"Collision Holder","ro":false,"rm":false,"tran":"sata","mountpoints":["$MOUNT_ROOT/cronos/Collision-bbbbbbbb"]}
+      {"path":"/dev/sdj1","type":"part","fstype":"ext4","uuid":"cccccccc-dddd-eeee-ffff-000000000000","label":"Collision Holder","ro":false,"rm":false,"tran":"sata","mountpoints":["$COLLISION_MOUNT"]}
     ]}
   ]
 }
@@ -84,8 +88,8 @@ FSTAB
 cp "$FSTAB" "$TMP/fstab.original"
 
 cat > "$MOUNT_MAP" <<MAP
-$NTFS_UUID	$MOUNT_ROOT/cronos/Games-Disk-11111111
-$PROJECTS_UUID	$MOUNT_ROOT/cronos/Projects-aaaaaaaa
+$NTFS_UUID	$GAMES_MOUNT
+$PROJECTS_UUID	$PROJECTS_MOUNT
 MAP
 
 cat > "$BIN/lsblk" <<'MOCK'
@@ -155,7 +159,7 @@ assert_contains "$TMP/dry-run.log" "removable device is handled by UDisks2/Thuna
 assert_contains "$TMP/dry-run.log" "read-only" "read-only filesystem was not excluded"
 assert_contains "$TMP/dry-run.log" "unsupported/non-data filesystem crypto_luks" "encrypted volume was not reported for manual handling"
 assert_contains "$TMP/dry-run.log" "already mounted at /home" "existing system mount was not preserved"
-assert_contains "$TMP/dry-run.log" "target $MOUNT_ROOT/cronos/Collision-bbbbbbbb is already mounted" "an occupied mountpoint was not detected"
+assert_contains "$TMP/dry-run.log" "target $COLLISION_MOUNT is already mounted" "an occupied mountpoint was not detected"
 cmp -s "$FSTAB" "$TMP/fstab.original" || fail "dry-run modified fstab"
 [[ ! -e "$MOUNT_ROOT/cronos" ]] || fail "dry-run created mountpoint directories"
 [[ ! -e "$BACKUPS" ]] || fail "dry-run created backups"
@@ -163,11 +167,11 @@ cmp -s "$FSTAB" "$TMP/fstab.original" || fail "dry-run modified fstab"
 printf 'PASS: dry-run discovers fixed local data volumes without changing the host\n'
 
 "$SCRIPT" --apply --yes > "$TMP/apply.log"
-assert_contains "$TMP/apply.log" "MOUNTED $MOUNT_ROOT/cronos/Games-Disk-11111111" "NTFS volume was not mounted and verified"
-assert_contains "$TMP/apply.log" "MOUNTED $MOUNT_ROOT/cronos/Projects-aaaaaaaa" "ext4 volume was not mounted and verified"
-assert_contains "$FSTAB" "UUID=$NTFS_UUID $MOUNT_ROOT/cronos/Games-Disk-11111111 ntfs3 defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 2" "NTFS fstab line or user ownership options were wrong"
-assert_contains "$FSTAB" "UUID=$PROJECTS_UUID $MOUNT_ROOT/cronos/Projects-aaaaaaaa ext4 defaults,rw,nofail,x-systemd.device-timeout=10s 0 2" "ext4 fstab line was wrong"
-[[ -d "$MOUNT_ROOT/cronos/Games-Disk-11111111" && -d "$MOUNT_ROOT/cronos/Projects-aaaaaaaa" ]] || fail "mountpoint directories were not created"
+assert_contains "$TMP/apply.log" "MOUNTED $GAMES_MOUNT" "NTFS volume was not mounted and verified"
+assert_contains "$TMP/apply.log" "MOUNTED $PROJECTS_MOUNT" "ext4 volume was not mounted and verified"
+assert_contains "$FSTAB" "UUID=$NTFS_UUID $GAMES_MOUNT ntfs3 defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 2" "NTFS fstab line or user ownership options were wrong"
+assert_contains "$FSTAB" "UUID=$PROJECTS_UUID $PROJECTS_MOUNT ext4 defaults,rw,nofail,x-systemd.device-timeout=10s 0 2" "ext4 fstab line was wrong"
+[[ -d "$GAMES_MOUNT" && -d "$PROJECTS_MOUNT" ]] || fail "mountpoint directories were not created"
 [[ -s "$SYSTEMCTL_LOG" ]] || fail "systemd manager was not reloaded after fstab changes"
 [[ "$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)" -eq 1 ]] || fail "the original fstab was not backed up"
 [[ "$(wc -l < "$MOUNT_LOG")" -eq 2 ]] || fail "the expected filesystems were not mounted exactly once"
