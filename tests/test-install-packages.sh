@@ -309,7 +309,8 @@ PACMAN
   fi
   grep -Fq 'package transaction completed successfully' "$TMP/apply.log" || fail "successful package installation was not reported"
   grep -Fq 'pacman --sync --refresh --sysupgrade --needed ' "$APPLY_ROOT/pacman.log" || fail "full system upgrade transaction was not issued"
-  ! grep -Fq -- '--noconfirm' "$APPLY_ROOT/pacman.log" || fail "unattended package confirmation was used"
+  grep -Fq -- '--noconfirm' "$APPLY_ROOT/pacman.log" || fail "automatic package confirmation was not enabled"
+  ! grep -Fq -- '--remove' "$APPLY_ROOT/pacman.log" || fail "package removal was attempted"
   grep -Fqx '[multilib]' "$APPLY_ROOT/etc/pacman.conf" || fail "official multilib was not enabled"
   grep -Fq 'Architecture = auto' "$APPLY_ROOT/etc/pacman.conf" || fail "existing pacman configuration was not preserved"
   ! grep -Fqx '[chaotic-aur]' "$APPLY_ROOT/etc/pacman.conf" || fail "third-party repository remains active"
@@ -374,7 +375,7 @@ PACMAN
   fi
   [[ -x "$PYTHON_MISSING" ]] || fail "the Python prerequisite transaction did not produce the runtime"
   first_sync="$(grep -n '^pacman --sync' "$PYTHON_BOOTSTRAP_ROOT/pacman.log" | head -n 1 | cut -d: -f2-)"
-  [[ "$first_sync" == "pacman --sync --refresh --sysupgrade --needed python" ]] ||
+  [[ "$first_sync" == "pacman --sync --refresh --sysupgrade --needed --noconfirm python" ]] ||
     fail "Python was not installed through a full Syu prerequisite transaction"
   sync_count="$(grep -c '^pacman --sync' "$PYTHON_BOOTSTRAP_ROOT/pacman.log")"
   [[ "$sync_count" -eq 2 ]] || fail "Python bootstrap and native package transaction were not both run"
