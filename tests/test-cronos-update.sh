@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$BASH_SOURCE[0]")/.." && pwd)"
 SCRIPT="$ROOT/scripts/cronos-update.sh"
-TMP="$(mktemp -d "${{TMPDIR:-/tmp}/cronos-update-test.XXXXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-update-test.XXXXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
 
 fail() { printf 'Cronos update test: FAIL: %s\n' "$*" >&2; exit 1; }
@@ -51,15 +51,15 @@ cat > "$BIN/checkupdates" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf 'checkupdates %s\n' "$*" >> "$MOCK_CALLS"
-printf '%s\n' "${{MOCK_UPDATES:-}"
-exit "${{MOCK_CHECKUPDATES_STATUS:-2}"
+printf '%s\n' "${MOCK_UPDATES:-}"
+exit "${MOCK_CHECKUPDATES_STATUS:-2}"
 MOCK
 cat > "$BIN/findmnt" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 case "$*" in
-  "-n -o FSTYPE -T /") printf '%s\n' "${{MOCK_ROOT_FSTYPE:-ext4}" ;;
-  "-n -o UUID -T /") printf '%s\n' "${{MOCK_ROOT_UUID:-cronos-root-uuid}" ;;
+  "-n -o FSTYPE -T /") printf '%s\n' "${MOCK_ROOT_FSTYPE:-ext4}" ;;
+  "-n -o UUID -T /") printf '%s\n' "${MOCK_ROOT_UUID:-cronos-root-uuid}" ;;
   *) exit 93 ;;
 esac
 MOCK
@@ -68,13 +68,13 @@ cat > "$BIN/df" <<'MOCK'
 set -Eeuo pipefail
 [[ "$*" == "-Pk /" ]] || exit 94
 printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
-printf '/dev/root 20000000 1000000 %s 5%% /\n' "${{MOCK_ROOT_FREE_KIB:-19000000}"
+printf '/dev/root 20000000 1000000 %s 5%% /\n' "${MOCK_ROOT_FREE_KIB:-19000000}"
 MOCK
 cat > "$BIN/timeshift" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf 'timeshift %s\n' "$*" >> "$MOCK_CALLS"
-if [[ "${{MOCK_TIMESHIFT_FAIL:-0}" == 1 ]]; then
+if [[ "${MOCK_TIMESHIFT_FAIL:-0}" == 1 ]]; then
   printf 'Snapshot failed\n'
   exit 1
 fi
@@ -84,9 +84,9 @@ cat > "$BIN/sudo" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf 'sudo %s\n' "$*" >> "$MOCK_CALLS"
-if [[ "${{1:-}" == "-v" ]]; then exit 0; fi
+if [[ "${1:-}" == "-v" ]]; then exit 0; fi
 command="$1"; shift
-case "${{command##*/}" in
+case "${command##*/}" in
   timeshift) exec "$MOCK_TIMESHIFT_BIN" "$@" ;;
   pacman) exec "$MOCK_PACMAN_BIN" "$@" ;;
   *) printf 'unexpected sudo command: %s\n' "$command" >&2; exit 95 ;;

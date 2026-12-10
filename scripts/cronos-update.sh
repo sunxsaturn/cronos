@@ -8,25 +8,25 @@ note() { printf '\n== %s ==\n' "$*"; }
 [[ -t 0 && -t 1 && -r /dev/tty ]] || fail "an interactive terminal is required; no update was attempted."
 [[ -n "$HOME" && -d "$HOME" ]] || fail "HOME must exist."
 
-PACMAN="$(command -v "${{CRONOS_UPDATE_PACMAN:-pacman}")" || fail "pacman is unavailable."
-PACMAN_CONF="$(command -v "${{CRONOS_UPDATE_PACMAN_CONF:-pacman-conf}")" || fail "pacman-conf is unavailable."
-CHECKUPDATES="$(command -v "${{CRONOS_UPDATE_CHECKUPDATES:-checkupdates}")" || fail "checkupdates is unavailable; install pacman-contrib."
-TIMESHIFT="$(command -v "${{CRONOS_UPDATE_TIMESHIFT:-timeshift}")" || fail "Timeshift is unavailable."
-SUDO="$(command -v "${{CRONOS_UPDATE_SUDO:-sudo}")" || fail "sudo is unavailable."
-FINDMNT="$(command -v "${{CRONOS_UPDATE_FINDMNT:-findmnt}")" || fail "findmnt is unavailable."
-DF="$(command -v "${{CRONOS_UPDATE_DF:-df}")" || fail "df is unavailable."
-PYTHON="$(command -v "${{CRONOS_UPDATE_PYTHON:-python3}")" || fail "python3 is unavailable."
-for utility in flock mkdir chmod realpath grep awk; do
+PACMAN="$(command -v "${CRONOS_UPDATE_PACMAN:-pacman}")" || fail "pacman is unavailable."
+PACMAN_CONF="$(command -v "${CRONOS_UPDATE_PACMAN_CONF:-pacman-conf}")" || fail "pacman-conf is unavailable."
+CHECKUPDATES="$(command -v "${CRONOS_UPDATE_CHECKUPDATES:-checkupdates}")" || fail "checkupdates is unavailable; install pacman-contrib."
+TIMESHIFT="$(command -v "${CRONOS_UPDATE_TIMESHIFT:-timeshift}")" || fail "Timeshift is unavailable."
+SUDO="$(command -v "${CRONOS_UPDATE_SUDO:-sudo}")" || fail "sudo is unavailable."
+FINDMNT="$(command -v "${CRONOS_UPDATE_FINDMNT:-findmnt}")" || fail "findmnt is unavailable."
+DF="$(command -v "${CRONOS_UPDATE_DF:-df}")" || fail "df is unavailable."
+PYTHON="$(command -v "${CRONOS_UPDATE_PYTHON:-python3}")" || fail "python3 is unavailable."
+for utility in flock mkdir chmod realpath grep awk tr tee; do
   command -v "$utility" >/dev/null 2>&1 || fail "required command '$utility' is missing."
 done
 
 [[ -r /etc/os-release ]] || fail "cannot verify the operating system."
 # shellcheck disable=SC1091
 source /etc/os-release
-[[ "${{ID:-}" == arch ]] || fail "full pacman upgrades are supported only on Arch Linux."
+[[ "${ID:-}" == arch ]] || fail "full pacman upgrades are supported only on Arch Linux."
 
 HOME_REAL="$(realpath -e -- "$HOME")"
-STATE_BASE="${{XDG_STATE_HOME:-$HOME_REAL/.local/state}"
+STATE_BASE="${XDG_STATE_HOME:-$HOME_REAL/.local/state}"
 STATE_REAL="$(realpath -m -- "$STATE_BASE")"
 case "$STATE_REAL/" in "$HOME_REAL/"*) ;; *) fail "XDG_STATE_HOME resolves outside HOME and was refused." ;; esac
 STATE_ROOT="$(realpath -m -- "$STATE_REAL/cronos")"
@@ -35,8 +35,12 @@ mkdir -p -- "$STATE_ROOT"
 chmod 700 -- "$STATE_ROOT"
 exec {lock_fd}>"$STATE_ROOT/update.lock"
 flock -n "$lock_fd" || fail "another Cronos update transaction is already running."
+LOG_FILE="$STATE_ROOT/update.log"
+: >> "$LOG_FILE"
+chmod 600 -- "$LOG_FILE"
+exec > >(tee -a "$LOG_FILE") 2>&1
 
-DB_LOCK="${{CRONOS_UPDATE_DB_LOCK:-/var/lib/pacman/db.lck}"
+DB_LOCK="${CRONOS_UPDATE_DB_LOCK:-/var/lib/pacman/db.lck}"
 [[ ! -e "$DB_LOCK" && ! -L "$DB_LOCK" ]] || fail "the pacman database is locked by another package operation."
 
 note "Checking official repositories and package database"
@@ -50,7 +54,7 @@ root_uuid="$("$FINDMNT" -n -o UUID -T / 2>/dev/null)" || fail "cannot determine 
 [[ "$root_fstype" == ext4 ]] || fail "system snapshots require the approved ext4 root filesystem; found '$root_fstype'."
 [[ "$root_uuid" =~ ^[[:alnum:]-]+$ ]] || fail "the root filesystem UUID is unavailable or invalid."
 
-TIMESHIFT_CONFIG="${{CRONOS_UPDATE_TIMESHIFT_CONFIG:-/etc/timeshift/timeshift.json}"
+TIMESHIFT_CONFIG="${CRONOS_UPDATE_TIMESHIFT_CONFIG:-/etc/timeshift/timeshift.json}"
 [[ -f "$TIMESHIFT_CONFIG" && ! -L "$TIMESHIFT_CONFIG" && -r "$TIMESHIFT_CONFIG" ]] ||
   fail "Timeshift is not initialized with a regular, readable configuration at $TIMESHIFT_CONFIG."
 
@@ -73,6 +77,8 @@ except (OSError, json.JSONDecodeError) as exc:
 def enabled(key):
     return str(config.get(key, False)).strip().lower() in {"true", "1", "yes"}
 
+if "do_first_run" not in config or "btrfs_mode" not in config:
+    stop("Timeshift mode and first-run state must be explicitly configured.")
 if enabled("do_first_run"):
     stop("Timeshift first-run setup is incomplete.")
 if enabled("btrfs_mode"):
@@ -103,7 +109,7 @@ then
 fi
 
 note "Checking free space and update readiness"
-MIN_FREE_KIB="${{CRONOS_UPDATE_MIN_FREE_KIB:-5242880}"
+MIN_FREE_KIB="${CRONOS_UPDATE_MIN_FREE_KIB:-5242880}"
 [[ "$MIN_FREE_KIB" =~ ^[0-9]+$ ]] || fail "the minimum free-space threshold is invalid."
 available="$("$DF" -Pk / 2>/dev/null | awk 'NR == 2 { print $4 }')"
 [[ "$available" =~ ^[0-9]+$ ]] || fail "cannot determine free space on the root filesystem."
@@ -128,7 +134,7 @@ printf 'System snapshots do not back up personal files.\n\n'
 
 read -r -p "Create the system snapshot and apply the full upgrade now? [y/N] " answer </dev/tty ||
   fail "could not read explicit update approval."
-case "${{answer,,}" in y|yes) ;; *) printf 'Update cancelled. No snapshot or package upgrade was started.\n'; exit 0 ;; esac
+case "${answer,,}" in y|yes) ;; *) printf 'Update cancelled. No snapshot or package upgrade was started.\n'; exit 0 ;; esac
 
 note "Authenticating for the approved system transaction"
 "$SUDO" -v || fail "privilege authentication was cancelled; no snapshot or upgrade was started."
@@ -141,6 +147,10 @@ snapshot_log="$("$SUDO" "$TIMESHIFT" --create --rsync --snapshot-device "$root_u
 printf '%s\n' "$snapshot_log"
 grep -Eiq 'snapshot.*saved successfully|saved successfully' <<< "$snapshot_log" ||
   fail "Timeshift did not confirm that the snapshot was saved; the upgrade was not started."
+[[ ! -e "$DB_LOCK" && ! -L "$DB_LOCK" ]] || fail "the pacman database became locked while the snapshot was being created."
+available_after_snapshot="$("$DF" -Pk / 2>/dev/null | awk 'NR == 2 { print $4 }')"
+[[ "$available_after_snapshot" =~ ^[0-9]+$ ]] || fail "cannot recheck free space after the snapshot."
+(( available_after_snapshot >= MIN_FREE_KIB )) || fail "the pre-update snapshot left less than the required free space; no package upgrade was started."
 
 note "Applying the full official Arch upgrade"
 printf 'Running pacman -Syu --needed. Review pacman prompts and transaction details carefully.\n'
