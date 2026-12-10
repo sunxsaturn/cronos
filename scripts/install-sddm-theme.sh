@@ -117,6 +117,10 @@ config_created=0
 cleanup() {
   local status=$?
   if [[ -n "$config_temp" && -e "$config_temp" ]]; then rm -f -- "$config_temp"; fi
+  if (( status == 0 )); then
+    [[ ! -d "$stage" ]] || rm -rf -- "$stage"
+    return 0
+  fi
   if [[ "$config_created" -eq 1 && -f "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] &&
      grep -Fqx '[Theme]' "$CONFIG_FILE" && grep -Fqx 'Current=cronos' "$CONFIG_FILE"; then
     rm -f -- "$CONFIG_FILE"
