@@ -39,6 +39,14 @@ case "$1" in
     }
     [[ "$*" != *--noconfirm* ]] || exit 94
     [[ "${MOCK_PACMAN_INSTALL_FAIL:-0}" != 1 ]] || exit 2
+    if [[ "${MOCK_PYTHON_BOOTSTRAP:-0}" == 1 && "$*" == "--sync --refresh --sysupgrade --needed python" ]]; then
+      [[ -n "${MOCK_PYTHON_BIN:-}" ]] || exit 96
+      cat > "$MOCK_PYTHON_BIN" <<'PYTHON_WRAPPER'
+#!/usr/bin/env bash
+exec /usr/bin/python3 "$@"
+PYTHON_WRAPPER
+      chmod +x "$MOCK_PYTHON_BIN"
+    fi
     exit 0
     ;;
   *)
@@ -302,6 +310,51 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   backup_file="$(find "$APPLY_ROOT/etc" -maxdepth 1 -name 'pacman.conf.cronos-backup.*' -print -quit)"
   [[ "$(stat -c %a "$backup_file")" == 600 ]] || fail "pacman.conf backup is not private"
   pass "approved apply enables official multilib, installs the full package set and records completion"
+
+  # A fresh minimal Arch host has no Python before its package bootstrap.
+  PYTHON_BOOTSTRAP_ROOT="$(make_fixture python-bootstrap)"
+  PYTHON_MISSING="$BIN/python-bootstrap-runtime"
+  rm -f -- "$PYTHON_MISSING"
+  if ! unshare --user --map-root-user -- env \
+      PATH="$BIN:$PATH" \
+      MOCK_PACMAN_LOG="$PYTHON_BOOTSTRAP_ROOT/pacman.log" \
+      MOCK_PYTHON_BOOTSTRAP=1 \
+      MOCK_PYTHON_BIN="$PYTHON_MISSING" \
+      SUDO_USER="$MOCK_USER" \
+      MOCK_USER="$MOCK_USER" \
+      MOCK_PASSWD="$PYTHON_BOOTSTRAP_ROOT/passwd" \
+      MOCK_USERMOD_LOG="$PYTHON_BOOTSTRAP_ROOT/usermod.log" \
+      CRONOS_LOGIN_SHELL_TEST_MODE=1 \
+      CRONOS_LOGIN_SHELL_USER="$MOCK_USER" \
+      CRONOS_LOGIN_SHELL_GETENT="$BIN/getent" \
+      CRONOS_LOGIN_SHELL_USERMOD="$BIN/usermod" \
+      CRONOS_LOGIN_SHELLS_FILE="$PYTHON_BOOTSTRAP_ROOT/shells" \
+      CRONOS_LOGIN_SHELL_LOCK="$PYTHON_BOOTSTRAP_ROOT/state/login-shell.lock" \
+      MOCK_FRESH_LOG="$PYTHON_BOOTSTRAP_ROOT/fresh.log" \
+      CRONOS_INSTALL_TEST_MODE=1 \
+      CRONOS_INSTALL_PACMAN="$BIN/pacman" \
+      CRONOS_INSTALL_PACMAN_CONF="$BIN/pacman-conf" \
+      CRONOS_INSTALL_FINDMNT="$BIN/findmnt" \
+      CRONOS_INSTALL_PYTHON="$PYTHON_MISSING" \
+      CRONOS_INSTALL_FRESH_CHECK_SCRIPT="$FRESH" \
+      CRONOS_INSTALL_PACMAN_CONF_FILE="$PYTHON_BOOTSTRAP_ROOT/etc/pacman.conf" \
+      CRONOS_INSTALL_STATE_DIR="$PYTHON_BOOTSTRAP_ROOT/state" \
+      CRONOS_INSTALL_STATE_FILE="$PYTHON_BOOTSTRAP_ROOT/state/install-state.json" \
+      CRONOS_INSTALL_LOCK_FILE="$PYTHON_BOOTSTRAP_ROOT/state/install.lock" \
+      CRONOS_INSTALL_DB_LOCK="$PYTHON_BOOTSTRAP_ROOT/state/pacman.db.lck" \
+      CRONOS_INSTALL_SYSFS_ROOT="$SYSFS" \
+      bash "$SCRIPT" --apply --yes > "$TMP/python-bootstrap.log"; then
+    fail "Python prerequisite bootstrap failed in the isolated namespace"
+  fi
+  [[ -x "$PYTHON_MISSING" ]] || fail "the Python prerequisite transaction did not produce the runtime"
+  first_sync="$(grep -n '^pacman --sync' "$PYTHON_BOOTSTRAP_ROOT/pacman.log" | head -n 1 | cut -d: -f2-)"
+  [[ "$first_sync" == "pacman --sync --refresh --sysupgrade --needed python" ]] ||
+    fail "Python was not installed through a full Syu prerequisite transaction"
+  sync_count="$(grep -c '^pacman --sync' "$PYTHON_BOOTSTRAP_ROOT/pacman.log")"
+  [[ "$sync_count" -eq 2 ]] || fail "Python bootstrap and native package transaction were not both run"
+  [[ -f "$PYTHON_BOOTSTRAP_ROOT/state/install-state.json" ]] ||
+    fail "the Python-bootstrap path did not write the completion marker"
+  pass "minimal Arch bootstraps Python via a full Syu transaction before Python-backed install helpers"
 
   # A repeat transaction is allowed only with a valid Cronos marker and must
   # not change the already-enabled multilib configuration.

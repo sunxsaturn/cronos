@@ -1,0 +1,12 @@
+[Unit]
+Description=Automatically verify the Cronos graphical session
+After=dms.service cronos-dms-safety-defaults.service cronos-thunar-setup.service
+PartOf=hyprland-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/cronos-acceptance --session
+TimeoutStartSec=90
+
+[Install]
+WantedBy=hyprland-session.target

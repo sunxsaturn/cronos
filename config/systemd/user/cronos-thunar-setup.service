@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply Cronos Thunar defaults in the Hyprland graphical session
+After=dms.service
+PartOf=hyprland-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/libexec/cronos/configure-thunar.sh --apply --yes
+TimeoutStartSec=45
+
+[Install]
+WantedBy=hyprland-session.target

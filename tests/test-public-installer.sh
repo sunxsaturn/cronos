@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(pwd)"
+ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 TMP="$(mktemp -d /tmp/cronos-public-installer-test.XXXXXXXX)"
 trap 'rm -rf -- "$TMP"' EXIT
 MOCK_REPO="$TMP/cronos-main"

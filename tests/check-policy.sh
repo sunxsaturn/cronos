@@ -11,6 +11,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 [[ -f "$INSTALLER" ]] || fail "install.sh is missing"
 [[ -f "$ROOT/scripts/configure-storage-mounts.py" ]] || fail "dynamic storage configurator is missing"
 [[ -f "$ROOT/scripts/install-flatpak-fallbacks.sh" ]] || fail "guarded Flathub fallback installer is missing"
+[[ -f "$ROOT/scripts/accept-cronos.sh" ]] || fail "automatic acceptance helper is missing"
 [[ ! -e "$ROOT/config/storage-mounts.local.tsv" ]] || fail "obsolete single-drive storage allowlist must not return"
 [[ -f "$MANIFEST_DIR/README.md" ]] || fail "manifest documentation is missing"
 
@@ -74,6 +75,10 @@ grep -Fq 'https://codeload.github.com/sunxsaturn/cronos/tar.gz/refs/heads/main' 
   fail "public entry point must download the repository archive from the canonical GitHub source"
 grep -Fq 'scripts/install-cronos.sh' "$INSTALLER" ||
   fail "public entry point must invoke the staged installer"
+grep -Fq 'scripts/accept-cronos.sh' "$ROOT/scripts/install-cronos.sh" ||
+  fail "the staged installer must run automatic acceptance"
+grep -Fq -- '--session' "$ROOT/config/systemd/user/cronos-acceptance-session.service" ||
+  fail "first-login acceptance must run as a Hyprland session service"
 grep -Fq -- '--apply </dev/tty' "$INSTALLER" ||
   fail "public entry point must route the approval prompt through the controlling terminal"
 grep -Fq 'pre-release' "$INSTALLER" ||

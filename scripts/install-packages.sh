@@ -75,11 +75,13 @@ if [[ "$TEST_MODE" != "1" ]]; then
     fail "system paths and executables are fixed outside test mode."
 fi
 
-for command_name in "$PACMAN_BIN" "$PACMAN_CONF_BIN" "$FINDMNT_BIN" "$PYTHON_BIN" "$STAT_BIN" \
+for command_name in "$PACMAN_BIN" "$PACMAN_CONF_BIN" "$FINDMNT_BIN" "$STAT_BIN" \
   realpath install cp chmod chown mktemp mv rm mkdir dirname flock awk grep date stat; do
   command -v "$command_name" >/dev/null 2>&1 ||
     fail "required command '$command_name' is missing."
 done
+PYTHON_AVAILABLE=0
+if [[ -x "$PYTHON_BIN" ]]; then PYTHON_AVAILABLE=1; fi
 [[ -f "$FRESH_CHECK_SCRIPT" && ! -L "$FRESH_CHECK_SCRIPT" ]] ||
   fail "the fresh official package checker is missing or unsafe."
 [[ -f "$LOGIN_SHELL_SCRIPT" && ! -L "$LOGIN_SHELL_SCRIPT" ]] ||
@@ -131,6 +133,8 @@ STATE_ALREADY_COMPLETE=0
 if [[ -e "$STATE_FILE" || -L "$STATE_FILE" ]]; then
   [[ -f "$STATE_FILE" && ! -L "$STATE_FILE" && -r "$STATE_FILE" ]] ||
     fail "the Cronos install-state marker is not a readable regular file; it was preserved."
+  [[ "$PYTHON_AVAILABLE" -eq 1 ]] ||
+    fail "a Cronos package-state marker exists but Python is missing; refusing to inspect or overwrite it."
   if ! "$PYTHON_BIN" - "$STATE_FILE" <<'PY'
 import json, sys
 try:
@@ -206,7 +210,11 @@ printf '  Root filesystem: %s (%s)\n' "$root_fstype" "$root_uuid"
 printf '  AMD display controller: detected\n'
 printf '  Repositories: core, extra%s\n' "$([[ "$multilib_needed" -eq 1 ]] && printf ', multilib (will enable official multilib)' || printf ', multilib')"
 printf '  Package source: official Arch repositories only\n'
-printf '  Transaction: one full pacman -Syu --needed operation\n'
+if [[ "$PYTHON_AVAILABLE" -eq 1 ]]; then
+  printf '  Transaction: one full pacman -Syu --needed operation\n'
+else
+  printf '  Transaction: first bootstrap official Python using a full pacman -Syu --needed operation, then install the approved package set with a second full upgrade transaction\n'
+fi
 printf '  Required/conditional packages (%d):\n' "${#packages[@]}"
 printf '    %s\n' "${packages[@]}"
 printf '  Optional/candidate packages: not selected\n'
@@ -220,6 +228,9 @@ bash "$FRESH_CHECK_SCRIPT"
 
 if [[ "$MODE" == "dry-run" ]]; then
   say "preview only; no package, repository, system configuration, or user file was changed."
+  if [[ "$PYTHON_AVAILABLE" -eq 0 ]]; then
+    say "Python is absent; an approved apply will first run a full system upgrade installing the official core/python package before using Python-backed helpers."
+  fi
   exit 0
 fi
 
@@ -255,6 +266,19 @@ if [[ ! -e "$STATE_DIR" ]]; then
 fi
 exec {lock_fd}>"$LOCK_FILE"
 flock -n "$lock_fd" || fail "another Cronos package transaction is already running."
+
+# A minimal Arch install may not include Python yet. Bootstrap it with a FULL
+# upgrade before invoking Python-backed configuration/state helpers.
+if [[ "$PYTHON_AVAILABLE" -eq 0 ]]; then
+  [[ ! -e "$DB_LOCK" && ! -L "$DB_LOCK" ]] ||
+    fail "the pacman database became locked before the Python prerequisite transaction."
+  say "Python is not installed; bootstrapping official core/python with a full system upgrade."
+  "$PACMAN_BIN" --sync --refresh --sysupgrade --needed python ||
+    fail "the full Arch upgrade/Python prerequisite transaction failed; no Cronos repository or user configuration was changed."
+  [[ -x "$PYTHON_BIN" ]] || fail "the Python prerequisite transaction completed but $PYTHON_BIN is still unavailable."
+  "$PYTHON_BIN" --version || fail "the installed Python runtime could not start."
+  PYTHON_AVAILABLE=1
+fi
 
 # Enable only the official multilib mirrorlist when Steam's required 32-bit
 # packages need it. Preserve the exact old configuration in a root-only backup.

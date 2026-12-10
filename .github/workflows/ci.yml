@@ -62,6 +62,8 @@ jobs:
         run: bash tests/test-install-cronos.sh
       - name: Test the public one-command installer bootstrap
         run: bash tests/test-public-installer.sh
+      - name: Test automatic first-login acceptance
+        run: bash tests/test-accept-cronos.sh
 
       - name: Test guarded Zsh login shell configuration
         run: bash tests/test-configure-login-shell.sh

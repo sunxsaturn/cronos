@@ -64,6 +64,9 @@ assert_home_destination "$LOCAL_BIN/cronos-dms-safety-defaults"
 assert_home_destination "$LOCAL_BIN/cronos-update"
 assert_home_destination "$LOCAL_BIN/cronos-timeshift-setup"
 assert_home_destination "$LOCAL_BIN/cronos-sddm-wallpaper"
+assert_home_destination "$LOCAL_BIN/cronos-acceptance"
+assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-thunar.sh"
+assert_home_destination "$HOME_REAL/.local/libexec/cronos/accept-cronos.sh"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-timeshift.sh"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/snapshot-sddm-wallpaper.sh"
 assert_home_destination "$HOME_REAL/.local/share/applications/cronos-timeshift-setup.desktop"
@@ -71,7 +74,11 @@ assert_home_destination "$HOME_REAL/.local/share/applications/cronos-sddm-wallpa
 assert_home_destination "$CONFIG_REAL/matugen/templates/cronos-icon-palette.json"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/generate-papirus-overlay.sh"
 assert_home_destination "$USER_UNITS/cronos-dms-safety-defaults.service"
+assert_home_destination "$USER_UNITS/cronos-thunar-setup.service"
+assert_home_destination "$USER_UNITS/cronos-acceptance-session.service"
 install_managed_file "$ROOT/scripts/configure-dms-safety-defaults.sh" "$LOCAL_BIN/cronos-dms-safety-defaults" 0755
+install_managed_file "$ROOT/scripts/accept-cronos.sh" "$LOCAL_BIN/cronos-acceptance" 0755
+install_managed_file "$ROOT/scripts/configure-thunar.sh" "$HOME_REAL/.local/libexec/cronos/configure-thunar.sh" 0755
 install_managed_file "$ROOT/scripts/cronos-update.sh" "$LOCAL_BIN/cronos-update" 0755
 install_managed_file "$ROOT/scripts/configure-timeshift.sh" "$HOME_REAL/.local/libexec/cronos/configure-timeshift.sh" 0644
 install_managed_file "$ROOT/scripts/cronos-timeshift-setup.sh" "$LOCAL_BIN/cronos-timeshift-setup" 0755
@@ -82,36 +89,38 @@ install_managed_file "$ROOT/config/applications/cronos-sddm-wallpaper.desktop" "
 install_managed_file "$ROOT/config/matugen/templates/cronos-icon-palette.json" "$CONFIG_REAL/matugen/templates/cronos-icon-palette.json" 0644
 install_managed_file "$ROOT/scripts/generate-papirus-overlay.sh" "$HOME_REAL/.local/libexec/cronos/generate-papirus-overlay.sh" 0755
 install_managed_file "$ROOT/config/systemd/user/cronos-dms-safety-defaults.service" "$USER_UNITS/cronos-dms-safety-defaults.service" 0644
+install_managed_file "$ROOT/config/systemd/user/cronos-thunar-setup.service" "$USER_UNITS/cronos-thunar-setup.service" 0644
+install_managed_file "$ROOT/config/systemd/user/cronos-acceptance-session.service" "$USER_UNITS/cronos-acceptance-session.service" 0644
 
-# Queue a one-time DMS policy only for a genuinely fresh DMS settings profile.
-DMS_SETTINGS="$CONFIG_REAL/dms/settings.json"
-if [[ ! -e "$DMS_SETTINGS" && ! -L "$DMS_SETTINGS" ]]; then
-  STATE_BASE="${XDG_STATE_HOME:-$HOME_REAL/.local/state}"
-  STATE_REAL="$(realpath -m -- "$STATE_BASE")"
-  case "$STATE_REAL/" in
-    "$HOME_REAL/"*) ;;
-    *) fail "XDG_STATE_HOME resolves outside HOME and was refused: $STATE_REAL" ;;
-  esac
-  STATE_ROOT="$(realpath -m -- "$STATE_REAL/cronos")"
-  case "$STATE_ROOT/" in
-    "$HOME_REAL/"*) ;;
-    *) fail "Cronos state directory resolves outside HOME and was refused: $STATE_ROOT" ;;
-  esac
-  mkdir -p -- "$STATE_ROOT"
-  chmod 700 -- "$STATE_ROOT"
-  if [[ ! -e "$STATE_ROOT/dms-safety-defaults.pending" && ! -e "$STATE_ROOT/dms-safety-defaults.applied" ]]; then
-    install -m 600 /dev/null "$STATE_ROOT/dms-safety-defaults.pending"
-    printf "Queued first-run DMS power/screen safety defaults.\n"
-  fi
+# Queue the explicitly approved no-idle/update policy even if a DMS profile
+# already exists; only the selected safety/update keys will be changed.
+[[ ! -L "$CONFIG_REAL/dms" ]] || fail "DMS configuration directory is a symlink; it was preserved."
+
+STATE_BASE="${XDG_STATE_HOME:-$HOME_REAL/.local/state}"
+STATE_REAL="$(realpath -m -- "$STATE_BASE")"
+case "$STATE_REAL/" in
+  "$HOME_REAL/"*) ;;
+  *) fail "XDG_STATE_HOME resolves outside HOME and was refused: $STATE_REAL" ;;
+esac
+STATE_ROOT="$(realpath -m -- "$STATE_REAL/cronos")"
+case "$STATE_ROOT/" in
+  "$HOME_REAL/"*) ;;
+  *) fail "Cronos state directory resolves outside HOME and was refused: $STATE_ROOT" ;;
+esac
+[[ ! -L "$STATE_ROOT" ]] || fail "Cronos state directory is a symlink; it was preserved."
+mkdir -p -- "$STATE_ROOT"
+chmod 700 -- "$STATE_ROOT"
+if [[ ! -e "$STATE_ROOT/dms-safety-defaults.pending" && ! -e "$STATE_ROOT/dms-safety-defaults.applied" ]]; then
+  install -m 600 /dev/null "$STATE_ROOT/dms-safety-defaults.pending"
+  printf "Queued approved DMS power/screen safety defaults.\n"
 fi
 
 # Seeded cronos fragments must already exist before this command is run.
 # DMS generates hyprland.lua and wires dms.service to the compositor session.
 dms setup
 
-# Apply the approved, reversible Thunar defaults in the live user session.
-# This configures Thunar and Thunar Volman channels with a private rollback backup.
-bash "$ROOT/scripts/configure-thunar.sh" --apply --yes
+# Thunar/Xfconf needs the graphical user bus. A session one-shot applies
+# these settings after Hyprland and DMS have started, not from this TTY setup.
 
 # Configure DMS/Matugen wallpaper-driven folder icons without changing upstream Papirus assets.
 bash "$ROOT/scripts/configure-matugen-icon-theme.sh"
@@ -123,14 +132,14 @@ bash "$ROOT/scripts/configure-dms-wallpapers.sh"
 # hyprland-session.target to dms.service; do not enable dms.service globally.
 dms systemd enable --compositor hyprland
 
-# The first-run power/screen safety policy is a one-shot service ordered after
-# DMS. Enable it only for the Hyprland session target; it is never a global
-# lingering service and existing DMS profiles are not rewritten.
-systemctl --user enable cronos-dms-safety-defaults.service
-
-# Reload user units so the deployed XDG-autostart target drop-in is recognized.
+# Reload and enable safety, deferred Thunar setup and automatic acceptance
+# only within Hyprland's native graphical session target.
+systemctl --user daemon-reload
+dms systemd enable --compositor hyprland
+systemctl --user enable cronos-dms-safety-defaults.service cronos-thunar-setup.service cronos-acceptance-session.service
 systemctl --user daemon-reload
 
 printf '\nDMS session integration configured.\n'
-printf 'Check with: dms systemd status\n'
-printf 'After login, validate with: dms doctor\n'
+printf 'Thunar defaults and automatic acceptance are queued for the first Hyprland login.\n'
+printf 'Acceptance reports: %s\n' "$HOME_REAL/.local/state/cronos/acceptance"
+printf 'DMS session status: dms systemd status\n'

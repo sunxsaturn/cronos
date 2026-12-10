@@ -47,7 +47,7 @@ done
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 for required in install-packages.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh; do
   [[ -f "$ROOT/scripts/$required" && ! -L "$ROOT/scripts/$required" ]] ||
     fail "required Cronos installer component is missing or unsafe: $required"
 done
@@ -138,12 +138,7 @@ if [[ "$MODE" == "dry-run" ]]; then
   else
     run_preview install-packages.sh --dry-run
   fi
-  if ! is_done packages; then
-    run_preview configure-storage-mounts.sh --dry-run
-    run_preview deploy-user-config.sh --dry-run
-  else
-    preview_remaining
-  fi
+  preview_remaining
   say "dry-run complete; no packages, services, mounts, firewall rules, or user files were changed."
   exit 0
 fi
@@ -218,6 +213,13 @@ else
   say "SKIP completed stage: packages"
 fi
 
+# Run every deterministic test before changing services, storage, firewall,
+# SDDM or desktop settings. A failing test prevents the configuration stages.
+say "Run automatic pre-deployment acceptance."
+if ! bash "$ROOT/scripts/accept-cronos.sh" --automated; then
+  fail "automatic code acceptance failed; no later installation stage will run. Fix the failed check and rerun the same public installer."
+fi
+
 # Validate every remaining component after package installation, while keeping
 # all later stages unapplied until every read-only check succeeds.
 preview_remaining
@@ -235,9 +237,15 @@ run_user_stage user-config deploy-user-config.sh --apply --yes
 run_user_stage dms-session configure-dms-session.sh
 run_user_stage flatpak install-flatpak-fallbacks.sh --apply --yes
 run_root_stage sddm-enable enable-sddm.sh --apply --yes
-mark_done complete
 
-say "all automated Cronos installation stages completed."
+# Verify installed packages, services, fstab, SDDM, Flatpak and session wiring.
+if ! bash "$ROOT/scripts/accept-cronos.sh" --install; then
+  fail "post-install system acceptance failed. Completed stages are retained; rerun the same public installer after reviewing the log."
+fi
+
+say "system acceptance passed."
+say "First-login graphical acceptance runs automatically inside Hyprland."
+say "Cronos is marked complete only after that graphical acceptance passes."
 say "SDDM is enabled for the next boot; Cronos did not start the greeter, log out, or reboot."
 say "Use the DMS launcher to initialize the optional root-only Timeshift snapshot configuration."
 say "Installation log: $LOG_FILE"
