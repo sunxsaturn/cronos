@@ -6,10 +6,18 @@
 
 The helper reads the package manifests and selects only entries marked `required` or `conditional`. The current supported profile requires an AMD display controller and ext4 root filesystem. AMD-specific Vulkan packages, including the 32-bit Steam driver, are selected from the conditional manifest entries.
 
-Optional and candidate packages are not installed. The baseline has no Flatpak fallbacks. AUR helpers, AUR dependencies and third-party repositories are not permitted.
+Optional and candidate packages are not installed. Heroic Games Launcher and Whatsie are the only approved Flatpak fallbacks because no suitable official Arch repository packages are available. AUR helpers, AUR dependencies and third-party repositories are not permitted.
 The desktop manifest includes `xfconf` for the reversible Thunar preference integration, `nftables` for the guarded default-deny host firewall, and all required 32-bit Steam graphics/audio packages in official multilib.
 
-The helper resolves current official Arch metadata and complete dependency closures using the isolated, read-only fresh-metadata checker before offering the transaction. It uses only the official `core`, `extra` and `multilib` repositories.
+The helper resolves current official Arch metadata and complete dependency closures using the isolated, read-only fresh-metadata checker before offering the transaction. It uses only the official `core`, `extra` and `multilib` repositories. The official `flatpak` package is included in the native Arch transaction because the approved fallback manifest is non-empty.
+
+## Approved Flathub fallbacks
+
+The native Arch application manifest is preferred. The separate `manifests/flatpak.tsv` contains only two required fallbacks: Heroic Games Launcher (`com.heroicgameslauncher.hgl`) and Whatsie (`com.ktechpit.whatsie`). Both are sourced from the official Flathub remote; they are not passed to pacman.
+
+`scripts/install-flatpak-fallbacks.sh` is a separate per-user transaction. Its default `--dry-run` checks the per-user installation and remote configuration without changing either. `--apply` requires the exact interactive approval `yes`; `--apply --yes` is accepted only after a top-level installer has already obtained approval. The official Flathub descriptor includes its GPG key; when a user remote must be created, the helper requires a TTY so Flatpak can display its signing-key trust prompt. No GPG verification is disabled.
+
+An existing `flathub` user remote is accepted only when its URL is the official `https://dl.flathub.org/repo/`; a different remote is preserved and causes a safe refusal. Applications are installed with `--user`, never system-wide. Existing installed apps are skipped. No AUR fallback, permission override, or automatic Flatpak update is configured.
 
 ## Storage discovery and boot mounts
 
@@ -33,7 +41,7 @@ The previous pacman configuration remains available in the dated/unique backup f
 
 The default `--dry-run` is read-only. `--apply` requires root, the valid `SUDO_USER` identity of the intended desktop account, and exact interactive confirmation `yes`; invoke it through sudo from that account. `--apply --yes` is reserved for a main installer transaction that has already obtained the user's explicit approval.
 
-After approval, the helper verifies the pacman database and performs one full `pacman -Syu --needed` transaction for the selected manifest packages. It never uses a partial upgrade, `--noconfirm`, package removals, AUR, Flatpak, or automatic reboot.
+After approval, the helper verifies the pacman database and performs one full `pacman -Syu --needed` transaction for native Arch manifest packages only. It never uses a partial upgrade, `--noconfirm`, package removals, AUR, Flathub applications, or automatic reboot.
 
 A private state marker is created only after pacman reports complete success. It permits safe repeat runs; existing desktop stacks without that marker are refused because Cronos does not migrate another desktop environment.
 
