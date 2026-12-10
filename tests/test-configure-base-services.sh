@@ -122,6 +122,20 @@ grep -Fq 'systemd-networkd.service is active or enabled' "$TMP/conflict.log" || 
 [[ ! -s "$CONFLICT/actions.log" ]] || fail "conflict handling changed service state"
 pass "active or enabled alternative network managers are preserved"
 
+# Runtime-enabled units are active at the current boot even if the persistent
+# enablement state is disabled, so they must block the Cronos network setup.
+RUNTIME="$(make_state runtime-enabled)"
+printf 'loaded\n' > "$RUNTIME/state/connman.service.load"
+printf 'enabled-runtime\n' > "$RUNTIME/state/connman.service.enabled"
+printf 'inactive\n' > "$RUNTIME/state/connman.service.active"
+if run_services runtime-enabled --dry-run > "$TMP/runtime-enabled.log" 2>&1; then
+  fail "runtime-enabled ConnMan was accepted"
+fi
+grep -Fq "connman.service is active or enabled" "$TMP/runtime-enabled.log" ||
+  fail "runtime-enabled conflict was not reported"
+[[ ! -s "$RUNTIME/actions.log" ]] || fail "runtime-enabled conflict changed service state"
+pass "runtime-enabled and linked network managers are preserved and block installation"
+
 # Masked target units are never unmasked or modified.
 MASKED="$(make_state masked)"
 printf 'masked\n' > "$MASKED/state/bluetooth.service.enabled"

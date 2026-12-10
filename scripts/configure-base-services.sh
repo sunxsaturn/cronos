@@ -100,8 +100,12 @@ check_conflicts() {
       fail "cannot inspect possible conflicting service $unit."
     active="$("$SYSTEMCTL_BIN" show "$unit" --property=ActiveState --value 2>/dev/null)" ||
       fail "cannot inspect possible conflicting service $unit."
-    if [[ "$enabled" == "enabled" || "$active" == "active" ]]; then
-      fail "$unit is active or enabled; no network service was changed. Resolve the existing network manager first."
+    # Runtime-enabled, linked, static and indirect units can still be
+    # started at boot through transient links or another unit dependency.
+    # Cronos only proceeds when a conflicting manager is explicitly disabled
+    # or masked and currently inactive.
+    if [[ "$active" != "inactive" || ( "$enabled" != "disabled" && "$enabled" != "masked" && "$enabled" != "masked-runtime" ) ]]; then
+      fail "$unit is active or enabled (enablement state '$enabled', activity '$active'); no network service was changed. Resolve the existing network manager first."
     fi
   done
 }
