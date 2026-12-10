@@ -13,8 +13,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 [[ "$EUID" -ne 0 ]] || fail "run as an unprivileged user."
 
 BIN="$TMP/bin"
-mkdir -p "$BIN" "$TMP/systemd"
-
+mkdir -p "$BIN"
 cat > "$BIN/nft" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -32,7 +31,6 @@ case "$*" in
     ;;
 esac
 MOCK
-
 cat > "$BIN/systemctl" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -48,9 +46,7 @@ case "$1" in
     fi
     exit 3
     ;;
-  daemon-reload)
-    exit 0
-    ;;
+  daemon-reload) exit 0 ;;
   enable)
     [[ "$*" == "enable --now cronos-firewall.service" ]] || exit 92
     [[ "${MOCK_ENABLE_FAIL:-0}" != 1 ]] || exit 2
@@ -68,7 +64,6 @@ case "$1" in
     ;;
 esac
 MOCK
-
 cat > "$BIN/systemd-analyze" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -76,35 +71,42 @@ printf 'systemd-analyze %s\n' "$*" >> "$MOCK_CALLS"
 [[ "$1" == verify && "$2" == "$MOCK_UNIT_SOURCE" ]] || exit 95
 [[ "${MOCK_SYSTEMD_VERIFY_FAIL:-0}" != 1 ]] || exit 2
 MOCK
-
 chmod +x "$BIN/nft" "$BIN/systemctl" "$BIN/systemd-analyze"
+
 export PATH="$BIN:$PATH"
-export MOCK_CALLS="$TMP/calls.log"
-export MOCK_ACTIVE="$TMP/firewall.active"
-export MOCK_UNIT_SOURCE="$UNIT"
+: > "$TMP/calls.log"
 
 run_firewall() {
   local name="$1"
   shift
   local root="$TMP/$name"
   mkdir -p "$root/systemd"
-  CRONOS_FIREWALL_CONFIG_DIR="$root/cronos" \
-  CRONOS_FIREWALL_CONFIG_FILE="$root/cronos/firewall.nft" \
-  CRONOS_FIREWALL_UNIT_FILE="$root/systemd/cronos-firewall.service" \
-  CRONOS_FIREWALL_NFT="$BIN/nft" \
-  CRONOS_FIREWALL_SYSTEMCTL="$BIN/systemctl" \
-  CRONOS_FIREWALL_SYSTEMD_ANALYZE="$BIN/systemd-analyze" \
-  CRONOS_FIREWALL_ALLOW_TEST_PATHS=1 \
-  bash "$SCRIPT" "$@"
+  env \
+    MOCK_CALLS="$TMP/$name-calls.log" \
+    MOCK_ACTIVE="$TMP/$name.active" \
+    MOCK_UNIT_SOURCE="$UNIT" \
+    MOCK_NFT_RULESET="${MOCK_NFT_RULESET:-}" \
+    MOCK_NFT_CHECK_FAIL="${MOCK_NFT_CHECK_FAIL:-0}" \
+    MOCK_CONFLICT_UNIT="${MOCK_CONFLICT_UNIT:-}" \
+    MOCK_SYSTEMD_VERIFY_FAIL="${MOCK_SYSTEMD_VERIFY_FAIL:-0}" \
+    MOCK_ENABLE_FAIL="${MOCK_ENABLE_FAIL:-0}" \
+    CRONOS_FIREWALL_CONFIG_DIR="$root/cronos" \
+    CRONOS_FIREWALL_CONFIG_FILE="$root/cronos/firewall.nft" \
+    CRONOS_FIREWALL_UNIT_FILE="$root/systemd/cronos-firewall.service" \
+    CRONOS_FIREWALL_NFT="$BIN/nft" \
+    CRONOS_FIREWALL_SYSTEMCTL="$BIN/systemctl" \
+    CRONOS_FIREWALL_SYSTEMD_ANALYZE="$BIN/systemd-analyze" \
+    CRONOS_FIREWALL_ALLOW_TEST_PATHS=1 \
+    bash "$SCRIPT" "$@"
 }
 
-: > "$MOCK_CALLS"
+# The default preview must not create config/systemd paths or query/apply rules.
 preview="$(run_firewall dry-run --dry-run)" || fail "safe firewall dry-run failed"
 grep -Fq 'Input: drop unsolicited inbound traffic' <<< "$preview" || fail "dry-run did not describe the inbound policy"
 grep -Fq 'Open inbound service ports: none' <<< "$preview" || fail "dry-run did not state that no inbound ports are opened"
 [[ ! -e "$TMP/dry-run/cronos" ]] || fail "dry-run created a config directory"
 [[ ! -e "$TMP/dry-run/systemd/cronos-firewall.service" ]] || fail "dry-run created a systemd unit"
-[[ ! -s "$MOCK_CALLS" ]] || fail "dry-run queried or changed live firewall/systemd state"
+[[ ! -s "$TMP/dry-run-calls.log" ]] || fail "dry-run queried or changed live firewall/systemd state"
 pass "default firewall preview is read-only and opens no inbound service ports"
 
 if run_firewall unprivileged --apply --yes > "$TMP/unprivileged.log" 2>&1; then
@@ -114,54 +116,38 @@ grep -Fq -- '--apply requires root' "$TMP/unprivileged.log" || fail "root-only f
 [[ ! -e "$TMP/unprivileged/cronos/firewall.nft" ]] || fail "unprivileged apply created firewall config"
 pass "firewall apply requires root"
 
-if MOCK_NFT_RULESET=$'table inet existing {\n}\n' run_firewall occupied --apply --yes > "$TMP/occupied.log" 2>&1; then
-  fail "an existing nftables ruleset was accepted"
-fi
-grep -Fq 'current nftables ruleset is not empty' "$TMP/occupied.log" || fail "existing ruleset refusal was not reported"
-[[ ! -e "$TMP/occupied/cronos/firewall.nft" ]] || fail "existing ruleset conflict left a Cronos config file"
-pass "non-empty user nftables rulesets are preserved and block setup"
-
-if MOCK_CONFLICT_UNIT=firewalld.service run_firewall other-firewall --apply --yes > "$TMP/other-firewall.log" 2>&1; then
-  fail "an active firewalld service was not detected"
-fi
-grep -Fq 'firewalld.service is active' "$TMP/other-firewall.log" || fail "active firewall conflict was not reported"
-[[ ! -e "$TMP/other-firewall/cronos/firewall.nft" ]] || fail "other firewall conflict created Cronos config"
-pass "active/enabled third-party firewall services are not layered over"
-
-if MOCK_NFT_CHECK_FAIL=1 run_firewall invalid-nft --apply --yes > "$TMP/invalid-nft.log" 2>&1; then
-  fail "nftables syntax-check failure was ignored"
-fi
-grep -Fq 'nftables rejected the proposed rules' "$TMP/invalid-nft.log" || fail "nft syntax failure was not reported"
-[[ ! -e "$TMP/invalid-nft/cronos/firewall.nft" ]] || fail "nft syntax failure installed files"
-if MOCK_SYSTEMD_VERIFY_FAIL=1 run_firewall invalid-unit --apply --yes > "$TMP/invalid-unit.log" 2>&1; then
-  fail "systemd unit verification failure was ignored"
-fi
-grep -Fq 'systemd rejected the Cronos firewall service' "$TMP/invalid-unit.log" || fail "unit verification failure was not reported"
-[[ ! -e "$TMP/invalid-unit/cronos/firewall.nft" ]] || fail "unit verification failure installed files"
-pass "nftables and systemd validation both gate installation"
-
 if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/dev/null 2>&1; then
-  run_namespace_apply() {
-    local name="$1"
-    shift
-    local root="$TMP/$name"
-    mkdir -p "$root/systemd"
-    unshare --user --map-root-user -- env \
-      PATH="$BIN:$PATH" \
-      MOCK_CALLS="$TMP/$name-calls.log" \
-      MOCK_ACTIVE="$TMP/$name.active" \
-      MOCK_UNIT_SOURCE="$UNIT" \
-      CRONOS_FIREWALL_CONFIG_DIR="$root/cronos" \
-      CRONOS_FIREWALL_CONFIG_FILE="$root/cronos/firewall.nft" \
-      CRONOS_FIREWALL_UNIT_FILE="$root/systemd/cronos-firewall.service" \
-      CRONOS_FIREWALL_NFT="$BIN/nft" \
-      CRONOS_FIREWALL_SYSTEMCTL="$BIN/systemctl" \
-      CRONOS_FIREWALL_SYSTEMD_ANALYZE="$BIN/systemd-analyze" \
-      CRONOS_FIREWALL_ALLOW_TEST_PATHS=1 \
-      bash "$SCRIPT" "$@"
-  }
+  # All apply tests execute only inside a rootless user namespace. Every file
+  # destination is below this temporary test directory and all system tools
+  # are mocks.
+  : 
+  if MOCK_NFT_RULESET=$'table inet existing {\n}\n' run_firewall occupied --apply --yes > "$TMP/occupied.log" 2>&1; then
+    fail "an existing nftables ruleset was accepted"
+  fi
+  grep -Fq 'current nftables ruleset is not empty' "$TMP/occupied.log" || fail "existing ruleset refusal was not reported"
+  [[ ! -e "$TMP/occupied/cronos/firewall.nft" ]] || fail "existing ruleset conflict left a Cronos config file"
+  pass "non-empty user nftables rulesets are preserved and block setup"
 
-  if ! run_namespace_apply namespace-success --apply --yes > "$TMP/success.log"; then
+  if MOCK_CONFLICT_UNIT=firewalld.service run_firewall other-firewall --apply --yes > "$TMP/other-firewall.log" 2>&1; then
+    fail "an active firewalld service was not detected"
+  fi
+  grep -Fq 'firewalld.service is active' "$TMP/other-firewall.log" || fail "active firewall conflict was not reported"
+  [[ ! -e "$TMP/other-firewall/cronos/firewall.nft" ]] || fail "other firewall conflict created Cronos config"
+  pass "active/enabled third-party firewall services are not layered over"
+
+  if MOCK_NFT_CHECK_FAIL=1 run_firewall invalid-nft --apply --yes > "$TMP/invalid-nft.log" 2>&1; then
+    fail "nftables syntax-check failure was ignored"
+  fi
+  grep -Fq 'nftables rejected the proposed rules' "$TMP/invalid-nft.log" || fail "nft syntax failure was not reported"
+  [[ ! -e "$TMP/invalid-nft/cronos/firewall.nft" ]] || fail "nft syntax failure installed files"
+  if MOCK_SYSTEMD_VERIFY_FAIL=1 run_firewall invalid-unit --apply --yes > "$TMP/invalid-unit.log" 2>&1; then
+    fail "systemd unit verification failure was ignored"
+  fi
+  grep -Fq 'systemd rejected the Cronos firewall service' "$TMP/invalid-unit.log" || fail "unit verification failure was not reported"
+  [[ ! -e "$TMP/invalid-unit/cronos/firewall.nft" ]] || fail "unit verification failure installed files"
+  pass "nftables and systemd validation both gate installation"
+
+  if ! run_firewall namespace-success --apply --yes > "$TMP/success.log"; then
     fail "confirmed firewall installation failed in an isolated namespace"
   fi
   SUCCESS="$TMP/namespace-success"
@@ -179,15 +165,14 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
 
   before_config="$(sha256sum "$SUCCESS_CONFIG" | awk '{print $1}')"
   before_unit="$(sha256sum "$SUCCESS_UNIT" | awk '{print $1}')"
-  if run_namespace_apply namespace-success --apply --yes > "$TMP/repeat.log" 2>&1; then
+  if run_firewall namespace-success --apply --yes > "$TMP/repeat.log" 2>&1; then
     fail "repeat firewall apply silently accepted existing files"
   fi
   [[ "$before_config" == "$(sha256sum "$SUCCESS_CONFIG" | awk '{print $1}')" ]] || fail "repeat firewall setup modified existing rules"
   [[ "$before_unit" == "$(sha256sum "$SUCCESS_UNIT" | awk '{print $1}')" ]] || fail "repeat firewall setup modified existing service"
   pass "repeat setup refuses to overwrite existing Cronos firewall files"
 
-  # Enable failure must roll back only the two Cronos files and its own unit.
-  if MOCK_ENABLE_FAIL=1 run_namespace_apply namespace-failed --apply --yes > "$TMP/rollback.log" 2>&1; then
+  if MOCK_ENABLE_FAIL=1 run_firewall namespace-failed --apply --yes > "$TMP/rollback.log" 2>&1; then
     fail "a failed service activation unexpectedly returned success"
   fi
   [[ ! -e "$TMP/namespace-failed/cronos/firewall.nft" ]] || fail "failed activation left a firewall config behind"
