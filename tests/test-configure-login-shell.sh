@@ -71,6 +71,7 @@ grep -Fq 'preview only' <<< "$preview" || fail "preview did not report read-only
 grep -q ':/bin/bash$' "$PASSWD" || fail "dry-run changed the account record"
 pass "dry-run previews the Zsh change without account modifications"
 
+printf '/bin/bash\\n' > "$ETC/not-listed"
 if CRONOS_LOGIN_SHELL_TEST_MODE=1 CRONOS_LOGIN_SHELL_USER=cronos-test \
    CRONOS_LOGIN_SHELL_GETENT="$BIN/getent" CRONOS_LOGIN_SHELL_USERMOD="$BIN/usermod" \
    CRONOS_LOGIN_SHELL_ZSH="$MOCK_ZSH" CRONOS_LOGIN_SHELLS_FILE="$ETC/not-listed" \
