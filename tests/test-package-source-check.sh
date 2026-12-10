@@ -85,6 +85,8 @@ run_check() {
 run_check > "$TEMP_ROOT/pass.log" || fail "valid official package databases and dependency closure were rejected"
 grep -q 'Resolved ' "$TEMP_ROOT/pass.log" || fail "success summary was not printed"
 grep -q 'OK  dependency core/glibc' "$TEMP_ROOT/pass.log" || fail "transitive official dependency was not checked"
+! grep -Eq 'com\\.heroicgameslauncher\\.hgl|com\\.ktechpit\\.whatsie' "$TEMP_ROOT/pass.log" ||
+  fail "Flathub application IDs entered the native Arch package resolver"
 pass "direct manifest packages and transitive dependencies resolve from official repositories"
 
 cp -a "$TEMP_ROOT/db" "$TEMP_ROOT/missing-db"
