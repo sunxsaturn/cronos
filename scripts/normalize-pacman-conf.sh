@@ -143,4 +143,4 @@ repo_after="$("$PACMAN_CONF_BIN" --config "$PACMAN_CONF_FILE" --repo-list 2>&1)"
 [[ "$repo_after" == $'core\nextra\nmultilib' ]] ||
   { cp -a -- "$backup_file" "$PACMAN_CONF_FILE"; fail "normalized repositories were not exactly core/extra/multilib; original restored."; }
 say "Disabled every unsupported repository and normalized all official sources."
-say "Original pacman.conf backup: $backup_file"
+printf 'Original pacman.conf backup: %s\n' "$backup_file"
