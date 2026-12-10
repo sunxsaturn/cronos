@@ -1,4 +1,4 @@
-#!/usr/bin/env nft -f
+# nftables configuration; loaded explicitly with nft --file.
 # Cronos conservative host firewall.
 # This dedicated table is installed and managed by cronos-firewall.service.
 table inet cronos_filter {
