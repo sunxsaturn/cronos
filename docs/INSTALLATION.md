@@ -1,0 +1,33 @@
+# Cronos package installation transaction
+
+`scripts/install-packages.sh` is the guarded bootstrap package transaction used by the future full installer. The public `install.sh` remains fail-closed and does not invoke it until the remaining fresh-install and graphical acceptance gates pass.
+
+## Selection and hardware
+
+The helper reads the package manifests and selects only entries marked `required` or `conditional`. The current supported profile requires an AMD display controller and ext4 root filesystem. AMD-specific Vulkan packages, including the 32-bit Steam driver, are selected from the conditional manifest entries.
+
+Optional and candidate packages are not installed. The baseline has no Flatpak fallbacks. AUR helpers, AUR dependencies and third-party repositories are not permitted.
+
+The helper resolves current official Arch metadata and complete dependency closures using the isolated, read-only fresh-metadata checker before offering the transaction. It uses only the official `core`, `extra` and `multilib` repositories.
+
+## Official multilib
+
+Steam requires 32-bit libraries. When `multilib` is disabled, the helper plans to enable only the official `/etc/pacman.d/mirrorlist` source. After explicit approval, it backs up the original `/etc/pacman.conf` with root-only permissions and atomically enables the standard multilib section. Custom multilib servers, nonstandard include paths and third-party repositories are rejected.
+
+The previous pacman configuration remains available in the dated/unique backup file. The helper does not remove other repositories or modify mirrorlist contents.
+
+## Transaction
+
+The default `--dry-run` is read-only. `--apply` requires root and exact interactive confirmation `yes`. `--apply --yes` is reserved for a main installer transaction that has already obtained the user's explicit approval.
+
+After approval, the helper verifies the pacman database and performs one full `pacman -Syu --needed` transaction for the selected manifest packages. It never uses a partial upgrade, `--noconfirm`, package removals, AUR, Flatpak, or automatic reboot.
+
+A private state marker is created only after pacman reports complete success. It permits safe repeat runs; existing desktop stacks without that marker are refused because Cronos does not migrate another desktop environment.
+
+If pacman fails after multilib has been enabled, the official repository configuration is retained so any partially installed 32-bit packages remain resolvable. The state marker is not written, and the helper reports the failure rather than claiming a completed installation.
+
+## Validation boundaries
+
+The automated test uses mocks and an isolated user namespace when available. It checks the dry-run, root gate, AMD hardware check, package/repository selection, official multilib enablement and backup, complete full-upgrade flags, absence of unattended confirmation, state-marker behavior, repeat-run safety and failed-transaction behavior.
+
+A fresh minimal-Arch installation is still required to verify the real mirror configuration, package resolver, full package transaction, DMS/Hyprland session, SDDM, audio, storage, and graphical workflows. The helper is implemented, but the public installer remains deliberately disabled until all release gates pass.
