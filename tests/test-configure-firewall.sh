@@ -83,7 +83,7 @@ run_firewall() {
     CRONOS_FIREWALL_NFT="$BIN/nft" \
     CRONOS_FIREWALL_SYSTEMCTL="$BIN/systemctl" \
     CRONOS_FIREWALL_SYSTEMD_ANALYZE="$BIN/systemd-analyze" \
-    CRONOS_FIREWALL_ALLOW_TEST_PATHS=1 \
+    CRONOS_FIREWALL_ALLOW_TEST_PATHS="${MOCK_ALLOW_TEST_PATHS:-1}" \
     bash "$SCRIPT" "$@"
 }
 
@@ -101,7 +101,7 @@ fi
 grep -Fq -- '--apply requires root' "$TMP/unprivileged.log" || fail "root-only apply guard was not enforced"
 pass "firewall apply requires root"
 
-if CRONOS_FIREWALL_CONFIG_DIR="$TMP/untrusted" run_firewall unsafe-path --dry-run > "$TMP/unsafe-path.log" 2>&1; then
+if MOCK_ALLOW_TEST_PATHS=0 CRONOS_FIREWALL_CONFIG_DIR="$TMP/untrusted" run_firewall unsafe-path --dry-run > "$TMP/unsafe-path.log" 2>&1; then
   fail "a production destination override was accepted"
 fi
 grep -Fq 'production firewall destinations are fixed' "$TMP/unsafe-path.log" || fail "production destination refusal was not reported"
