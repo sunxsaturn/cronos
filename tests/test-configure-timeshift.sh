@@ -60,7 +60,7 @@ run_setup() {
   CRONOS_TIMESHIFT_CONFIG="$CONFIG" \
   CRONOS_TIMESHIFT_DEFAULT_CONFIG="$DEFAULT" \
   CRONOS_TIMESHIFT_ROOT_PATH=/ \
-  "$SCRIPT" "$@"
+  bash "$SCRIPT" "$@"
 }
 
 preview="$(run_setup --dry-run)" || fail "safe dry-run preview failed"
