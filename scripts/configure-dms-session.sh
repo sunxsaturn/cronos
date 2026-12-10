@@ -68,6 +68,8 @@ assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-timeshift.sh
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/snapshot-sddm-wallpaper.sh"
 assert_home_destination "$HOME_REAL/.local/share/applications/cronos-timeshift-setup.desktop"
 assert_home_destination "$HOME_REAL/.local/share/applications/cronos-sddm-wallpaper.desktop"
+assert_home_destination "$HOME_REAL/.config/matugen/templates/cronos-icon-palette.json"
+assert_home_destination "$HOME_REAL/.local/libexec/cronos/generate-papirus-overlay.sh"
 assert_home_destination "$USER_UNITS/cronos-dms-safety-defaults.service"
 install_managed_file "$ROOT/scripts/configure-dms-safety-defaults.sh" "$LOCAL_BIN/cronos-dms-safety-defaults" 0755
 install_managed_file "$ROOT/scripts/cronos-update.sh" "$LOCAL_BIN/cronos-update" 0755
@@ -77,6 +79,8 @@ install_managed_file "$ROOT/config/applications/cronos-timeshift-setup.desktop" 
 install_managed_file "$ROOT/scripts/snapshot-sddm-wallpaper.sh" "$HOME_REAL/.local/libexec/cronos/snapshot-sddm-wallpaper.sh" 0644
 install_managed_file "$ROOT/scripts/cronos-sddm-wallpaper.sh" "$LOCAL_BIN/cronos-sddm-wallpaper" 0755
 install_managed_file "$ROOT/config/applications/cronos-sddm-wallpaper.desktop" "$HOME_REAL/.local/share/applications/cronos-sddm-wallpaper.desktop" 0644
+install_managed_file "$ROOT/config/matugen/templates/cronos-icon-palette.json" "$HOME_REAL/.config/matugen/templates/cronos-icon-palette.json" 0644
+install_managed_file "$ROOT/scripts/generate-papirus-overlay.sh" "$HOME_REAL/.local/libexec/cronos/generate-papirus-overlay.sh" 0755
 install_managed_file "$ROOT/config/systemd/user/cronos-dms-safety-defaults.service" "$USER_UNITS/cronos-dms-safety-defaults.service" 0644
 
 # Queue a one-time DMS policy only for a genuinely fresh DMS settings profile.
@@ -104,6 +108,9 @@ fi
 # Seeded cronos fragments must already exist before this command is run.
 # DMS generates hyprland.lua and wires dms.service to the compositor session.
 dms setup
+
+# Configure DMS/Matugen wallpaper-driven folder icons without changing upstream Papirus assets.
+bash "$ROOT/scripts/configure-matugen-icon-theme.sh"
 
 # Create the first-run DMS wallpaper profile only when the approved data disk has 100+ images.
 bash "$ROOT/scripts/configure-dms-wallpapers.sh"
