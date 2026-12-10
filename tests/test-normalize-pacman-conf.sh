@@ -67,8 +67,14 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
     fail "the unsupported repository remains active"
   grep -Fq '[cronos-disabled]' "$ROOT_DIR/etc/pacman.conf" ||
     fail "the old unsupported repository was not retained as comments"
-  ! grep -Eq '^[[:space:]]*(Server|Include)[[:space:]]*=' "$ROOT_DIR/etc/pacman.conf" ||
+  if ! awk '
+    /^[[:space:]]*#/ { next }
+    /^[[:space:]]*Server[[:space:]]*=/ { bad = 1 }
+    /^[[:space:]]*Include[[:space:]]*=/ && $0 != "Include = /etc/pacman.d/mirrorlist" { bad = 1 }
+    END { exit bad ? 1 : 0 }
+  ' "$ROOT_DIR/etc/pacman.conf"; then
     fail "a custom active repository source directive remains"
+  fi
   [[ "$(grep -c '^Include = /etc/pacman.d/mirrorlist$' "$ROOT_DIR/etc/pacman.conf")" -eq 3 ]] ||
     fail "the official repositories do not use the standard Arch mirrorlist"
   backup="$(sed -n 's/^Original pacman.conf backup: //p' "$TMP/apply.log" | tail -n1)"
