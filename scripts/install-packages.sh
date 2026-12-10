@@ -68,7 +68,7 @@ if [[ "$TEST_MODE" != "1" ]]; then
 fi
 
 for command_name in "$PACMAN_BIN" "$PACMAN_CONF_BIN" "$FINDMNT_BIN" "$PYTHON_BIN" \
-  realpath install cp chmod chown mktemp mv rm mkdir dirname flock awk grep date; do
+  realpath install cp chmod chown mktemp mv rm mkdir dirname flock awk grep date stat; do
   command -v "$command_name" >/dev/null 2>&1 ||
     fail "required command '$command_name' is missing."
 done
@@ -112,7 +112,8 @@ done
   fail "no AMD display controller was detected; the current graphics stack is validated for the AMD target only."
 
 # An existing desktop must not be silently migrated. Repeat transactions are
-# permitted only after a complete Cronos package install marker exists.
+# permitted only after a complete, root-owned Cronos package install marker exists.
+STATE_ALREADY_COMPLETE=0
 if [[ -e "$STATE_FILE" || -L "$STATE_FILE" ]]; then
   [[ -f "$STATE_FILE" && ! -L "$STATE_FILE" && -r "$STATE_FILE" ]] ||
     fail "the Cronos install-state marker is not a readable regular file; it was preserved."
@@ -131,6 +132,12 @@ PY
   then
     fail "the existing install-state marker is not a completed Cronos installation; it was preserved."
   fi
+  [[ "$("$STAT_BIN" -c %u -- "$STATE_FILE")" == "0" ]] ||
+    fail "the existing Cronos install-state marker is not root-owned; it was preserved."
+  marker_mode="$("$STAT_BIN" -c %a -- "$STATE_FILE")"
+  [[ "$marker_mode" =~ ^[0-7]{3,4}$ ]] && (( (8#$marker_mode & 0022) == 0 )) ||
+    fail "the existing Cronos install-state marker is writable by group/others; it was preserved."
+  STATE_ALREADY_COMPLETE=1
 else
   for desktop_package in hyprland dux-shell gnome-shell plasma-workspace xfce4-session cinnamon mate-session-manager lxqt-session; do
     if "$PACMAN_BIN" -Q "$desktop_package" >/dev/null 2>&1; then
@@ -202,11 +209,18 @@ fi
 
 [[ ! -e "$STATE_DIR" || ( -d "$STATE_DIR" && ! -L "$STATE_DIR" ) ]] ||
   fail "the Cronos state directory is not a real directory; it was preserved."
-mkdir -p -- "$STATE_DIR"
-chown root:root -- "$STATE_DIR"
-chmod 0755 -- "$STATE_DIR"
-exec {lock_fd}>"$LOCK_FILE"
-flock -n "$lock_fd" || fail "another Cronos package transaction is already running."
+if [[ -e "$STATE_DIR" ]]; then
+  [[ "$("$STAT_BIN" -c %u -- "$STATE_DIR")" == "0" ]] ||
+    fail "the existing Cronos state directory is not root-owned; it was preserved."
+  state_mode="$("$STAT_BIN" -c %a -- "$STATE_DIR")"
+  [[ "$state_mode" =~ ^[0-7]{3,4}$ ]] && (( (8#$state_mode & 0022) == 0 )) ||
+    fail "the existing Cronos state directory is writable by group/others; it was preserved."
+fi
+[[ ! -L "$LOCK_FILE" ]] || fail "the Cronos package lock path is a symlink; it was preserved."
+if [[ -e "$LOCK_FILE" ]]; then
+  [[ -f "$LOCK_FILE" && "$("$STAT_BIN" -c %u -- "$LOCK_FILE")" == "0" ]] ||
+    fail "the existing Cronos package lock file is not root-owned; it was preserved."
+fi
 
 if [[ "$CONFIRM_YES" -eq 0 ]]; then
   [[ -t 0 && -t 1 && -r /dev/tty ]] ||
@@ -215,6 +229,14 @@ if [[ "$CONFIRM_YES" -eq 0 ]]; then
   IFS= read -r answer </dev/tty || fail "could not read explicit approval."
   [[ "$answer" == "yes" ]] || { say "cancelled; no system changes were made."; exit 0; }
 fi
+
+# Prepare the root-owned state directory and lock only after explicit approval.
+if [[ ! -e "$STATE_DIR" ]]; then
+  mkdir -m 0755 -- "$STATE_DIR"
+  chown root:root -- "$STATE_DIR"
+fi
+exec {lock_fd}>"$LOCK_FILE"
+flock -n "$lock_fd" || fail "another Cronos package transaction is already running."
 
 # Enable only the official multilib mirrorlist when Steam's required 32-bit
 # packages need it. Preserve the exact old configuration in a root-only backup.
@@ -313,14 +335,15 @@ say "Installing the approved official package set with a full system upgrade"
 
 # Write a small completion marker only after pacman confirms the whole transaction.
 [[ ! -L "$STATE_DIR" && -d "$STATE_DIR" ]] || fail "the Cronos state directory changed unexpectedly."
-[[ ! -e "$STATE_FILE" && ! -L "$STATE_FILE" ]] || {
-  # A marker appearing during the transaction is preserved; packages are
-  # installed but a future run must inspect the state before proceeding.
-  fail "the install-state marker appeared during the transaction; it was preserved."
-}
-temp_state="$(mktemp "$STATE_DIR/.install-state.XXXXXXXX")" ||
-  fail "packages installed, but could not stage the Cronos completion marker."
-"$PYTHON_BIN" - "$temp_state" "$root_uuid" <<'PY'
+if [[ "$STATE_ALREADY_COMPLETE" -eq 0 ]]; then
+  [[ ! -e "$STATE_FILE" && ! -L "$STATE_FILE" ]] || {
+    # A marker appearing during the transaction is preserved; packages are
+    # installed but a future run must inspect the state before proceeding.
+    fail "the install-state marker appeared during the transaction; it was preserved."
+  }
+  temp_state="$(mktemp "$STATE_DIR/.install-state.XXXXXXXX")" ||
+    fail "packages installed, but could not stage the Cronos completion marker."
+  "$PYTHON_BIN" - "$temp_state" "$root_uuid" <<'PY'
 import json, os, sys
 path, root_uuid = sys.argv[1:3]
 state = {
@@ -335,10 +358,13 @@ with open(path, "w", encoding="utf-8") as stream:
     stream.write("\n")
 os.chmod(path, 0o644)
 PY
-chown root:root -- "$temp_state"
-ln -- "$temp_state" "$STATE_FILE" ||
-  { rm -f -- "$temp_state"; fail "packages installed, but the completion marker could not be committed."; }
-rm -f -- "$temp_state"
+  chown root:root -- "$temp_state"
+  ln -- "$temp_state" "$STATE_FILE" ||
+    { rm -f -- "$temp_state"; fail "packages installed, but the completion marker could not be committed."; }
+  rm -f -- "$temp_state"
+else
+  say "Existing completed Cronos install-state marker preserved."
+fi
 
 say "The Cronos official package transaction completed successfully."
 say "No AUR or Flatpak packages were installed. No packages were removed and no reboot was initiated."
