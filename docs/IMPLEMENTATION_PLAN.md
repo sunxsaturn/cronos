@@ -108,7 +108,7 @@
 - [ ] Preview the SDDM theme with `sddm-greeter-qt6 --test-mode`, verify the current wallpaper snapshot, test session/layout selection and complete a real login on the fresh Arch system.
 - [ ] Validate the final SDDM enablement transaction on fresh Arch hardware; confirm `graphical.target` on next boot, the greeter launches with the chosen session/layout, and the current session was not interrupted.
 - Storage detection and a reviewed mount plan with no destructive operations.
-- GameMode for supported games; no MangoHud.
+- No GameMode or MangoHud; retain Steam and required official graphics/audio compatibility.
 - Configuration snapshots and restore procedures; no personal-file backup automation.
 
 ## Stage 6 — Validation and release
