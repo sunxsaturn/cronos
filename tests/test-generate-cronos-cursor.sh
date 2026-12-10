@@ -105,4 +105,23 @@ if HOME="$LINK_HOME" XDG_DATA_HOME="$LINK_HOME/.local/share" XDG_STATE_HOME="$LI
 [[ -L "$LINK_HOME/.local/share/icons/Cronos-Dynamic-Cursor" ]] || fail "rejected cursor symlink was removed"
 pass "symlinked and unmanaged cursor destinations are preserved"
 
+HARD_HOME="$TMP/hardlink-home"
+mkdir -p "$HARD_HOME/.local/share/icons" "$HARD_HOME/.local/state/cronos"
+HARD_THEME="$HARD_HOME/.local/share/icons/Cronos-Dynamic-Cursor"
+cp -a "$THEME" "$HARD_THEME"
+cp "$PALETTE" "$HARD_HOME/.local/state/cronos/matugen-icon-palette.json"
+cp "$HARD_THEME/cursors/left_ptr" "$TMP/hardlink-target"
+rm -f "$HARD_THEME/cursors/left_ptr"
+ln "$TMP/hardlink-target" "$HARD_THEME/cursors/left_ptr"
+before="$(sha256sum "$TMP/hardlink-target" | awk '{print $1}')"
+if HOME="$HARD_HOME" XDG_DATA_HOME="$HARD_HOME/.local/share" XDG_STATE_HOME="$HARD_HOME/.local/state" \
+   CRONOS_CURSOR_TEST_MODE=1 CRONOS_CURSOR_TEST_PALETTE_PATH="$SDDM" PATH="$BIN:$PATH" \
+   bash "$SCRIPT" "$HARD_HOME/.local/state/cronos/matugen-icon-palette.json" > "$TMP/hardlink.log" 2>&1; then
+  fail "hard-linked generated cursor asset was accepted"
+fi
+after="$(sha256sum "$TMP/hardlink-target" | awk '{print $1}')"
+[[ "$before" == "$after" ]] || fail "rejected hard-linked cursor asset was modified"
+[[ "$(stat -c %h "$TMP/hardlink-target")" -eq 2 ]] || fail "hard-linked cursor target was unexpectedly replaced"
+pass "hard-linked cursor assets are rejected without modifying their external link target"
+
 printf '\\nDynamic cursor tests: PASS\\n'
