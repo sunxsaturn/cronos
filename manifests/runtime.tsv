@@ -7,3 +7,4 @@ qt6ct	extra	optional	Qt6 appearance integration where required
 pacman-contrib	extra	required	Provide checkupdates for safe pending-update discovery using a temporary pacman database
 python	core	required	Python runtime for safe JSON parsing, wallpaper catalogue initialization and isolated package metadata checks
 sudo	core	required	Targeted privilege escalation for explicitly approved system updates and configuration helpers
+flatpak	extra	required	Install only documented Flathub fallbacks when no suitable official Arch application package exists
