@@ -197,7 +197,8 @@ if MOCK_EXISTING_DESKTOP=1 run_installer existing-desktop --dry-run > "$TMP/exis
   fail "an existing Hyprland desktop without the Cronos marker was accepted"
 fi
 grep -Fq 'does not migrate an existing desktop' "$TMP/existing-desktop.log" || fail "existing desktop refusal was not reported"
-[[ ! -s "$EXISTING_ROOT/pacman.log" ]] || fail "package operations ran after existing desktop detection"
+grep -Fxq "pacman -Q hyprland" "$EXISTING_ROOT/pacman.log" || fail "the existing desktop guard did not perform its read-only package query"
+awk '$1 == "pacman" && $2 == "-Q" && NF == 3 { next } { bad = 1 } END { exit bad ? 1 : 0 }' "$EXISTING_ROOT/pacman.log" || fail "a package mutation ran after existing desktop detection"
 pass "existing desktops are never migrated without a completed Cronos install marker"
 
 # Full apply tests run only in an unprivileged user namespace with mocked
