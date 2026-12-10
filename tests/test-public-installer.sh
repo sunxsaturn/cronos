@@ -70,15 +70,24 @@ run_in_pty() {
   local expected="$1"
   local input="${2:-}"
   "$PYTHON_FOR_TEST" - "$ROOT/install.sh" "$expected" "$input" <<'PY'
-import os, pty, sys
+import os, pty, select, signal, sys, time
 script, expected, input_data = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 pid, terminal = pty.fork()
 if pid == 0:
     os.execvpe("bash", ["bash", script], os.environ)
-if input_data:
-    os.write(terminal, input_data.encode("utf-8"))
 output = bytearray()
+input_sent = not bool(input_data)
+deadline = time.monotonic() + 30
 while True:
+    ready, _, _ = select.select([terminal], [], [], 0.25)
+    if not ready:
+        if time.monotonic() >= deadline:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            raise SystemExit("installer PTY timed out; captured output:\\n" + output.decode("utf-8", errors="replace"))
+        continue
     try:
         chunk = os.read(terminal, 4096)
     except OSError:
@@ -86,6 +95,9 @@ while True:
     if not chunk:
         break
     output.extend(chunk)
+    if not input_sent and b"Install the missing bootstrap tools?" in output:
+        os.write(terminal, input_data.encode("utf-8"))
+        input_sent = True
 _, status = os.waitpid(pid, 0)
 text = output.decode("utf-8", errors="replace")
 print(text, end="")
