@@ -131,12 +131,12 @@ for unit in NetworkManager.service bluetooth.service; do
   printf 'enabled\n' > "$ALREADY/state/$unit.enabled"
   printf 'active\n' > "$ALREADY/state/$unit.active"
 done
-if ! run_services already --apply --yes > "$TMP/already.log"; then
-  fail "already configured services were not accepted idempotently"
+if ! run_services already --dry-run > "$TMP/already.log"; then
+  fail "already configured services were not accepted by the read-only preview"
 fi
-[[ ! -s "$ALREADY/actions.log" ]] || fail "idempotent apply changed already-correct services"
-grep -Fq 'NetworkManager and Bluetooth are enabled and active' "$TMP/already.log" || fail "idempotent success was not reported"
-pass "already enabled/active services are preserved without a restart"
+[[ ! -s "$ALREADY/actions.log" ]] || fail "preview changed already-correct services"
+grep -Fq 'NetworkManager.service     enabled   active' "$TMP/already.log" || fail "existing service states were not reported"
+pass "already enabled/active services are reported without a restart"
 
 # Full apply paths run inside a rootless user namespace and all systemctl
 # operations are mocked. Nothing touches the host service manager.
@@ -155,6 +155,13 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
       CRONOS_BASE_SERVICES_LOCK="$dir/lock/services.lock" \
       bash "$SCRIPT" "$@"
   }
+
+  if ! run_namespace already --apply --yes > "$TMP/already-apply.log"; then
+    fail "already enabled/active services were not accepted by apply"
+  fi
+  [[ ! -s "$ALREADY/actions.log" ]] || fail "idempotent apply restarted or re-enabled an already-correct service"
+  grep -Fq 'NetworkManager and Bluetooth are enabled and active' "$TMP/already-apply.log" || fail "idempotent apply success was not reported"
+  pass "apply preserves already enabled/active services without restart"
 
   APPROVED="$(make_state namespace-success)"
   if ! run_namespace namespace-success --apply --yes > "$TMP/success.log"; then
