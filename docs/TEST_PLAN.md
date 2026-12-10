@@ -13,6 +13,7 @@ This file separates automated checks from physical-machine validation.
 - Check the required install command remains unchanged.
 - Validate generated Hyprland/DMS/Matugen/SDDM configuration with the exact stable package versions in the target Arch environment.
 - Mock Timeshift setup and verify read-only preview, root UUID targeting, ext4-only policy, disabled schedules, personal/external-data exclusions, non-overwrite behavior, symlink rejection and root-only apply gate.
+- Test Papirus overlay fallback, allowed hue bands, yellow/orange/brown rejection, user-added file preservation, unmarked theme refusal, symlink safety, Matugen config backup/collision handling, and idempotent DMS setup.
 - Verify DMS session setup deploys the Timeshift helper and visible application launcher beneath HOME, rejects symlinked destinations, and preserves existing profiles.
 - Validate SDDM theme dry-run and preservation of existing theme/configuration choices; test the root-only install gate, masked password/session selector QML, fallback background, and wallpaper snapshot ownership/path/UUID/image safeguards.
 
@@ -36,6 +37,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 13. DMS clipboard persistence/privacy, notifications and shortcut editor.
 14. Audio profiles, device connect/disconnect prompts, media keys and application audio.
 15. Matugen palette propagation, Papirus user-level overlay, cursor and font consistency.
+    Confirm the wallpaper-derived Papirus folder accent refreshes in Thunar/GTK/Qt without recoloring application artwork or editing the upstream icon package.
 16. DMS update discovery and notifications (daily); AUR/Flatpak disabled; explicit approval; no-update and decline paths; unsafe Timeshift target/exclusion rejection; pacman-lock and wrong-root refusal; failed snapshot abort; successful snapshot before full `pacman -Syu --needed`; no automatic reboot.
     Before enabling updates, validate the generated Timeshift configuration against the actual root UUID, confirm `/home`, `/root`, `/mnt`, and `/media` exclusions, and exercise a real snapshot/restore on the fresh installation.
     Open the DMS launcher, confirm the helper requests authentication and exact approval, and verify cancellation and an existing unsafe config leave files unchanged.
