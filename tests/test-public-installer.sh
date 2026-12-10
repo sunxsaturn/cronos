@@ -110,7 +110,10 @@ grep -Fq "latest CI attempt" "$TMP/ci-fail.out" || fail "CI failure was not repo
 [[ ! -e "$LOG" ]] || fail "the staged installer ran despite failed CI"
 pass "the public installer blocks revisions without successful exact-commit CI"
 export CRONOS_PUBLIC_TEST_CI_CONCLUSION=success
-run_in_pty 0 > "$TMP/success.out" 2>&1 || fail "verified public installer invocation failed"
+if ! run_in_pty 0 > "$TMP/success.out" 2>&1; then
+  cat "$TMP/success.out" >&2
+  fail "verified public installer invocation failed"
+fi
 grep -Fq "Verified successful Cronos CI run #999" "$TMP/success.out" || fail "successful exact-revision CI was not reported"
 grep -Fq "Pinned and CI-verified source revision: $EXPECTED_SHA" "$TMP/success.out" || fail "pinned source revision was not reported"
 grep -Fq "REVISION:$EXPECTED_SHA" "$LOG" || fail "the exact source revision was not passed to the staged installer"
