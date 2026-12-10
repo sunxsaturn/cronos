@@ -27,7 +27,60 @@ cat > "$TEMP_ROOT/bin/systemctl" <<'SYSTEMCTL'
 printf 'systemctl %s\n' "$*" >> "${CRONOS_TEST_LOG:?}"
 SYSTEMCTL
 
-chmod +x "$TEMP_ROOT/bin/Hyprland" "$TEMP_ROOT/bin/dms" "$TEMP_ROOT/bin/systemctl"
+cat > "$TEMP_ROOT/bin/thunar" <<'THUNAR'
+#!/usr/bin/env bash
+exit 0
+THUNAR
+
+cat > "$TEMP_ROOT/bin/xfconf-query" <<'XFCONF'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "$*" == *"--channel thunar"* ]] || exit 90
+if [[ "$*" == *" --list"* ]]; then
+  printf '/last-view\n'
+  exit 0
+fi
+property=""
+type="string"
+value=""
+action=""
+create=0
+while (($#)); do
+  case "$1" in
+    --channel) shift 2 ;;
+    --property) property="$2"; shift 2 ;;
+    --create) create=1; shift ;;
+    --type) type="$2"; shift 2 ;;
+    --get) action=get; shift ;;
+    --get-type) action=get-type; shift ;;
+    --set) action=set; value="$2"; shift 2 ;;
+    --reset) action=reset; shift ;;
+    *) shift ;;
+  esac
+done
+[[ -n "$property" && -n "$action" ]] || exit 91
+key="$(printf '%s' "$property" | tr '/' '_')"
+mkdir -p "$MOCK_XFCONF_DIR"
+case "$action" in
+  get)
+    [[ -f "$MOCK_XFCONF_DIR/$key.value" ]] || exit 1
+    cat "$MOCK_XFCONF_DIR/$key.value"
+    ;;
+  get-type)
+    [[ -f "$MOCK_XFCONF_DIR/$key.type" ]] || exit 1
+    cat "$MOCK_XFCONF_DIR/$key.type"
+    ;;
+  set)
+    printf '%s' "$value" > "$MOCK_XFCONF_DIR/$key.value"
+    if [[ "$create" == 1 ]]; then printf '%s' "$type" > "$MOCK_XFCONF_DIR/$key.type"; fi
+    [[ -f "$MOCK_XFCONF_DIR/$key.type" ]] || printf '%s' "$type" > "$MOCK_XFCONF_DIR/$key.type"
+    ;;
+  reset)
+    rm -f "$MOCK_XFCONF_DIR/$key.value" "$MOCK_XFCONF_DIR/$key.type"
+    ;;
+esac
+XFCONF
+chmod +x "$TEMP_ROOT/bin/Hyprland" "$TEMP_ROOT/bin/dms" "$TEMP_ROOT/bin/systemctl" "$TEMP_ROOT/bin/thunar" "$TEMP_ROOT/bin/xfconf-query"
 
 HOME="$TEMP_ROOT/home" \
 XDG_CONFIG_HOME="$TEMP_ROOT/home/.config" \
@@ -35,6 +88,8 @@ XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
 CRONOS_WALLPAPER_LIBRARY_ROOT="$TEMP_ROOT/not-mounted" \
 CRONOS_WALLPAPER_SOURCE="$TEMP_ROOT/not-mounted/Wallpapers Sun" \
 CRONOS_TEST_LOG="$TEMP_ROOT/commands.log" \
+CRONOS_XFCONF_QUERY="$TEMP_ROOT/bin/xfconf-query" \
+MOCK_XFCONF_DIR="$TEMP_ROOT/home/.local/state/mock-xfconf" \
 PATH="$TEMP_ROOT/bin:$PATH" \
   bash "$SCRIPT" > "$TEMP_ROOT/output.log"
 
@@ -97,6 +152,8 @@ HOME="$EXISTING_HOME" \
   CRONOS_WALLPAPER_LIBRARY_ROOT="$TEMP_ROOT/not-mounted" \
   CRONOS_WALLPAPER_SOURCE="$TEMP_ROOT/not-mounted/Wallpapers Sun" \
   CRONOS_TEST_LOG="$TEMP_ROOT/existing-commands.log" \
+  CRONOS_XFCONF_QUERY="$TEMP_ROOT/bin/xfconf-query" \
+  MOCK_XFCONF_DIR="$EXISTING_HOME/.local/state/mock-xfconf" \
   PATH="$TEMP_ROOT/bin:$PATH" \
   bash "$SCRIPT" > "$TEMP_ROOT/existing-output.log"
 [[ ! -e "$EXISTING_HOME/.local/state/cronos/dms-safety-defaults.pending" ]] ||
