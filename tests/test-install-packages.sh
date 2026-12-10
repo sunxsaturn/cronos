@@ -1,0 +1,273 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+SCRIPT="$ROOT/scripts/install-packages.sh"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-package-install-test.XXXXXXXX")"
+trap 'rm -rf -- "$TMP"' EXIT
+
+fail() { printf 'Package installer test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
+[[ "$EUID" -ne 0 ]] || fail "run as an unprivileged user."
+
+BIN="$TMP/bin"
+SYSFS="$TMP/sysfs"
+mkdir -p "$BIN" "$SYSFS/0000:00:01.0"
+printf '0x1002\n' > "$SYSFS/0000:00:01.0/vendor"
+printf '0x030000\n' > "$SYSFS/0000:00:01.0/class"
+
+cat > "$BIN/pacman" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf 'pacman %s\n' "$*" >> "$MOCK_PACMAN_LOG"
+case "$1" in
+  -Q)
+    if [[ "${MOCK_EXISTING_DESKTOP:-0}" == 1 && "${2:-}" == hyprland ]]; then
+      printf 'hyprland 0.57.2-1\n'
+      exit 0
+    fi
+    exit 1
+    ;;
+  --database)
+    [[ "$*" == "--database --check" ]] || exit 92
+    exit 0
+    ;;
+  --sync)
+    [[ "$2" == --refresh && "$3" == --sysupgrade && "$4" == --needed ]] || {
+      printf 'unexpected package transaction flags: %s\n' "$*" >&2
+      exit 93
+    }
+    [[ "$*" != *--noconfirm* ]] || exit 94
+    [[ "${MOCK_PACMAN_INSTALL_FAIL:-0}" != 1 ]] || exit 2
+    exit 0
+    ;;
+  *)
+    printf 'unexpected pacman call: %s\n' "$*" >&2
+    exit 95
+    ;;
+esac
+MOCK
+
+cat > "$BIN/pacman-conf" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "$1" == --config && -f "$2" ]] || exit 91
+config="$2"
+shift 2
+[[ "$*" == --repo-list ]] || exit 92
+if [[ -n "${MOCK_EXTRA_REPO:-}" ]]; then
+  printf 'core\nextra\n%s\n' "$MOCK_EXTRA_REPO"
+elif [[ "${MOCK_FORCE_NO_MULTILIB:-0}" == 1 ]] || ! grep -Eq '^[[:space:]]*\[multilib\]' "$config"; then
+  printf 'core\nextra\n'
+else
+  printf 'core\nextra\nmultilib\n'
+fi
+MOCK
+
+cat > "$BIN/findmnt" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+case "$*" in
+  "-n -o FSTYPE -T /") printf '%s\n' "${MOCK_ROOT_FSTYPE:-ext4}" ;;
+  "-n -o UUID -T /") printf '%s\n' "cronos-test-root-uuid" ;;
+  *) exit 93 ;;
+esac
+MOCK
+chmod +x "$BIN/pacman" "$BIN/pacman-conf" "$BIN/findmnt"
+
+FRESH="$TMP/fresh-check.sh"
+cat > "$FRESH" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf 'fresh-check\n' >> "$MOCK_FRESH_LOG"
+[[ "${MOCK_FRESH_FAIL:-0}" != 1 ]] || exit 1
+printf 'Mock fresh official package/dependency validation passed.\n'
+MOCK
+chmod +x "$FRESH"
+
+make_fixture() {
+  local name="$1"
+  local root="$TMP/$name"
+  mkdir -p "$root/etc" "$root/state"
+  cat > "$root/etc/pacman.conf" <<'PACMAN'
+[options]
+Architecture = auto
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[extra]
+Include = /etc/pacman.d/mirrorlist
+
+#[multilib]
+#Include = /etc/pacman.d/mirrorlist
+PACMAN
+  printf '%s\n' "$root"
+}
+
+run_installer() {
+  local name="$1"
+  shift
+  local root="$TMP/$name"
+  env \
+    PATH="$BIN:$PATH" \
+    MOCK_PACMAN_LOG="$root/pacman.log" \
+    MOCK_FRESH_LOG="$root/fresh.log" \
+    CRONOS_INSTALL_TEST_MODE=1 \
+    CRONOS_INSTALL_PACMAN="$BIN/pacman" \
+    CRONOS_INSTALL_PACMAN_CONF="$BIN/pacman-conf" \
+    CRONOS_INSTALL_FINDMNT="$BIN/findmnt" \
+    CRONOS_INSTALL_PYTHON="$(command -v python3)" \
+    CRONOS_INSTALL_FRESH_CHECK_SCRIPT="$FRESH" \
+    CRONOS_INSTALL_PACMAN_CONF_FILE="$root/etc/pacman.conf" \
+    CRONOS_INSTALL_STATE_DIR="$root/state" \
+    CRONOS_INSTALL_STATE_FILE="$root/state/install-state.json" \
+    CRONOS_INSTALL_LOCK_FILE="$root/state/install.lock" \
+    CRONOS_INSTALL_DB_LOCK="$root/state/pacman.db.lck" \
+    CRONOS_INSTALL_SYSFS_ROOT="$SYSFS" \
+    MOCK_PACMAN_LOG="$root/pacman.log" \
+    MOCK_FRESH_LOG="$root/fresh.log" \
+    bash "$SCRIPT" "$@"
+}
+
+DRY_ROOT="$(make_fixture dry-run)"
+before="$(sha256sum "$DRY_ROOT/etc/pacman.conf" | awk '{print $1}')"
+preview="$(run_installer dry-run --dry-run)" || fail "safe package dry-run failed"
+grep -Fq 'AMD display controller: detected' <<< "$preview" || fail "AMD hardware was not reported"
+grep -Fq 'multilib (will enable official multilib)' <<< "$preview" || fail "multilib enablement plan was not reported"
+grep -Fq 'Transaction: one full pacman -Syu --needed operation' <<< "$preview" || fail "full-upgrade transaction was not described"
+grep -Fq 'steam' <<< "$preview" || fail "Steam is missing from the package plan"
+grep -Fq 'vulkan-radeon' <<< "$preview" || fail "AMD Vulkan driver is missing from the package plan"
+grep -Fq 'lib32-vulkan-radeon' <<< "$preview" || fail "32-bit AMD Vulkan driver is missing from the package plan"
+! grep -Fq 'lib32-gamemode' <<< "$preview" || fail "optional GameMode package was selected"
+[[ "$before" == "$(sha256sum "$DRY_ROOT/etc/pacman.conf" | awk '{print $1}')" ]] || fail "dry-run modified pacman.conf"
+[[ ! -e "$DRY_ROOT/state/install-state.json" ]] || fail "dry-run created the install-state marker"
+[[ ! -s "$DRY_ROOT/pacman.log" ]] || fail "dry-run invoked the package transaction"
+[[ -s "$DRY_ROOT/fresh.log" ]] || fail "dry-run did not validate fresh official package metadata"
+pass "dry-run builds an AMD package plan and leaves pacman/system state unchanged"
+
+if run_installer unprivileged --apply --yes > "$TMP/unprivileged.log" 2>&1; then
+  fail "unprivileged package apply unexpectedly succeeded"
+fi
+grep -Fq -- '--apply requires root' "$TMP/unprivileged.log" || fail "package apply did not require root"
+pass "package apply requires root"
+
+# Third-party repositories and non-AMD machines are refused.
+THIRD_ROOT="$(make_fixture third-party)"
+if MOCK_EXTRA_REPO=chaotic-aur run_installer third-party --dry-run > "$TMP/third-party.log" 2>&1; then
+  fail "third-party package repository was accepted"
+fi
+grep -Fq 'non-official or unsupported pacman repository' "$TMP/third-party.log" || fail "third-party repository refusal was not reported"
+pass "non-official package repositories are rejected"
+
+NOAMD="$TMP/no-amd"
+mkdir -p "$NOAMD/sysfs"
+if CRONOS_INSTALL_TEST_MODE=1 \
+   CRONOS_INSTALL_PACMAN="$BIN/pacman" \
+   CRONOS_INSTALL_PACMAN_CONF="$BIN/pacman-conf" \
+   CRONOS_INSTALL_FINDMNT="$BIN/findmnt" \
+   CRONOS_INSTALL_PYTHON="$(command -v python3)" \
+   CRONOS_INSTALL_FRESH_CHECK_SCRIPT="$FRESH" \
+   CRONOS_INSTALL_PACMAN_CONF_FILE="$DRY_ROOT/etc/pacman.conf" \
+   CRONOS_INSTALL_STATE_DIR="$NOAMD/state" \
+   CRONOS_INSTALL_STATE_FILE="$NOAMD/state/install-state.json" \
+   CRONOS_INSTALL_LOCK_FILE="$NOAMD/state/install.lock" \
+   CRONOS_INSTALL_DB_LOCK="$NOAMD/state/pacman.db.lck" \
+   CRONOS_INSTALL_SYSFS_ROOT="$NOAMD/sysfs" \
+   bash "$SCRIPT" --dry-run > "$TMP/no-amd.log" 2>&1; then
+  fail "unsupported non-AMD hardware was accepted"
+fi
+grep -Fq 'no AMD display controller was detected' "$TMP/no-amd.log" || fail "unsupported hardware refusal was not reported"
+pass "unsupported non-AMD graphics hardware is rejected before package planning"
+
+# Full apply tests run only in an unprivileged user namespace with mocked
+# package manager, pacman-conf, findmnt and fresh metadata checker.
+if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/dev/null 2>&1; then
+  APPLY_ROOT="$(make_fixture namespace-apply)"
+  if ! unshare --user --map-root-user -- env \
+      PATH="$BIN:$PATH" \
+      MOCK_PACMAN_LOG="$APPLY_ROOT/pacman.log" \
+      MOCK_FRESH_LOG="$APPLY_ROOT/fresh.log" \
+      CRONOS_INSTALL_TEST_MODE=1 \
+      CRONOS_INSTALL_PACMAN="$BIN/pacman" \
+      CRONOS_INSTALL_PACMAN_CONF="$BIN/pacman-conf" \
+      CRONOS_INSTALL_FINDMNT="$BIN/findmnt" \
+      CRONOS_INSTALL_PYTHON="$(command -v python3)" \
+      CRONOS_INSTALL_FRESH_CHECK_SCRIPT="$FRESH" \
+      CRONOS_INSTALL_PACMAN_CONF_FILE="$APPLY_ROOT/etc/pacman.conf" \
+      CRONOS_INSTALL_STATE_DIR="$APPLY_ROOT/state" \
+      CRONOS_INSTALL_STATE_FILE="$APPLY_ROOT/state/install-state.json" \
+      CRONOS_INSTALL_LOCK_FILE="$APPLY_ROOT/state/install.lock" \
+      CRONOS_INSTALL_DB_LOCK="$APPLY_ROOT/state/pacman.db.lck" \
+      CRONOS_INSTALL_SYSFS_ROOT="$SYSFS" \
+      bash "$SCRIPT" --apply --yes > "$TMP/apply.log"; then
+    fail "approved package installation failed in isolated namespace"
+  fi
+  grep -Fq 'package transaction completed successfully' "$TMP/apply.log" || fail "successful package installation was not reported"
+  grep -Fq 'pacman --sync --refresh --sysupgrade --needed ' "$APPLY_ROOT/pacman.log" || fail "full system upgrade transaction was not issued"
+  ! grep -Fq -- '--noconfirm' "$APPLY_ROOT/pacman.log" || fail "unattended package confirmation was used"
+  grep -Eq '^\[multilib\]$' "$APPLY_ROOT/etc/pacman.conf" || fail "official multilib was not enabled"
+  grep -Fq 'Architecture = auto' "$APPLY_ROOT/etc/pacman.conf" || fail "existing pacman configuration was not preserved"
+  [[ -f "$APPLY_ROOT/state/install-state.json" ]] || fail "completion state marker was not written"
+  [[ "$(stat -c %a "$APPLY_ROOT/state/install-state.json")" == 644 ]] || fail "install marker permissions are not 0644"
+  backup_count="$(find "$APPLY_ROOT/etc" -maxdepth 1 -name 'pacman.conf.cronos-backup.*' | wc -l)"
+  [[ "$backup_count" -eq 1 ]] || fail "pacman.conf backup was not retained"
+  backup_file="$(find "$APPLY_ROOT/etc" -maxdepth 1 -name 'pacman.conf.cronos-backup.*' -print -quit)"
+  [[ "$(stat -c %a "$backup_file")" == 600 ]] || fail "pacman.conf backup is not private"
+  pass "approved apply enables official multilib, installs the full package set and records completion"
+
+  # A repeat transaction is allowed only with a valid Cronos marker and must
+  # not change the already-enabled multilib configuration.
+  before="$(sha256sum "$APPLY_ROOT/etc/pacman.conf" | awk '{print $1}')"
+  unshare --user --map-root-user -- env \
+    PATH="$BIN:$PATH" \
+    MOCK_PACMAN_LOG="$APPLY_ROOT/repeat.log" \
+    MOCK_FRESH_LOG="$APPLY_ROOT/repeat-fresh.log" \
+    CRONOS_INSTALL_TEST_MODE=1 \
+    CRONOS_INSTALL_PACMAN="$BIN/pacman" \
+    CRONOS_INSTALL_PACMAN_CONF="$BIN/pacman-conf" \
+    CRONOS_INSTALL_FINDMNT="$BIN/findmnt" \
+    CRONOS_INSTALL_PYTHON="$(command -v python3)" \
+    CRONOS_INSTALL_FRESH_CHECK_SCRIPT="$FRESH" \
+    CRONOS_INSTALL_PACMAN_CONF_FILE="$APPLY_ROOT/etc/pacman.conf" \
+    CRONOS_INSTALL_STATE_DIR="$APPLY_ROOT/state" \
+    CRONOS_INSTALL_STATE_FILE="$APPLY_ROOT/state/install-state.json" \
+    CRONOS_INSTALL_LOCK_FILE="$APPLY_ROOT/state/repeat.lock" \
+    CRONOS_INSTALL_DB_LOCK="$APPLY_ROOT/state/pacman.db.lck" \
+    CRONOS_INSTALL_SYSFS_ROOT="$SYSFS" \
+    bash "$SCRIPT" --apply --yes > "$TMP/repeat.log"
+  [[ "$before" == "$(sha256sum "$APPLY_ROOT/etc/pacman.conf" | awk '{print $1}')" ]] || fail "repeat installation rewrote pacman.conf"
+  pass "repeat package installation uses its completion marker and does not rewrite multilib config"
+
+  # A failed package transaction does not create a success marker and keeps
+  # the official multilib configuration needed by any partially installed 32-bit packages.
+  FAILED_ROOT="$(make_fixture failed-package)"
+  if MOCK_PACMAN_INSTALL_FAIL=1 unshare --user --map-root-user -- env \
+    PATH="$BIN:$PATH" \
+    MOCK_PACMAN_LOG="$FAILED_ROOT/pacman.log" \
+    MOCK_FRESH_LOG="$FAILED_ROOT/fresh.log" \
+    MOCK_PACMAN_INSTALL_FAIL=1 \
+    CRONOS_INSTALL_TEST_MODE=1 \
+    CRONOS_INSTALL_PACMAN="$BIN/pacman" \
+    CRONOS_INSTALL_PACMAN_CONF="$BIN/pacman-conf" \
+    CRONOS_INSTALL_FINDMNT="$BIN/findmnt" \
+    CRONOS_INSTALL_PYTHON="$(command -v python3)" \
+    CRONOS_INSTALL_FRESH_CHECK_SCRIPT="$FRESH" \
+    CRONOS_INSTALL_PACMAN_CONF_FILE="$FAILED_ROOT/etc/pacman.conf" \
+    CRONOS_INSTALL_STATE_DIR="$FAILED_ROOT/state" \
+    CRONOS_INSTALL_STATE_FILE="$FAILED_ROOT/state/install-state.json" \
+    CRONOS_INSTALL_LOCK_FILE="$FAILED_ROOT/state/install.lock" \
+    CRONOS_INSTALL_DB_LOCK="$FAILED_ROOT/state/pacman.db.lck" \
+    CRONOS_INSTALL_SYSFS_ROOT="$SYSFS" \
+    bash "$SCRIPT" --apply --yes > "$TMP/package-failed.log" 2>&1; then
+    fail "failed pacman transaction unexpectedly succeeded"
+  fi
+  [[ ! -e "$FAILED_ROOT/state/install-state.json" ]] || fail "failed transaction wrote a completion marker"
+  grep -Eq '^\[multilib\]$' "$FAILED_ROOT/etc/pacman.conf" || fail "failed transaction rolled back required multilib support"
+  pass "failed package transaction does not claim completion and preserves official multilib"
+
+else
+  printf 'SKIP: unprivileged user namespaces are unavailable; package apply remains a fresh-install acceptance gate.\n'
+fi
+
+printf '\nPackage installer tests: PASS\n'
