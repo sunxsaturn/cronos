@@ -48,7 +48,7 @@ This file records decisions made in the project quiz and follow-up messages. It 
 | 40 | Staggered autostart; preserve workspace assignments and prevent duplicate instances. |
 | 41 | Persistent DMS clipboard history; privacy controls and manual clear. No duplicate clipboard manager. |
 | 42 | Exclude app-marked sensitive clipboard entries where the source app exposes that metadata. |
-| 43 | GameMode for supported games, with game-scoped optimization and safety preserved. MangoHud stays excluded. |
+| 43 | No GameMode or MangoHud; retain only Steam and the required official graphics/audio compatibility stack. This later explicit preference supersedes the earlier GameMode selection. |
 | 44 | Compact monitoring for CPU/RAM and GPU when supported; no persistent overlay or unnecessary daemon. |
 | 45 | No graphical software store; install selected apps directly. Official Arch first, Flatpak fallback only, no AUR. |
 | 46 | Firefox stable with balanced privacy: Standard Enhanced Tracking Protection, sensible defaults and supported HTTPS protections. |
@@ -140,5 +140,5 @@ This file records decisions made in the project quiz and follow-up messages. It 
 ## Supersession rules
 
 - The explicit “Forget backups” instruction (Q15) cancels personal-file and external-drive backup automation from earlier options. It does **not** remove system snapshots or installer configuration rollback safeguards.
-- New quiz decisions supersede older draft specifications where they conflict (notably GameMode, DMS panel customization, and app behavior).
+- Later explicit preferences supersede earlier quiz selections where they conflict (including the gaming stack and desktop behavior).
 - Quiz selections describe requested behavior, not verified implementation. Test before marking complete.
