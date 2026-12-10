@@ -180,7 +180,7 @@ assert_contains "$TMP/dry-run.log" "unsupported/non-data filesystem crypto_luks"
 assert_contains "$TMP/dry-run.log" "already mounted at /home" "existing system mount was not preserved"
 assert_contains "$TMP/dry-run.log" "target $COLLISION_MOUNT is already mounted" "an occupied mountpoint was not detected"
 cmp -s "$FSTAB" "$TMP/fstab.original" || fail "dry-run modified fstab"
-[[ ! -e "$MOUNT_ROOT/cronos" ]] || fail "dry-run created mountpoint directories"
+[[ ! -e "$GAMES_MOUNT" && ! -e "$PROJECTS_MOUNT" && ! -e "$LVM_MOUNT" && ! -e "$WHOLE_DISK_MOUNT" ]] || fail "dry-run created new mountpoint directories"
 [[ ! -e "$BACKUPS" ]] || fail "dry-run created backups"
 [[ ! -s "$MOUNT_LOG" ]] || fail "dry-run attempted to mount a filesystem"
 printf 'PASS: dry-run discovers fixed local data volumes without changing the host\n'
