@@ -32,7 +32,7 @@ The repository supplies defaults for:
 
 - dms/layout.lua: Dwindle layout, 2 px borders, 12 px corners, initial active/inactive opacity of 0.8/0.6, and moderate blur. These are starting values; the DMS compositor settings page is the supported graphical control.
 - dms/input.lua: US International (us + intl) dead-key layout. The DMS Input page can change it.
-- dms/binds-user.lua: Super+Enter terminal, Super+D search, Super+Q close, Super+R Firefox, Super+Arrow focus, Super+Print screenshot, and media controls. DMS keyboard shortcut settings can customize them.
+- dms/binds-user.lua: Super+Enter terminal, Super+D search, Super+Q close, Super+R Firefox, Super+Arrow focus, Super+Print screenshot, and media controls. Media playback uses DMS's documented MPRIS IPC; mute and 5% volume steps use DMS's audio IPC, keeping audio controls inside the shell integration. DMS keyboard shortcut settings can customize them.
 - dms/windowrules.lua: Firefox/Spotify workspace 1; Steam/Discord workspace 2; modal dialogs and DMS surfaces float. DMS window-rule editor can customize them.
 
 DMS owns these paths once deployed. cronos must back up any existing non-empty fragment before proposing a replacement, and must never overwrite later GUI changes during routine re-runs.
@@ -54,7 +54,7 @@ DMS does not launch XDG entries itself. On systemd, systemd-xdg-autostart-genera
 - DMS Autostart documentation: https://duxlabs.dev/docs/dms/autostart
 - Arch core procps-ng (provides pgrep): https://archlinux.org/packages/core/x86_64/procps-ng/
 
-The workspace placement depends on the committed DMS window rules and real application window classes. App process names, systemd target activation, audio processing continuity, and login ordering remain runtime acceptance tests; CI validates desktop-entry syntax and deployment behavior.
+The DMS 2.1 media keybindings use the documented `mpris previous/playPause/next` and `audio mute/increment/decrement` IPC calls rather than a separate playerctl/wpctl control path. See [DMS 2.1 Keybinds & IPC](https://duxlabs.dev/docs/dms/keybinds-ipc). The physical keyboard keysyms and audio behavior still require runtime verification.\n\nThe workspace placement depends on the committed DMS window rules and real application window classes. App process names, systemd target activation, audio processing continuity, and login ordering remain runtime acceptance tests; CI validates desktop-entry syntax and deployment behavior.
 
 ## Swayimg image viewer
 
