@@ -4,7 +4,7 @@ Cronos uses Timeshift for **system files and configuration only**. It is not a p
 
 ## Initialization
 
-`scripts/configure-timeshift.sh` is a separate first-run step. Its default behavior is a read-only preview. The `--apply` mode requires root, an interactive terminal, and the exact confirmation `yes`.
+`scripts/configure-timeshift.sh` is a separate first-run step. Its default behavior is a read-only preview. The `--apply` mode requires root, an interactive terminal, and the exact confirmation `yes`. The `--apply --yes` form is reserved for a main-installer transaction that has already received the user's explicit approval; it must not be used for unattended updates or routine operation.
 
 The helper only prepares a new configuration when all of the following are true:
 
@@ -24,7 +24,7 @@ The helper does not create a snapshot, enable a scheduler, install packages, edi
 
 ## Validation boundaries
 
-The automated setup test uses mocked filesystem and mount information. It verifies that dry-run is read-only, non-ext4 roots are rejected, unsafe existing configurations are preserved, safe configurations are accepted idempotently, positive includes of personal data are rejected, and apply cannot proceed without root.
+The automated setup test uses mocked filesystem and mount information. It verifies that dry-run is read-only, non-ext4 roots are rejected, unsafe existing configurations are preserved, safe configurations are accepted idempotently, positive includes of personal data are rejected, and apply cannot proceed without root. Where unprivileged user namespaces are available, it also executes a confirmed first-time apply with every system path redirected into a private temporary directory and verifies the resulting JSON and permissions.
 
 A fresh minimal-Arch installation still must validate the real Timeshift template and device discovery. A real snapshot/restore test and a real approved package update remain separate release gates; CI does not create snapshots or upgrade the physical runner.
 
