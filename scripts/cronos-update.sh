@@ -91,10 +91,16 @@ if config.get("backup_device_uuid") != root_uuid:
 rules = config.get("exclude")
 if not isinstance(rules, list) or not all(isinstance(rule, str) for rule in rules):
     stop("the exclusion list is missing or malformed.")
-required = {"/home/***", "/root/***", "/mnt/***", "/media/***"}
-missing = sorted(required - {rule.strip() for rule in rules})
+normalized = {rule.strip() for rule in rules}
+required = {
+    "all user homes": {"/home/***", "/home/**", "/home/*/**", "/home/*/***"},
+    "root home": {"/root/***", "/root/**"},
+    "mounted data volumes": {"/mnt/***", "/mnt/**"},
+    "removable media": {"/media/***", "/media/**"},
+}
+missing = [name for name, alternatives in required.items() if not (alternatives & normalized)]
 if missing:
-    stop("explicitly exclude these paths before snapshots: " + ", ".join(missing))
+    stop("Timeshift must explicitly exclude " + ", ".join(missing))
 for rule in rules:
     entry = rule.strip()
     if entry.startswith("+"):

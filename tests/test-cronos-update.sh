@@ -25,7 +25,7 @@ cat > "$DB" <<'JSON'
   "btrfs_mode": "false",
   "include_btrfs_home_for_backup": "false",
   "exclude": [
-    "/home/***", "/root/***", "/mnt/***", "/media/***",
+    "/home/*/**", "/root/**", "/mnt/**", "/media/**",
     "/run/***", "/dev/***", "/proc/***", "/sys/***", "/tmp/***"
   ]
 }
@@ -116,7 +116,10 @@ export MOCK_ROOT_FREE_KIB=19000000
 
 run_tty() {
   local input="$1" output="$2"
-  printf '%s' "$input" | script -q -e -c "$SCRIPT" /dev/null > "$output" 2>&1
+  if ! printf '%s' "$input" | timeout --foreground 20s script -q -e -c "$SCRIPT" /dev/null > "$output" 2>&1; then
+    cat "$output" >&2
+    return 1
+  fi
 }
 
 : > "$CALLS"
