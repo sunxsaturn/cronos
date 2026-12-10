@@ -23,11 +23,6 @@ MOUNT_MAP="$TMP/mount-map.tsv"
 MOUNTS="$TMP/mounts.tsv"
 MOUNT_LOG="$TMP/mount.log"
 SYSTEMCTL_LOG="$TMP/systemctl.log"
-mkdir -p "$BIN" "$MOUNT_ROOT/SSD SATA" "$COLLISION_MOUNT" "$TMP/run/lock"
-: > "$MOUNTS"
-: > "$MOUNT_LOG"
-: > "$SYSTEMCTL_LOG"
-
 DATA_UUID="17245c0f-83b2-4f51-ae23-fedac9c1c7c0"
 NTFS_UUID="11111111-2222-3333-4444-555555555555"
 PROJECTS_UUID="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
@@ -36,6 +31,15 @@ GAMES_MOUNT="$MOUNT_ROOT/cronos/Games-Disk-${NTFS_UUID//-/}"
 PROJECTS_MOUNT="$MOUNT_ROOT/cronos/Projects-${PROJECTS_UUID//-/}"
 COLLISION_UUID="bbbbbbbb-cccc-dddd-eeee-ffffffffffff"
 COLLISION_MOUNT="$MOUNT_ROOT/cronos/Collision-${COLLISION_UUID//-/}"
+LVM_UUID="dddddddd-eeee-ffff-0000-111111111111"
+WHOLE_DISK_UUID="eeeeeeee-ffff-0000-1111-222222222222"
+LVM_MOUNT="$MOUNT_ROOT/cronos/VM-Storage-${LVM_UUID//-/}"
+WHOLE_DISK_MOUNT="$MOUNT_ROOT/cronos/Archive-Disk-${WHOLE_DISK_UUID//-/}"
+
+mkdir -p "$BIN" "$MOUNT_ROOT/SSD SATA" "$COLLISION_MOUNT" "$TMP/run/lock"
+: > "$MOUNTS"
+: > "$MOUNT_LOG"
+: > "$SYSTEMCTL_LOG"
 
 cat > "$LSBLK_JSON" <<JSON
 {
@@ -73,7 +77,9 @@ cat > "$LSBLK_JSON" <<JSON
     ]},
     {"path":"/dev/sdj","type":"disk","children":[
       {"path":"/dev/sdj1","type":"part","fstype":"ext4","uuid":"cccccccc-dddd-eeee-ffff-000000000000","label":"Collision Holder","ro":false,"rm":false,"tran":"sata","mountpoints":["$COLLISION_MOUNT"]}
-    ]}
+    ]},
+    {"path":"/dev/mapper/vgdata-lvstorage","type":"lvm","fstype":"ext4","uuid":"$LVM_UUID","label":"VM Storage","ro":false,"rm":false,"mountpoints":[]},
+    {"path":"/dev/sdq","type":"disk","fstype":"btrfs","uuid":"$WHOLE_DISK_UUID","label":"Archive Disk","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
   ]
 }
 JSON
@@ -90,6 +96,8 @@ cp "$FSTAB" "$TMP/fstab.original"
 cat > "$MOUNT_MAP" <<MAP
 $NTFS_UUID	$GAMES_MOUNT
 $PROJECTS_UUID	$PROJECTS_MOUNT
+$LVM_UUID	$LVM_MOUNT
+$WHOLE_DISK_UUID	$WHOLE_DISK_MOUNT
 MAP
 
 cat > "$BIN/lsblk" <<'MOCK'
@@ -157,6 +165,8 @@ export MOCK_SYSTEMCTL_FAIL=0
 "$SCRIPT" --dry-run > "$TMP/dry-run.log"
 assert_contains "$TMP/dry-run.log" "UUID=$NTFS_UUID" "dry-run omitted an unmounted NTFS volume"
 assert_contains "$TMP/dry-run.log" "UUID=$PROJECTS_UUID" "dry-run omitted an unmounted ext4 volume"
+assert_contains "$TMP/dry-run.log" "UUID=$LVM_UUID" "dry-run omitted an LVM logical volume"
+assert_contains "$TMP/dry-run.log" "UUID=$WHOLE_DISK_UUID" "dry-run omitted a filesystem on a whole disk"
 assert_contains "$TMP/dry-run.log" "already configured at $MOUNT_ROOT/SSD SATA" "existing data SSD fstab entry was not preserved"
 assert_contains "$TMP/dry-run.log" "removable device is handled by UDisks2/Thunar" "removable USB device was not excluded from boot mounts"
 assert_contains "$TMP/dry-run.log" "read-only" "read-only filesystem was not excluded"
@@ -194,12 +204,14 @@ printf 'PASS: failed systemd reload restores fstab and cleans up new directories
 "$SCRIPT" --apply --yes > "$TMP/apply.log"
 assert_contains "$TMP/apply.log" "MOUNTED $GAMES_MOUNT" "NTFS volume was not mounted and verified"
 assert_contains "$TMP/apply.log" "MOUNTED $PROJECTS_MOUNT" "ext4 volume was not mounted and verified"
+assert_contains "$TMP/apply.log" "MOUNTED $LVM_MOUNT" "LVM logical volume was not mounted and verified"
+assert_contains "$TMP/apply.log" "MOUNTED $WHOLE_DISK_MOUNT" "whole-disk filesystem was not mounted and verified"
 assert_contains "$FSTAB" "UUID=$NTFS_UUID $GAMES_MOUNT ntfs3 defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 2" "NTFS fstab line or user ownership options were wrong"
 assert_contains "$FSTAB" "UUID=$PROJECTS_UUID $PROJECTS_MOUNT ext4 defaults,rw,nofail,x-systemd.device-timeout=10s 0 2" "ext4 fstab line was wrong"
 [[ -d "$GAMES_MOUNT" && -d "$PROJECTS_MOUNT" ]] || fail "mountpoint directories were not created"
 [[ -s "$SYSTEMCTL_LOG" ]] || fail "systemd manager was not reloaded after fstab changes"
 [[ "$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)" -eq 1 ]] || fail "the original fstab was not backed up"
-[[ "$(wc -l < "$MOUNT_LOG")" -eq 2 ]] || fail "the expected filesystems were not mounted exactly once"
+[[ "$(wc -l < "$MOUNT_LOG")" -eq 4 ]] || fail "the expected filesystems were not mounted exactly once"
 printf 'PASS: apply writes UUID-based entries, private backup, and verified mounts\n'
 
 before="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)"
@@ -207,7 +219,7 @@ before="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | w
 assert_contains "$TMP/repeat.log" "no eligible fixed local data filesystem needs a new fstab entry" "repeat apply was not idempotent"
 after="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)"
 [[ "$before" -eq "$after" ]] || fail "repeat apply made a redundant backup"
-[[ "$(wc -l < "$MOUNT_LOG")" -eq 2 ]] || fail "repeat apply remounted existing entries"
+[[ "$(wc -l < "$MOUNT_LOG")" -eq 4 ]] || fail "repeat apply remounted existing entries"
 printf 'PASS: repeat apply is idempotent and preserves existing mount entries\n'
 
 # Mount failure must not remove a safe nofail fstab entry.
