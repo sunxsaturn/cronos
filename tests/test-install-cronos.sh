@@ -17,7 +17,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 cp "$SOURCE_INSTALLER" "$REPO/scripts/install-cronos.sh"
 for script in install-packages.sh configure-timeshift.sh create-install-snapshot.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py; do
   cat > "$REPO/scripts/$script" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
