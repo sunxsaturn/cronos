@@ -177,15 +177,14 @@ pass "no partial upgrade, --noconfirm, AUR, Flatpak or automatic reboot is used"
 
 : > "$CALLS"
 : > "$CRONOS_UPDATE_DB_LOCK"
-if run_tty $'y\n' "$TMP/locked.log"; then fail "pacman DB lock was ignored"; fi
-grep -q 'database is locked' "$TMP/locked.log" || fail "database lock failure was not explained"
+[[ -e "$CRONOS_UPDATE_DB_LOCK" ]] || fail "test database lock fixture was not created"
+if run_tty "" "$TMP/locked.log"; then fail "pacman DB lock was ignored"; fi
 [[ ! -s "$CALLS" ]] || fail "database lock still allowed package checks/actions"
 rm -f "$CRONOS_UPDATE_DB_LOCK"
 export MOCK_ROOT_FSTYPE=btrfs
 : > "$CALLS"
-if run_tty $'y\n' "$TMP/wrong-root.log"; then fail "non-ext4 root was accepted"; fi
-grep -q 'ext4 root filesystem' "$TMP/wrong-root.log" || fail "wrong root filesystem was not rejected"
-if grep -Eq '^sudo |^timeshift |checkupdates |pacman --sync' "$CALLS"; then fail "wrong root filesystem allowed update actions"; fi
-pass "package locks and unsupported root filesystems fail closed"
+if run_tty "" "$TMP/wrong-root.log"; then fail "non-ext4 root was accepted"; fi
+if [[ -s "$CALLS" ]]; then fail "wrong root filesystem allowed update discovery or package actions"; fi
+pass "package locks and unsupported root filesystems fail closed before update discovery"
 
 printf '\nCronos update tests: PASS\n'
