@@ -48,6 +48,9 @@ Research snapshot: 2026-12-09. These notes are evidence for planning, not proof 
 
 ## Gaming
 
+- Steam on the supported AMD desktop requires 32-bit graphics and audio compatibility from the official multilib repository: `lib32-mesa`, `lib32-vulkan-radeon`, `lib32-libpulse`, and `lib32-alsa-plugins`. The 64-bit AMD stack uses `mesa` and the hardware-conditional `vulkan-radeon`. Do not enable AUR or third-party repositories to satisfy these dependencies.
+- `lib32-pipewire` and `lib32-gamemode` remain optional and are not installed unless an application integration specifically requires them.
+
 - Arch Extra currently lists GameMode. It can be used for supported games as a temporary game-scoped optimization; no permanent overlay is required. [Arch package](https://archlinux.org/packages/extra/x86_64/gamemode/) · [ArchWiki](https://wiki.archlinux.org/title/Gamemode)
 - MangoHud remains excluded. Verify 32-bit support and package-source compliance for relevant games before enabling GameMode.
 
