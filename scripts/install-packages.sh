@@ -84,6 +84,8 @@ PYTHON_AVAILABLE=0
 if [[ -x "$PYTHON_BIN" ]]; then PYTHON_AVAILABLE=1; fi
 [[ -f "$FRESH_CHECK_SCRIPT" && ! -L "$FRESH_CHECK_SCRIPT" ]] ||
   fail "the fresh official package checker is missing or unsafe."
+[[ -f "$ROOT/scripts/normalize-pacman-conf.sh" && ! -L "$ROOT/scripts/normalize-pacman-conf.sh" ]] ||
+  fail "the automatic official-only repository normalizer is missing or unsafe."
 [[ -f "$LOGIN_SHELL_SCRIPT" && ! -L "$LOGIN_SHELL_SCRIPT" ]] ||
   fail "the guarded Zsh login-shell helper is missing or unsafe."
 [[ -r /etc/os-release ]] || fail "cannot verify the operating system."
