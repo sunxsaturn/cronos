@@ -53,6 +53,8 @@ grep -Fq 'defaultBackground=background.svg' "$THEME/theme.conf" ||
   fail "the greeter fallback background is not configured"
 grep -Fq 'file:///var/tmp/cronos-sddm-palette.json' "$THEME/Main.qml" ||
   fail "the greeter does not read the live non-sensitive Matugen palette"
+grep -Fqx 'import QtQuick.Window 2.15' "$THEME/Main.qml" ||
+  fail "the greeter must explicitly import the QtQuick.Window Screen type"
 grep -Fqx '    width: Screen.width' "$THEME/Main.qml" ||
   fail "the greeter width must adapt to the active display"
 grep -Fqx '    height: Screen.height' "$THEME/Main.qml" ||
