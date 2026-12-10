@@ -19,7 +19,7 @@ CURSOR_LOG="$TMP/cursor-generator.log"
 mkdir -p "$HOME_DIR" "$STATE/cronos" "$HOME_DIR/.local/libexec/cronos"
 cat > "$HOME_DIR/.local/libexec/cronos/generate-cronos-cursor.sh" <<'STUB'
 #!/usr/bin/env bash
-printf '%s\\n' "$*" >> "$CRONOS_CURSOR_TEST_LOG"
+printf '%s\n' "$*" >> "$CRONOS_CURSOR_TEST_LOG"
 STUB
 chmod 0755 "$HOME_DIR/.local/libexec/cronos/generate-cronos-cursor.sh"
 
