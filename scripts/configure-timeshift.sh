@@ -114,7 +114,7 @@ fi
   fail "the official Timeshift template is missing or unsafe: $DEFAULT_FILE"
 
 # Generate a candidate away from /etc so --dry-run is strictly read-only.
-temp_config="$(mktemp "${TMPDIR:-/tmp}/cronos-timeshift.XXXXXXXX.json")" ||
+temp_config="$(mktemp "${TMPDIR:-/tmp}/cronos-timeshift.XXXXXXXX")" ||
   fail "could not create a temporary configuration preview."
 local_temp=""
 cleanup() {
