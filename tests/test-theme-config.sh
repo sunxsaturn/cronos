@@ -38,9 +38,20 @@ grep -Fxq 'QT_QPA_PLATFORMTHEME_QT6=gtk3' "$ENVIRONMENT" ||
 grep -Fxq 'QS_ICON_THEME=Cronos-Papirus-Dark' "$ENVIRONMENT" ||
   fail "DMS icon theme override is missing"
 pass "DMS selects the generated Cronos Papirus overlay through its native icon theme override"
+grep -Fxq 'XCURSOR_THEME=Vimix-cursors' "$ENVIRONMENT" ||
+  fail "the approved Vimix XCursor theme must be selected"
+grep -Fxq 'XCURSOR_SIZE=24' "$ENVIRONMENT" ||
+  fail "the XCursor size must be consistent across toolkits"
+if grep -Eq '^HYPRCURSOR_THEME=' "$ENVIRONMENT"; then
+  fail "an unverified Hyprcursor theme must not override the available Vimix XCursor fallback"
+fi
 
 grep -Fq 'gtk-icon-theme-name=Cronos-Papirus-Dark' "$GTK" ||
   fail "GTK must select the generated Cronos Papirus overlay"
+grep -Fxq 'gtk-cursor-theme-name=Vimix-cursors' "$GTK" ||
+  fail "GTK must use the same Vimix cursor identity"
+grep -Fxq 'gtk-cursor-theme-size=24' "$GTK" ||
+  fail "GTK cursor size must match the compositor environment"
 TEMPLATE="$ROOT/config/matugen/templates/cronos-icon-palette.json"
 [[ -f "$TEMPLATE" ]] || fail "Matugen icon palette template is missing"
 grep -Fq '{{ colors.primary.default.hex }}' "$TEMPLATE" ||
