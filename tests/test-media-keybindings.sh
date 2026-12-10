@@ -4,8 +4,8 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 BINDINGS="$ROOT/config/hypr/dms/binds-user.lua"
 
-fail() { printf 'Media keybinding test: FAIL: %s\\n' "$*" >&2; exit 1; }
-pass() { printf 'PASS: %s\\n' "$*"; }
+fail() { printf 'Media keybinding test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
 
 [[ -s "$BINDINGS" ]] || fail "DMS user bindings are missing"
 
@@ -32,4 +32,4 @@ pass "previous/play/next use MPRIS playerctl controls"
 pass "mute and volume use PipeWire wpctl against the default output"
 pass "volume increase is clamped to 100%; changes use 5% increments"
 pass "each supported media key is bound exactly once"
-printf '\\nMedia keybinding tests: PASS\\n'
+printf '\nMedia keybinding tests: PASS\n'
