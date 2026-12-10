@@ -65,8 +65,10 @@ jobs:
         run: bash tests/test-install-packages.sh
       - name: Test staged Cronos installer orchestration and resume
         run: bash tests/test-install-cronos.sh
-      - name: Test the public one-command installer bootstrap
+      - name: Test the public installer bootstrap and exact-commit CI gate
         run: bash tests/test-public-installer.sh
+      - name: Test verified pre-desktop Timeshift restore point
+        run: bash tests/test-create-install-snapshot.sh
       - name: Test automatic first-login acceptance
         run: bash tests/test-accept-cronos.sh
 

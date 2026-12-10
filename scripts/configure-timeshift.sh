@@ -17,8 +17,9 @@ configuration only when no configuration exists, requires root and an exact
 interactive confirmation, and never overwrites an existing file.
 
 Snapshots are stored on the ext4 root filesystem only. Home directories,
-/root, /mnt and /media are excluded. Scheduled snapshots remain disabled;
-Cronos creates a system snapshot only as part of an explicitly approved update.
+/root, /mnt and /media are excluded. Scheduled snapshots remain disabled.
+The staged installer creates and verifies a pre-desktop snapshot after this
+configuration is written; approved full-system updates create their own snapshots.
 USAGE
 }
 
@@ -232,4 +233,4 @@ local_temp=""
 
 say "created the new system-only Timeshift configuration: $CONFIG_FILE"
 say "no snapshot was created and no scheduler or package service was enabled."
-say "Cronos will create a snapshot only after a separate, explicit update approval."
+say "This helper only initializes configuration; the installer and approved update helper create snapshots at their own verified checkpoints."

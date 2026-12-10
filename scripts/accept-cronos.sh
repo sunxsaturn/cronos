@@ -102,6 +102,11 @@ system_acceptance() {
   [[ "$(systemctl get-default)" == graphical.target ]] || fail "graphical.target is not the default."
   nft list table inet cronos_filter >/dev/null 2>&1 || fail "the Cronos nftables table is inactive."
   findmnt --verify --tab-file /etc/fstab >/dev/null 2>&1 || fail "fstab validation failed."
+  STATE_BASE="$HOME/.local/state"
+  if [[ -n "${XDG_STATE_HOME:-}" ]]; then STATE_BASE="$XDG_STATE_HOME"; fi
+  [[ -f "$STATE_BASE/cronos/installer/completed/pre-desktop-snapshot.done" &&
+     ! -L "$STATE_BASE/cronos/installer/completed/pre-desktop-snapshot.done" ]] ||
+    fail "the verified pre-desktop Timeshift snapshot stage is not recorded."
   [[ -f /etc/sddm.conf.d/50-cronos-theme.conf && ! -L /etc/sddm.conf.d/50-cronos-theme.conf ]] ||
     fail "Cronos SDDM drop-in is missing or unsafe."
   grep -Fqx '[Theme]' /etc/sddm.conf.d/50-cronos-theme.conf || fail "SDDM theme section missing."

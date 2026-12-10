@@ -15,7 +15,7 @@ fail() { printf 'Cronos installer test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
 
 cp "$SOURCE_INSTALLER" "$REPO/scripts/install-cronos.sh"
-for script in install-packages.sh configure-base-services.sh configure-storage-mounts.sh \
+for script in install-packages.sh configure-timeshift.sh create-install-snapshot.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
   configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh; do
   cat > "$REPO/scripts/$script" <<'MOCK'
@@ -72,7 +72,7 @@ if env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 CRONOS_TEST_FAIL_STAGE=confi
   fail "mock firewall failure was not propagated"
 fi
 STATE="$HOME_DIR/.local/state/cronos/installer/completed"
-for stage in packages base-services storage; do
+for stage in packages timeshift-config pre-desktop-snapshot base-services storage; do
   [[ -f "$STATE/$stage.done" && ! -L "$STATE/$stage.done" ]] ||
     fail "successful stage '$stage' was not recorded"
 done
@@ -81,6 +81,18 @@ done
 [[ ! -e "$STATE/sddm-theme.done" ]] ||
   fail "later SDDM stage ran after firewall failure"
 pass "failed stages stop the transaction and retain completed-stage markers"
+
+[[ -f "$HOME_DIR/.local/state/cronos/installer/source-revision" ]] ||
+  fail "the installer did not persist the source revision before applying stages"
+[[ "$(<"$HOME_DIR/.local/state/cronos/installer/source-revision")" == "test-fixture" ]] ||
+  fail "the installer persisted an unexpected test source revision"
+if env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 CRONOS_SOURCE_REVISION=changed-fixture \
+  bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/revision-mismatch.log" 2>&1; then
+  fail "a different source revision was allowed to resume a partial installation"
+fi
+grep -Fq "refusing to resume" "$TMP/revision-mismatch.log" ||
+  fail "source revision mismatch was not reported"
+pass "partial installations are bound to their original source revision"
 
 env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
   bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/resume.log"
@@ -92,7 +104,7 @@ grep -Fq 'CALL:accept-cronos.sh:--automated' "$LOG" || fail "automatic pre-deplo
 grep -Fq 'CALL:accept-cronos.sh:--install' "$LOG" || fail "automatic post-install acceptance did not run"
 pass "system acceptance passes, but completion is deferred until the first graphical session"
 
-apply_lines="$(grep -n 'CALL:.*:.*--apply' "$LOG" | tail -n 9 | cut -d: -f1)"
+apply_lines="$(grep -n 'CALL:.*:.*--apply' "$LOG" | tail -n 11 | cut -d: -f1)"
 last_apply="$(printf '%s\n' "$apply_lines" | tail -n 1)"
 enable_line="$(grep -n 'CALL:enable-sddm.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
 [[ -n "$enable_line" && "$enable_line" == "$last_apply" ]] ||

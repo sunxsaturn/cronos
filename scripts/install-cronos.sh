@@ -34,6 +34,13 @@ while (($#)); do
 done
 [[ "$MODE" == "apply" || "$CONFIRM_YES" -eq 0 ]] || fail "--yes is valid only with --apply."
 [[ "$TEST_MODE" == "0" || "$TEST_MODE" == "1" ]] || fail "the test-mode flag is invalid."
+SOURCE_REVISION="${CRONOS_SOURCE_REVISION:-}"
+if [[ "$TEST_MODE" == "1" ]]; then
+  SOURCE_REVISION="${SOURCE_REVISION:-test-fixture}"
+else
+  [[ "$SOURCE_REVISION" =~ ^[0-9a-f]{40}$ ]] ||
+    fail "a verified 40-character source revision is required; invoke Cronos through the public installer."
+fi
 if [[ "$CONFIRM_YES" -eq 1 && "${CRONOS_INSTALLER_APPROVED:-0}" != "1" ]]; then
   fail "--yes is reserved for a trusted parent installer after explicit approval."
 fi
@@ -48,12 +55,18 @@ if ! command -v sudo >/dev/null 2>&1 && ! command -v su >/dev/null 2>&1; then
 fi
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-for required in install-packages.sh configure-base-services.sh configure-storage-mounts.sh \
+for required in install-packages.sh configure-timeshift.sh create-install-snapshot.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
   configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh; do
   [[ -f "$ROOT/scripts/$required" && ! -L "$ROOT/scripts/$required" ]] ||
     fail "required Cronos installer component is missing or unsafe: $required"
 done
+if [[ "$TEST_MODE" != "1" ]]; then
+  [[ -f "$ROOT/.cronos-source-revision" && ! -L "$ROOT/.cronos-source-revision" ]] ||
+    fail "the extracted source revision marker is missing or unsafe."
+  [[ "$(<"$ROOT/.cronos-source-revision")" == "$SOURCE_REVISION" ]] ||
+    fail "the extracted source revision does not match the verified installer revision."
+fi
 
 if [[ "$TEST_MODE" != "1" ]]; then
   [[ -r /etc/os-release ]] || fail "cannot verify the operating system."
@@ -86,11 +99,25 @@ case "$STATE_REAL/" in
 esac
 STATE_DIR="$STATE_REAL/cronos/installer"
 MARKER_DIR="$STATE_DIR/completed"
+REVISION_FILE="$STATE_DIR/source-revision"
 LOG_FILE="$STATE_DIR/install.log"
 LOCK_FILE="$STATE_DIR/install.lock"
 for path in "$STATE_REAL/cronos" "$STATE_DIR" "$MARKER_DIR"; do
   [[ ! -L "$path" ]] || fail "installer state path is a symlink and was preserved: $path"
 done
+if [[ -e "$REVISION_FILE" || -L "$REVISION_FILE" ]]; then
+  [[ -f "$REVISION_FILE" && ! -L "$REVISION_FILE" ]] ||
+    fail "the stored installer source revision is not a regular file; it was preserved."
+  stored_revision="$(<"$REVISION_FILE")"
+  [[ "$stored_revision" == "$SOURCE_REVISION" ]] ||
+    fail "this installation was started from source revision '$stored_revision'; refusing to resume with '$SOURCE_REVISION'."
+else
+  shopt -s nullglob
+  existing_markers=("$MARKER_DIR"/*.done)
+  shopt -u nullglob
+  (("${#existing_markers[@]}" == 0)) ||
+    fail "legacy completion markers have no source-revision binding; refusing an unsafe resume."
+fi
 
 is_done() {
   local marker="$MARKER_DIR/$1.done"
@@ -114,6 +141,16 @@ run_preview() {
 
 preview_remaining() {
   local key script
+  if ! is_done timeshift-config; then
+    if [[ -e /etc/timeshift/timeshift.json && ! -r /etc/timeshift/timeshift.json ]]; then
+      say "An existing root-only Timeshift configuration cannot be inspected as the desktop user; its full safety validation will run in the approved root stage."
+    else
+      run_preview configure-timeshift.sh --dry-run
+    fi
+    say "After packages and code checks, Cronos will create a verified root-only Timeshift restore point before service or desktop changes."
+  elif ! is_done pre-desktop-snapshot; then
+    say "The Timeshift configuration is complete; a verified restore point will be created before other system changes."
+  fi
   local -a steps=(
     "base-services:configure-base-services.sh"
     "storage:configure-storage-mounts.sh"
@@ -150,6 +187,7 @@ if [[ "$CONFIRM_YES" -eq 0 ]]; then
   [[ -t 0 && -t 1 && -r /dev/tty ]] ||
     fail "--apply requires an interactive terminal and explicit confirmation."
   printf '\nThis will full-upgrade Arch and install Cronos, enable NetworkManager/Bluetooth,\n'
+  printf 'initialize Timeshift and create a root-only pre-desktop system restore point,\n'
   printf 'prepare eligible local data-disk mounts, apply the default-deny inbound firewall,\n'
   printf 'install the Cronos SDDM theme, deploy the DMS session/configuration, install the\n'
   printf 'two approved per-user Flathub fallbacks, and enable SDDM for the next boot.\n'
@@ -183,6 +221,16 @@ fi
 exec > >(tee -a "$LOG_FILE") 2>&1
 exec {lock_fd}>"$LOCK_FILE"
 flock -n "$lock_fd" || fail "another Cronos installation is already running."
+
+if [[ ! -e "$REVISION_FILE" ]]; then
+  revision_temp="$(mktemp "$STATE_DIR/.source-revision.XXXXXXXX")" ||
+    fail "could not stage the immutable installer source revision."
+  printf '%s\n' "$SOURCE_REVISION" > "$revision_temp"
+  chmod 0600 "$revision_temp"
+  ln -- "$revision_temp" "$REVISION_FILE" ||
+    { rm -f -- "$revision_temp"; fail "could not record the installer source revision."; }
+  rm -f -- "$revision_temp"
+fi
 
 mark_done() {
   local marker="$MARKER_DIR/$1.done"
@@ -250,6 +298,8 @@ fi
 # all later stages unapplied until every read-only check succeeds.
 preview_remaining
 
+run_root_stage timeshift-config configure-timeshift.sh --apply --yes
+run_root_stage pre-desktop-snapshot create-install-snapshot.sh --apply --yes
 run_root_stage base-services configure-base-services.sh --apply --yes
 run_root_stage storage configure-storage-mounts.sh --apply --yes
 run_root_stage firewall configure-firewall.sh --apply --yes
@@ -273,5 +323,5 @@ say "system acceptance passed."
 say "First-login graphical acceptance runs automatically inside Hyprland."
 say "Cronos is marked complete only after that graphical acceptance passes."
 say "SDDM is enabled for the next boot; Cronos did not start the greeter, log out, or reboot."
-say "Use the DMS launcher to initialize the optional root-only Timeshift snapshot configuration."
+say "A verified root-only Timeshift restore point is available before desktop configuration; use Timeshift only for a user-directed system restore."
 say "Installation log: $LOG_FILE"

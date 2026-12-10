@@ -1,10 +1,10 @@
 # Cronos package installation transaction
 
-`scripts/install-packages.sh` is the guarded bootstrap package transaction used by the public one-command installer. The public entry point is enabled in development/pre-release mode. Automated code and system checks are wired into the install flow; the physical fresh-install and graphical behavior still need their first real acceptance run.
+`scripts/install-packages.sh` is the guarded package transaction used by the public one-command installer. The public entry point remains development/pre-release. Exact-commit CI gating, immutable source acquisition, revision-bound recovery and automatic pre-desktop Timeshift restore-point creation are implemented; physical fresh-install and graphical acceptance still need their first real run.
 
 ## Guarded whole-system installer
 
-The staged orchestrator is `scripts/install-cronos.sh`. The public `install.sh` downloads the current main-branch archive into a private temporary directory and invokes this orchestrator in apply mode. The orchestrator obtains exact interactive approval before applying changes.
+The staged orchestrator is `scripts/install-cronos.sh`. The public `install.sh` resolves `main` to an immutable commit SHA, requires the latest CI attempt for that exact commit to succeed in `.github/workflows/ci.yml`, downloads the archive by that SHA, rejects unsafe archive paths and links, and invokes this orchestrator in apply mode. The orchestrator obtains exact interactive approval before applying changes.
 
 - `--dry-run` previews the official package transaction and the read-only storage/user-configuration plans without changing the machine.
 - `--apply` asks for one exact approval, obtains sudo authentication, performs the full Arch package transaction, and records each completed stage in the user's private state directory.
@@ -13,15 +13,17 @@ The staged orchestrator is `scripts/install-cronos.sh`. The public `install.sh` 
 - It then deploys the user's configuration, installs DMS/Matugen integrations, schedules Thunar/Xfconf setup for the real graphical session, installs only the approved per-user Flathub fallbacks, and enables SDDM as the final system stage.
 - It runs `scripts/accept-cronos.sh --install` to verify the OS, hardware, installed manifest packages, services, firewall, fstab, SDDM, user units, login shell and Flatpak applications. Failure prevents a success report.
 - On the first Hyprland login, systemd automatically applies DMS power-safety defaults and Thunar preferences, then checks the live Hyprland configuration/monitors, DMS IPC, disabled idle timeouts, audio services, keybindings and Thunar settings. Only this passing graphical check creates the final `complete.done` marker.
-- A failed component stops the transaction. Completed stages are recorded so rerunning can resume without repeating successful stages. The installer never reboots, starts/restarts SDDM, formats disks, or configures personal-file backups.
-- Timeshift's root-only configuration remains an explicit DMS launcher action; scheduled snapshots are disabled, and no initial snapshot is silently created.
+- A failed component stops the transaction. Completed stages and the exact source commit are recorded; reruns automatically use the original SHA even after main moves, and mixed-revision resumes are refused. The installer never reboots, starts/restarts SDDM, formats disks, or configures personal-file backups.
+- After the native package transaction and automated code acceptance, the installer initializes a root-only Timeshift RSYNC configuration and creates/verifies a pre-desktop restore point. Scheduled snapshots remain disabled and personal homes/mounted data are excluded. This checkpoint protects subsequent service, storage, firewall, SDDM and desktop configuration; it does not roll back the earlier package-manager transaction, protect personal files or protect against root-disk failure.
 
 The supported public command is:
 
 ```bash
 bash -c '
 set -Eeuo pipefail
-if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1 || ! command -v python >/dev/null 2>&1; then
+  command -v pacman >/dev/null 2>&1 || { printf "Pacman is unavailable; cannot bootstrap Cronos prerequisites.\n" >&2; exit 1; }
+  [[ -r /etc/pacman.d/mirrorlist ]] || { printf "The official Arch mirrorlist is missing.\n" >&2; exit 1; }
   bootstrap_conf="$(mktemp /tmp/cronos-bootstrap-pacman.XXXXXXXX)"
   trap '\''rm -f -- "$bootstrap_conf"'\'' EXIT
   cat > "$bootstrap_conf" <<PACMAN
@@ -40,21 +42,27 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 PACMAN
   chmod 0644 "$bootstrap_conf"
-  printf "Cronos needs to bootstrap curl/tar using official Arch repositories. Continue? [yes/NO] "
+  printf "Cronos must bootstrap curl/tar/Python using official Arch repositories. This performs a full system upgrade. Continue? [yes/NO] "
   IFS= read -r bootstrap_answer </dev/tty || exit 1
-  [[ "$bootstrap_answer" == yes ]] || { printf "Bootstrap cancelled; no changes made.\\n"; exit 0; }
-  printf "Bootstrapping missing curl/tar from official Arch repositories only.\\n"
+  [[ "$bootstrap_answer" == yes ]] || { printf "Bootstrap cancelled; no changes made.\n"; exit 0; }
   if command -v sudo >/dev/null 2>&1 && sudo -v; then
-    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed curl tar
+    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed curl tar python
+  elif command -v su >/dev/null 2>&1; then
+    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed curl tar python" root
   else
-    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed curl tar" root
+    printf "Neither sudo nor su is available.\n" >&2
+    exit 1
   fi
 fi
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
 '
 ```
 
-The bootstrap requires a controlling terminal, rejects root invocation, downloads over HTTPS, validates the archive format, extracts into a private temporary directory, and passes the approval prompt through `/dev/tty`. The command is self-bootstrapping. If curl or tar is missing, it first asks for an exact `yes`, then creates a temporary Pacman configuration containing only official `core`, `extra` and `multilib` repositories and performs a full `pacman -Syu --needed curl tar` transaction. The main installer separately obtains approval before applying the Cronos desktop changes. It uses sudo when authorized and otherwise falls back to Arch's standard `su` root-password path. Once the public source archive can be fetched and extracted, the Cronos package transaction installs the remaining declared dependencies, including Python and sudo. No packages need to be manually installed beforehand; the minimal Arch base, a working connection, and a valid root-authentication path are required. On minimal Arch without Python, the package stage installs official `core/python` through a full system-upgrade transaction before using Python-backed helpers. A failed stage retains its state markers and log so the same public command can resume. Automated acceptance reduces predictable installer defects but cannot prove physical keyboard, monitor, visual theme, or peripheral behavior; those are verified automatically where possible on the first graphical login and remain part of the first fresh-machine acceptance.
+The documented wrapper bootstraps curl, tar and Python when needed using a temporary official-only Pacman configuration and a full `pacman -Syu --needed` transaction after exact approval. The fetched installer can bootstrap tar/Python itself; curl is inherently required to invoke a curl-based transport. The public installer resolves `main` to an immutable commit SHA, requires the latest CI attempt for that exact commit to succeed in `.github/workflows/ci.yml`, downloads the archive by that SHA, rejects unsafe archive paths and links, and passes the SHA to the orchestrator. When installer state already contains a source SHA, the public bootstrap automatically downloads that exact revision for recovery even after main advances.
+
+A failed stage retains its log, markers and source SHA; rerunning the same command automatically resumes that exact revision. The installer never reboots, formats disks, or creates personal-file backups.
+
+After the native package transaction and automated code acceptance, the installer initializes a root-only Timeshift RSYNC configuration, verifies root UUID targeting and exclusions for `/home`, `/root`, `/mnt` and `/media`, then creates and verifies a pre-desktop-configuration snapshot. Scheduled snapshots remain disabled. This checkpoint protects subsequent service, storage, firewall, SDDM and desktop configuration; it does not roll back the earlier package-manager transaction, protect personal files, or protect against physical root-disk failure. No automatic restore is attempted.
 
 ## Selection and hardware
 

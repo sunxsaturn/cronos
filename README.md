@@ -24,7 +24,7 @@ Hyprland · Dux Shell (DMS) · Matugen · SDDM · PipeWire/WirePlumber · Thunar
 
 Easy Effects starts in hidden service mode so audio processing can run after login without opening an extra window.
 
-The DMS launcher includes **Initialize Cronos System Snapshots**. It prepares a root-disk-only Timeshift configuration after the user explicitly starts it; scheduled snapshots remain disabled, and actual snapshots occur only after a separately approved full system update. See [the Timeshift policy](docs/TIMESHIFT.md).
+The installer now initializes a root-disk-only Timeshift configuration and creates a verified pre-desktop restore point automatically. The DMS launcher remains available for on-demand setup; scheduled snapshots remain disabled. See [the Timeshift policy](docs/TIMESHIFT.md).
 
 The DMS launcher also includes **Refresh Cronos Login Wallpaper**. It updates a private SDDM background snapshot from the current local DMS wallpaper without touching the source image. The original Qt6 greeter theme and its guarded system installer are documented in [the SDDM guide](docs/SDDM.md).
 
@@ -34,7 +34,7 @@ Cronos also includes a guarded default-deny nftables firewall policy. Its previe
 
 The final SDDM step is separate from theme installation: it enables SDDM and selects `graphical.target` only after the Cronos theme is installed, while preserving other display managers and never interrupting the current session. See [the SDDM enablement guide](docs/SDDM_ENABLEMENT.md).
 
-The package bootstrap transaction automatically disables every non-approved Pacman repository, replaces custom repository sources with the standard Arch mirrorlist, retains a root-only backup of the original configuration, resolves official package metadata, detects the supported AMD target, and uses one explicitly approved full Arch upgrade/install operation. It has a read-only preview and automated rollback/safety tests; the public installer stays disabled until fresh-install validation. See [the installation guide](docs/INSTALLATION.md). The only documented Flathub exceptions are Heroic Games Launcher and Whatsie; they install per-user in a separate approval-gated step after native Arch packages.
+The package bootstrap transaction automatically disables every non-approved Pacman repository, replaces custom repository sources with the standard Arch mirrorlist, retains a root-only backup of the original configuration, resolves official package metadata, detects the supported AMD target, and uses explicitly approved full Arch upgrade/install operations. A verified root-only Timeshift restore point is created before service and desktop configuration; it excludes personal files and mounted data. Package-manager transactions themselves are not automatically rolled back. See [the installation guide](docs/INSTALLATION.md). The only documented Flathub exceptions are Heroic Games Launcher and Whatsie; they install per-user in a separate approval-gated step after native Arch packages.
 
 A separate base-service transaction enables NetworkManager and Bluetooth only after explicit approval. It refuses to layer over another active network manager and rolls back only services it changed. SDDM is intentionally left for the final login stage. See [the base-service guide](docs/BASE_SERVICES.md).
 
@@ -47,7 +47,9 @@ Local data disks are discovered by filesystem UUID and prepared for safe, failur
 ```bash
 bash -c '
 set -Eeuo pipefail
-if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1 || ! command -v python >/dev/null 2>&1; then
+  command -v pacman >/dev/null 2>&1 || { printf "Pacman is unavailable; cannot bootstrap Cronos prerequisites.\n" >&2; exit 1; }
+  [[ -r /etc/pacman.d/mirrorlist ]] || { printf "The official Arch mirrorlist is missing.\n" >&2; exit 1; }
   bootstrap_conf="$(mktemp /tmp/cronos-bootstrap-pacman.XXXXXXXX)"
   trap '\''rm -f -- "$bootstrap_conf"'\'' EXIT
   cat > "$bootstrap_conf" <<PACMAN
@@ -66,21 +68,27 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 PACMAN
   chmod 0644 "$bootstrap_conf"
-  printf "Cronos needs to bootstrap curl/tar using official Arch repositories. Continue? [yes/NO] "
+  printf "Cronos must bootstrap curl/tar/Python using official Arch repositories. This performs a full system upgrade. Continue? [yes/NO] "
   IFS= read -r bootstrap_answer </dev/tty || exit 1
-  [[ "$bootstrap_answer" == yes ]] || { printf "Bootstrap cancelled; no changes made.\\n"; exit 0; }
-  printf "Bootstrapping missing curl/tar from official Arch repositories only.\\n"
+  [[ "$bootstrap_answer" == yes ]] || { printf "Bootstrap cancelled; no changes made.\n"; exit 0; }
   if command -v sudo >/dev/null 2>&1 && sudo -v; then
-    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed curl tar
+    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed curl tar python
+  elif command -v su >/dev/null 2>&1; then
+    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed curl tar python" root
   else
-    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed curl tar" root
+    printf "Neither sudo nor su is available.\n" >&2
+    exit 1
   fi
 fi
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
 '
 ```
 
-The command is intentionally enabled as a development/pre-release installer. The launcher is self-bootstrapping: when curl or tar is missing, it asks for an exact `yes` before installing those tools with a full system upgrade using a temporary Pacman configuration that contains only official Arch repositories. The main Cronos installation then obtains its own separate exact approval before applying the desktop setup. It can authenticate through sudo or the standard Arch `su` root-password path. After the source is fetched, Cronos installs the rest of its declared runtime dependencies, including Python and sudo. No third-party repository is used even for this initial bootstrap. The minimal Arch base, working internet, and a valid root-authentication path are required; no packages need to be manually installed beforehand. It downloads the current main-branch source into a private temporary directory, then asks for an exact `yes` before applying any installation stage. It runs the repository's full automated test suite before configuring services or storage, performs post-install system acceptance, and automatically runs graphical acceptance on the first Hyprland login. It does not format or repartition disks and does not reboot automatically. A failed stage records completed work; rerun the same command to resume. Use only on the new minimal Arch installation, not an existing desktop.
+The documented wrapper bootstraps curl, tar and Python when needed from official Arch repositories. It uses a temporary official-only Pacman configuration and a full system upgrade after exact interactive approval. The public installer can bootstrap tar/Python when curl is already available; curl is inherently required to begin a curl-based network command. It resolves the main-branch commit, requires the latest CI attempt for that exact commit to pass, downloads the archive by immutable SHA, and records that SHA with installer state. A failed run automatically resumes the same SHA even if main has advanced. No packages need to be manually installed beforehand beyond the minimal Arch base, working internet, official mirrorlist, Pacman and a root-authentication path.
+
+Before changing services, storage, firewall, SDDM or desktop files, Cronos creates and verifies a root-only Timeshift RSYNC restore point. It excludes /home, /root, /mnt and /media, and leaves scheduled snapshots disabled. This protects subsequent system configuration, not the earlier package-manager transaction, personal files or the physical disk. No automatic restore is attempted.
+
+The project remains development/pre-release until the complete clean-install and physical graphical acceptance gates pass.
 
 ## Development and CI
 The first-run DMS safety migration is installed through the session setup helper with HOME path-containment checks; it does not rewrite an existing DMS profile and remains user-editable after application.

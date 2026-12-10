@@ -3,12 +3,14 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 TMP="$(mktemp -d /tmp/cronos-public-installer-test.XXXXXXXX)"
 trap 'rm -rf -- "$TMP"' EXIT
-MOCK_REPO="$TMP/cronos-main"
+EXPECTED_SHA="0123456789abcdef0123456789abcdef01234567"
+MAIN_SHA="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+MOCK_REPO="$TMP/cronos-$EXPECTED_SHA"
 BIN="$TMP/bin"
 ARCHIVE="$TMP/cronos-test.tar.gz"
 LOG="$TMP/installer.log"
-mkdir -p "$MOCK_REPO/scripts" "$BIN"
-: > "$MOCK_REPO/scripts/install-packages.sh"
+REQUESTS="$TMP/requests.log"
+mkdir -p "$MOCK_REPO/scripts" "$BIN" "$TMP/home"
 fail() { printf 'Cronos public installer test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
 cat > "$MOCK_REPO/scripts/install-cronos.sh" <<'MOCK'
@@ -16,42 +18,65 @@ cat > "$MOCK_REPO/scripts/install-cronos.sh" <<'MOCK'
 set -Eeuo pipefail
 [[ "$#" -eq 1 && "$1" == "--apply" ]] || exit 87
 [[ -t 0 && -t 1 ]] || exit 88
-printf 'ARGS:%s\n' "$*" > "$CRONOS_PUBLIC_TEST_LOG"
+[[ "$CRONOS_SOURCE_REVISION" == "$CRONOS_PUBLIC_TEST_EXPECTED_SHA" ]] || exit 89
+REVISION_PATH="$(/usr/bin/dirname "$0")/../.cronos-source-revision"
+[[ -f "$REVISION_PATH" && ! -L "$REVISION_PATH" ]] || exit 90
+[[ "$(<"$REVISION_PATH")" == "$CRONOS_SOURCE_REVISION" ]] || exit 91
+printf 'ARGS:%s REVISION:%s\n' "$*" "$CRONOS_SOURCE_REVISION" > "$CRONOS_PUBLIC_TEST_LOG"
 printf 'MOCK_PUBLIC_INSTALLER_REACHED\n'
 MOCK
+: > "$MOCK_REPO/scripts/install-packages.sh"
 cat > "$BIN/curl" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 output=""
+url=""
 while (($#)); do
   case "$1" in
     -o) output="$2"; shift 2 ;;
+    http://*|https://*) url="$1"; shift ;;
     *) shift ;;
   esac
 done
-[[ -n "$output" && -f "$CRONOS_PUBLIC_TEST_ARCHIVE" ]] || exit 22
-cp -- "$CRONOS_PUBLIC_TEST_ARCHIVE" "$output"
+printf '%s\n' "$url" >> "$CRONOS_PUBLIC_TEST_REQUESTS"
+[[ -n "$output" && -n "$url" ]] || exit 22
+case "$url" in
+  https://api.github.com/repos/sunxsaturn/cronos/commits/main)
+    printf '{"sha":"%s"}\n' "$CRONOS_PUBLIC_TEST_MAIN_SHA" > "$output"
+    ;;
+  https://api.github.com/repos/sunxsaturn/cronos/actions/runs?*)
+    cat > "$output" <<JSON
+{"workflow_runs":[{"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"$CRONOS_PUBLIC_TEST_EXPECTED_SHA","event":"push","status":"completed","conclusion":"$CRONOS_PUBLIC_TEST_CI_CONCLUSION","run_attempt":1,"run_number":999,"created_at":"2026-12-10T18:00:00Z","updated_at":"2026-12-10T18:00:00Z"}]}
+JSON
+    ;;
+  https://codeload.github.com/sunxsaturn/cronos/tar.gz/$CRONOS_PUBLIC_TEST_EXPECTED_SHA)
+    cp -- "$CRONOS_PUBLIC_TEST_ARCHIVE" "$output"
+    ;;
+  *) printf 'unexpected URL: %s\n' "$url" >&2; exit 23 ;;
+esac
 MOCK
 chmod +x "$BIN/curl"
-tar -czf "$ARCHIVE" -C "$TMP" cronos-main
+tar -czf "$ARCHIVE" -C "$TMP" "cronos-$EXPECTED_SHA"
 export PATH="$BIN:$PATH"
+export HOME="$TMP/home"
+unset XDG_STATE_HOME || true
 export CRONOS_PUBLIC_TEST_ARCHIVE="$ARCHIVE"
 export CRONOS_PUBLIC_TEST_LOG="$LOG"
-if bash "$ROOT/install.sh" >"$TMP/non-tty.out" 2>&1; then
-  fail "a non-interactive invocation unexpectedly proceeded"
-fi
-grep -Fq "requires a terminal" "$TMP/non-tty.out" || fail "the non-interactive invocation did not explain the TTY requirement"
-[[ ! -e "$LOG" ]] || fail "the staged installer ran without a terminal"
-pass "non-interactive execution is refused before the staged installer is invoked"
-set +e
-python - "$ROOT/install.sh" <<'PY'
-import os
-import pty
-import sys
-script = sys.argv[1]
+export CRONOS_PUBLIC_TEST_REQUESTS="$REQUESTS"
+export CRONOS_PUBLIC_TEST_EXPECTED_SHA="$EXPECTED_SHA"
+export CRONOS_PUBLIC_TEST_MAIN_SHA="$EXPECTED_SHA"
+PYTHON_FOR_TEST="$(command -v python)"
+run_in_pty() {
+  local expected="$1"
+  local input="${2:-}"
+  "$PYTHON_FOR_TEST" - "$ROOT/install.sh" "$expected" "$input" <<'PY'
+import os, pty, sys
+script, expected, input_data = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 pid, terminal = pty.fork()
 if pid == 0:
     os.execvpe("bash", ["bash", script], os.environ)
+if input_data:
+    os.write(terminal, input_data.encode("utf-8"))
 output = bytearray()
 while True:
     try:
@@ -62,16 +87,90 @@ while True:
         break
     output.extend(chunk)
 _, status = os.waitpid(pid, 0)
-print(output.decode("utf-8", errors="replace"), end="")
-if not os.WIFEXITED(status) or os.WEXITSTATUS(status) != 0:
-    raise SystemExit(1)
-if b"MOCK_PUBLIC_INSTALLER_REACHED" not in output:
+text = output.decode("utf-8", errors="replace")
+print(text, end="")
+actual = os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128
+if actual != expected:
+    raise SystemExit(f"expected exit status {expected}, got {actual}")
+if expected == 0 and "MOCK_PUBLIC_INSTALLER_REACHED" not in text:
     raise SystemExit("staged installer was not reached")
 PY
-python_status=$?
-set -e
-[[ "$python_status" -eq 0 ]] || fail "the public installer did not complete its mocked TTY bootstrap"
-[[ -f "$LOG" ]] || fail "the staged installer did not write its test marker"
-grep -Fq "ARGS:--apply" "$LOG" || fail "the public entry point did not invoke the staged installer in apply mode"
-pass "the public entry point downloads, extracts, and invokes the staged installer through the controlling TTY"
+}
+if bash "$ROOT/install.sh" >"$TMP/non-tty.out" 2>&1; then
+  fail "a non-interactive invocation unexpectedly proceeded"
+fi
+grep -Fq "requires a terminal" "$TMP/non-tty.out" || fail "the non-interactive invocation did not explain the TTY requirement"
+[[ ! -e "$LOG" ]] || fail "the staged installer ran without a terminal"
+pass "non-interactive execution is refused before GitHub or installer access"
+export CRONOS_PUBLIC_TEST_CI_CONCLUSION=failure
+if run_in_pty 1 > "$TMP/ci-fail.out" 2>&1; then
+  fail "a revision without successful CI was accepted"
+fi
+grep -Fq "latest CI attempt" "$TMP/ci-fail.out" || fail "CI failure was not reported"
+! grep -Fq "codeload.github.com" "$REQUESTS" || fail "source archive was downloaded before CI verification"
+[[ ! -e "$LOG" ]] || fail "the staged installer ran despite failed CI"
+pass "the public installer blocks revisions without successful exact-commit CI"
+export CRONOS_PUBLIC_TEST_CI_CONCLUSION=success
+run_in_pty 0 > "$TMP/success.out" 2>&1 || fail "verified public installer invocation failed"
+grep -Fq "Verified successful Cronos CI run #999" "$TMP/success.out" || fail "successful exact-revision CI was not reported"
+grep -Fq "Pinned and CI-verified source revision: $EXPECTED_SHA" "$TMP/success.out" || fail "pinned source revision was not reported"
+grep -Fq "REVISION:$EXPECTED_SHA" "$LOG" || fail "the exact source revision was not passed to the staged installer"
+grep -Fq "codeload.github.com/sunxsaturn/cronos/tar.gz/$EXPECTED_SHA" "$REQUESTS" ||
+  fail "the source archive was not downloaded by immutable commit SHA"
+pass "the public entry point verifies CI, downloads the pinned archive, and passes the revision to the orchestrator"
+
+mkdir -p "$HOME/.local/state/cronos/installer"
+printf '%s\n' "$EXPECTED_SHA" > "$HOME/.local/state/cronos/installer/source-revision"
+export CRONOS_PUBLIC_TEST_MAIN_SHA="$MAIN_SHA"
+: > "$REQUESTS"
+run_in_pty 0 > "$TMP/resume.out" 2>&1 || fail "resume with the original pinned commit failed"
+grep -Fq "Found an installation pinned to $EXPECTED_SHA" "$TMP/resume.out" || fail "the original source revision was not selected for resume"
+! grep -Fq "commits/main" "$REQUESTS" || fail "resume queried moving main instead of using the stored revision"
+grep -Fq "codeload.github.com/sunxsaturn/cronos/tar.gz/$EXPECTED_SHA" "$REQUESTS" ||
+  fail "resume did not download the original immutable source archive"
+pass "resume automatically reuses the original SHA after main advances"
+
+# Exercise the install.sh-owned bootstrap with tar and Python absent from PATH.
+MINIMAL_BIN="$TMP/minimal-bin"
+mkdir -p "$MINIMAL_BIN"
+for tool in bash env cat chmod cp grep ln mkdir mktemp rm dirname; do
+  ln -s "$(command -v "$tool")" "$MINIMAL_BIN/$tool"
+done
+ln -s "$BIN/curl" "$MINIMAL_BIN/curl"
+cat > "$MINIMAL_BIN/sudo" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "${1:-}" == "-v" ]] && exit 0
+exec "$@"
+MOCK
+cat > "$MINIMAL_BIN/pacman" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "$1" == "--config" && -r "$2" ]] || exit 80
+config="$2"
+shift 2
+[[ "$*" == "--sync --refresh --sysupgrade --needed tar python" ]] || exit 81
+for repo in core extra multilib; do
+  grep -Fqx "[$repo]" "$config" || exit 82
+  grep -Fqx "Include = /etc/pacman.d/mirrorlist" "$config" || exit 83
+done
+ln -s "$CRONOS_PUBLIC_TEST_REAL_TAR" "$CRONOS_PUBLIC_TEST_MINIMAL_BIN/tar"
+ln -s "$CRONOS_PUBLIC_TEST_REAL_PYTHON" "$CRONOS_PUBLIC_TEST_MINIMAL_BIN/python"
+printf 'mock official-only prerequisite transaction passed\\n'
+MOCK
+chmod +x "$MINIMAL_BIN/sudo" "$MINIMAL_BIN/pacman"
+export CRONOS_PUBLIC_TEST_MINIMAL_BIN="$MINIMAL_BIN"
+export CRONOS_PUBLIC_TEST_REAL_TAR="$(command -v tar)"
+export CRONOS_PUBLIC_TEST_REAL_PYTHON="$PYTHON_FOR_TEST"
+export CRONOS_PUBLIC_TEST_MAIN_SHA="$EXPECTED_SHA"
+PATH="$MINIMAL_BIN" run_in_pty 0 yes > "$TMP/bootstrap-missing-tools.out" 2>&1 ||
+  fail "install.sh did not bootstrap tar/Python on a minimal PATH"
+grep -Fq "tar and/or Python is missing" "$TMP/bootstrap-missing-tools.out" ||
+  fail "missing prerequisite bootstrap was not reported"
+[[ -L "$MINIMAL_BIN/tar" && -L "$MINIMAL_BIN/python" ]] ||
+  fail "Pacman bootstrap did not provide tar and Python"
+grep -Fq "MOCK_PUBLIC_INSTALLER_REACHED" "$TMP/bootstrap-missing-tools.out" ||
+  fail "installer did not continue after prerequisite bootstrap"
+pass "missing tar/Python are bootstrapped through an official-only full-upgrade transaction before extraction"
+
 printf '\nCronos public installer tests: PASS\n'

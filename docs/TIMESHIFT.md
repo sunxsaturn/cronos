@@ -4,7 +4,7 @@ Cronos uses Timeshift for **system files and configuration only**. It is not a p
 
 ## Initialization
 
-`scripts/configure-timeshift.sh` is a separate first-run step. Its default behavior is a read-only preview. The `--apply` mode requires root, an interactive terminal, and the exact confirmation `yes`. The `--apply --yes` form is reserved for a main-installer transaction that has already received the user's explicit approval; it must not be used for unattended updates or routine operation.
+`scripts/configure-timeshift.sh` runs automatically in the staged installer after native packages and automated code acceptance, but before service, storage, firewall, SDDM or desktop configuration. It remains available as a read-only preview/on-demand setup helper. The `--apply --yes` form is reserved for the approved main-installer transaction and must not be used for unattended updates or routine operation.
 
 The helper only prepares a new configuration when all of the following are true:
 
@@ -16,7 +16,7 @@ It copies the official template's structure and sets RSYNC mode, the root filesy
 
 An existing configuration is never overwritten. It is accepted only when it already targets the ext4 root, disables Btrfs and scheduled snapshots, and excludes all home directories and mounted data volumes. An unsafe, malformed, symlinked, or otherwise incompatible configuration is left untouched and causes the helper to stop.
 
-The helper does not create a snapshot, enable a scheduler, install packages, edit storage configuration, or change any personal file. Cronos creates a system snapshot only after a separate explicit approval of a full Arch update.
+The configuration helper does not itself create a snapshot, enable a scheduler, install packages, edit storage configuration, or change personal files. Immediately after configuration, `scripts/create-install-snapshot.sh` verifies the ext4 root UUID and exclusions, creates a Timeshift RSYNC snapshot, and verifies that a new snapshot appears. This pre-desktop snapshot protects subsequent service and desktop configuration; it does not automatically roll back the earlier package-manager transaction, protect personal files or protect against physical disk failure. Cronos also creates a separate snapshot after explicit approval of each full Arch update.
 
 ## Update transaction
 
@@ -26,7 +26,7 @@ The helper does not create a snapshot, enable a scheduler, install packages, edi
 
 The automated setup test uses mocked filesystem and mount information. It verifies that dry-run is read-only, non-ext4 roots are rejected, unsafe existing configurations are preserved, safe configurations are accepted idempotently, positive includes of personal data are rejected, and apply cannot proceed without root. Where unprivileged user namespaces are available, it also executes a confirmed first-time apply with every system path redirected into a private temporary directory and verifies the resulting JSON and permissions.
 
-A fresh minimal-Arch installation still must validate the real Timeshift template and device discovery. A real snapshot/restore test and a real approved package update remain separate release gates; CI does not create snapshots or upgrade the physical runner.
+A fresh minimal-Arch installation still must validate the real Timeshift template and device discovery. CI uses a mocked Timeshift binary and does not create snapshots or upgrade the physical runner. A real snapshot/restore exercise, free-space behavior on the actual root disk and a real approved package update remain separate release gates.
 
 ## References
 
