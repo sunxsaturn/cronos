@@ -21,6 +21,7 @@
 - [x] Added a Swayimg 5.7 profile and Lua tests for fullscreen/original-size viewing, navigation, metadata, zoom, temporary rotation and slideshow controls without source-file write actions.
 - [x] Added Thunar preference configuration with dry-run, explicit apply, path containment, private backup, rollback and idempotency tests.
 - [x] Added DMS-native Matugen theming defaults for GTK/Qt, DMS Papirus icon selection, Kitty live theme includes and ANSI-driven Starship prompt colors.
+- [x] Added a user-owned Cronos-Papirus-Dark overlay that inherits official Papirus-Dark and replaces only generic folder icons. A DMS/Matugen custom template and post-hook constrain accents to red/green/blue/purple, preserve existing overlays and user icons, and have mocked regression coverage; visual GTK/Qt acceptance remains open.
 - [x] Added first-run DMS power safety defaults using supported IPC, with one-time application, verification, and preservation of existing user profiles.
 - [x] Changed CI so every job runs exclusively on the owner's physical Arch machine; GitHub-hosted runners and pull-request triggers are disabled.
 - [x] Added Bash syntax, repository safety, package-source, screenshot, deployer, DMS-session and Thunar tests to the owner-machine workflow.
@@ -40,8 +41,9 @@
 - [ ] Verify no idle lock, monitor blanking/power-off, or suspend in the real DMS/Hyprland session after first-run defaults apply.
 - [x] Added the official-Arch gImageReader GTK + Tesseract workflow for on-demand local OCR, Portuguese/English language data, and an invisible-text-overlay searchable-copy procedure; OCRmyPDF/AUR remains excluded.
 - [ ] Complete the graphical OCR acceptance test: export a distinct searchable PDF, verify search/text selection in Papers, and confirm the source PDF is byte-identical afterwards.
-- [ ] Complete audio-device behavior and verify Easy Effects profile persistence/background processing; add remaining integrations (Papirus safe overlay, appearance, updates and snapshots).
+- [ ] Complete audio-device behavior and verify Easy Effects profile persistence/background processing; finish remaining appearance and maintenance integrations.
 - [ ] Validate GTK/Qt/Kitty theme propagation and Papirus icon consistency across native/Flatpak/XWayland apps in the physical session.
+- [ ] Validate wallpaper-triggered Matugen palette changes and Cronos-Papirus-Dark folder rendering in Thunar, GTK4, Qt and XWayland applications; confirm application logos and upstream Papirus assets remain unchanged.
 - [ ] Complete fresh-install, repeat-run, storage-safety, and physical AMD hardware validation.
 - [ ] Tag and publish a v1 release only after all release gates pass.
 
