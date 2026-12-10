@@ -10,6 +10,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 
 [[ -f "$INSTALLER" ]] || fail "install.sh is missing"
 [[ -f "$ROOT/scripts/configure-storage-mounts.py" ]] || fail "dynamic storage configurator is missing"
+[[ -f "$ROOT/scripts/install-flatpak-fallbacks.sh" ]] || fail "guarded Flathub fallback installer is missing"
 [[ ! -e "$ROOT/config/storage-mounts.local.tsv" ]] || fail "obsolete single-drive storage allowlist must not return"
 [[ -f "$MANIFEST_DIR/README.md" ]] || fail "manifest documentation is missing"
 
