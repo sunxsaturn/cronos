@@ -39,3 +39,5 @@ All notable cronos changes will be documented here.
 - Added XF86 media controls for previous/play/next, PipeWire mute, and clamped 5% volume adjustment through DMS-managed shortcuts; CI now checks the bindings while physical Fn-row event validation remains a release gate.
 
 - Switched media, mute and volume shortcuts to DMS 2.1's documented native MPRIS/audio IPC, avoiding a parallel direct control path and keeping device controls integrated with the shell.
+
+- Removed the redundant `playerctl` dependency after switching media keys to DMS's native MPRIS IPC.
