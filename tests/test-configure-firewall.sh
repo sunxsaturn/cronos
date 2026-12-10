@@ -84,7 +84,7 @@ run_firewall() {
     CRONOS_FIREWALL_SYSTEMCTL="$BIN/systemctl" \
     CRONOS_FIREWALL_SYSTEMD_ANALYZE="$BIN/systemd-analyze" \
     CRONOS_FIREWALL_ALLOW_TEST_PATHS="${MOCK_ALLOW_TEST_PATHS:-1}" \
-    CRONOS_FIREWALL_TEST_MODE=1 bash "$SCRIPT" "$@"
+    CRONOS_FIREWALL_TEST_MODE=1 CRONOS_FIREWALL_TEST_MODE=1 bash "$SCRIPT" "$@"
 }
 
 preview="$(run_firewall dry-run --dry-run)" || fail "safe firewall dry-run failed"
