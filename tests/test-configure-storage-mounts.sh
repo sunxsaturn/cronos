@@ -1,141 +1,197 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 SCRIPT="$ROOT/scripts/configure-storage-mounts.sh"
+PYTHON_SCRIPT="$ROOT/scripts/configure-storage-mounts.py"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
-BIN="$TMP/bin"
-PLAN="$TMP/storage.tsv"
-FSTAB="$TMP/fstab"
-MOUNTPOINT="/mnt/cronos test-data"
-mkdir -p "$BIN"
 
 fail() { printf 'Storage mount test: FAIL: %s\n' "$*" >&2; exit 1; }
+assert_contains() { grep -Fq -- "$2" "$1" || fail "$3"; }
 
+[[ "$EUID" -ne 0 ]] || fail "run as an unprivileged user; tests must not need root"
+command -v python >/dev/null 2>&1 || fail "the official Python runtime is required"
+
+BIN="$TMP/bin"
+MOUNT_ROOT="$TMP/mnt"
+FSTAB="$TMP/fstab"
+BACKUPS="$TMP/backups"
+LOCK="$TMP/run/lock/cronos-storage-mounts.lock"
+LSBLK_JSON="$TMP/lsblk.json"
+MOUNT_MAP="$TMP/mount-map.tsv"
+MOUNTS="$TMP/mounts.tsv"
+MOUNT_LOG="$TMP/mount.log"
+SYSTEMCTL_LOG="$TMP/systemctl.log"
+mkdir -p "$BIN" "$MOUNT_ROOT/SSD SATA" "$TMP/run/lock"
+: > "$MOUNTS"
+: > "$MOUNT_LOG"
+: > "$SYSTEMCTL_LOG"
+
+DATA_UUID="17245c0f-83b2-4f51-ae23-fedac9c1c7c0"
+NTFS_UUID="11111111-2222-3333-4444-555555555555"
+PROJECTS_UUID="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+EXISTING_UUID="99999999-8888-7777-6666-555555555555"
+
+cat > "$LSBLK_JSON" <<JSON
 {
-  printf '# uuid\tmountpoint\tfstype\toptions\n'
-  printf '%s\t%s\t%s\t%s\n' '17245c0f-83b2-4f51-ae23-fedac9c1c7c0' "$MOUNTPOINT" 'ext4' 'defaults,nofail'
-} > "$PLAN"
-cat > "$FSTAB" <<'FSTAB'
+  "blockdevices": [
+    {"path":"/dev/nvme0n1","type":"disk","children":[
+      {"path":"/dev/nvme0n1p1","type":"part","fstype":"ext4","uuid":"root-uuid-1111","ro":false,"rm":false,"tran":"nvme","mountpoints":["/"]},
+      {"path":"/dev/nvme0n1p2","type":"part","fstype":"vfat","uuid":"boot-uuid-1111","ro":false,"rm":false,"tran":"nvme","parttype":"c12a7328-f81f-11d2-ba4b-00a0c93ec93b","mountpoints":["/boot"]}
+    ]},
+    {"path":"/dev/sda","type":"disk","children":[
+      {"path":"/dev/sda1","type":"part","fstype":"ext4","uuid":"$DATA_UUID","label":"SSD SATA","ro":false,"rm":false,"tran":"sata","mountpoints":["$MOUNT_ROOT/SSD SATA"]}
+    ]},
+    {"path":"/dev/sdb","type":"disk","children":[
+      {"path":"/dev/sdb1","type":"part","fstype":"ntfs","uuid":"$NTFS_UUID","label":"Games Disk","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+    ]},
+    {"path":"/dev/sdc","type":"disk","rm":true,"tran":"usb","children":[
+      {"path":"/dev/sdc1","type":"part","fstype":"exfat","uuid":"usb-uuid-1111","label":"USB Disk","ro":false,"rm":true,"tran":"usb","mountpoints":[]}
+    ]},
+    {"path":"/dev/sdd","type":"disk","children":[
+      {"path":"/dev/sdd1","type":"part","fstype":"crypto_LUKS","uuid":"luks-uuid-1111","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+    ]},
+    {"path":"/dev/sde","type":"disk","children":[
+      {"path":"/dev/sde1","type":"part","fstype":"ext4","uuid":"readonly-uuid-1111","label":"Read Only","ro":true,"rm":false,"tran":"sata","mountpoints":[]}
+    ]},
+    {"path":"/dev/sdf","type":"disk","children":[
+      {"path":"/dev/sdf1","type":"part","fstype":"ext4","uuid":"home-uuid-1111","label":"Home","ro":false,"rm":false,"tran":"sata","mountpoints":["/home"]}
+    ]},
+    {"path":"/dev/sdg","type":"disk","children":[
+      {"path":"/dev/sdg1","type":"part","fstype":"ext4","uuid":"$EXISTING_UUID","label":"Existing","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+    ]},
+    {"path":"/dev/sdh","type":"disk","children":[
+      {"path":"/dev/sdh1","type":"part","fstype":"ext4","uuid":"$PROJECTS_UUID","label":"Projects","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+    ]}
+  ]
+}
+JSON
+
+cat > "$FSTAB" <<FSTAB
 # <file system> <dir> <type> <options> <dump> <pass>
-UUID=root-volume / ext4 defaults 0 1
-UUID=boot-volume /boot vfat defaults 0 2
+UUID=root-uuid-1111 / ext4 defaults 0 1
+UUID=boot-uuid-1111 /boot vfat defaults 0 2
+UUID=$DATA_UUID $MOUNT_ROOT/SSD\\040SATA ext4 defaults,nofail,x-systemd.device-timeout=10s,noatime 0 2
+UUID=$EXISTING_UUID $MOUNT_ROOT/Existing ext4 defaults,nofail 0 2
 FSTAB
 cp "$FSTAB" "$TMP/fstab.original"
 
-cat > "$BIN/blkid" <<'BLKID'
+cat > "$MOUNT_MAP" <<MAP
+$NTFS_UUID	$MOUNT_ROOT/cronos/Games-Disk-11111111
+$PROJECTS_UUID	$MOUNT_ROOT/cronos/Projects-aaaaaaaa
+MAP
+
+cat > "$BIN/lsblk" <<'MOCK'
+#!/usr/bin/env bash
+cat "$MOCK_LSBLK_JSON"
+MOCK
+
+cat > "$BIN/findmnt" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-case "${1:-}" in
-  -U)
-    [[ "${MOCK_DEVICE_PRESENT:-1}" == 1 ]] || exit 2
-    printf '/dev/mock-sata\n'
-    ;;
-  -s)
-    case "${2:-}" in
-      UUID) printf '%s\n' "${MOCK_UUID:-17245c0f-83b2-4f51-ae23-fedac9c1c7c0}" ;;
-      TYPE) printf '%s\n' "${MOCK_TYPE:-ext4}" ;;
-      *) exit 2 ;;
-    esac
-    ;;
-  *) exit 2 ;;
-esac
-BLKID
+target=""
+while (($#)); do
+  case "$1" in
+    --target) target="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+awk -F '\t' -v target="$target" '$1 == target { print $2; found=1 } END { if (!found) exit 1 }' "$MOCK_MOUNTS"
+MOCK
 
-cat > "$BIN/findmnt" <<'FINDMNT'
+cat > "$BIN/mount" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-args="$*"
-case "$args" in
-  *"--target / --output UUID"*) printf '%s\n' "${MOCK_ROOT_UUID:-root-volume}" ;;
-  *"--target /boot --output UUID"*) printf '%s\n' "${MOCK_BOOT_UUID:-boot-volume}" ;;
-  *"--source /dev/mock-sata --output TARGET"*) printf '%s\n' "${MOCK_OTHER_TARGETS:-}" ;;
-  *"--mountpoint "*"--output UUID,FSTYPE"*) printf '%s\n' "${MOCK_MOUNTED_STATE:-}" ;;
-  *) exit 0 ;;
-esac
-FINDMNT
+[[ "$MOCK_MOUNT_FAIL" != 1 ]] || exit 32
+target=""
+while (($#)); do
+  case "$1" in
+    --target) target="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+uuid="$(awk -F '\t' -v target="$target" '$2 == target { print $1; found=1 } END { if (!found) exit 1 }' "$MOCK_MOUNT_MAP")"
+printf '%s\t%s\n' "$target" "$uuid" >> "$MOCK_MOUNTS"
+printf '%s\n' "$target" >> "$MOCK_MOUNT_LOG"
+MOCK
 
-cat > "$BIN/mountpoint" <<'MOUNTPOINT'
+cat > "$BIN/systemctl" <<'MOCK'
 #!/usr/bin/env bash
-[[ "${MOCK_MOUNTED:-0}" == 1 ]]
-MOUNTPOINT
+printf '%s\n' "$*" >> "$MOCK_SYSTEMCTL_LOG"
+MOCK
 
-chmod +x "$BIN/blkid" "$BIN/findmnt" "$BIN/mountpoint"
-export PATH="$BIN:$PATH"
-export CRONOS_STORAGE_PLAN="$PLAN"
-export CRONOS_FSTAB_PATH="$FSTAB"
-export CRONOS_STORAGE_BACKUP_ROOT="$TMP/backups"
+chmod +x "$BIN/lsblk" "$BIN/findmnt" "$BIN/mount" "$BIN/systemctl"
+
+export CRONOS_STORAGE_TEST_MODE=1
+export CRONOS_STORAGE_FSTAB_PATH="$FSTAB"
+export CRONOS_STORAGE_MOUNT_ROOT="$MOUNT_ROOT"
+export CRONOS_STORAGE_BACKUP_ROOT="$BACKUPS"
+export CRONOS_STORAGE_LOCK_PATH="$LOCK"
+export CRONOS_STORAGE_LSBLK="$BIN/lsblk"
+export CRONOS_STORAGE_FINDMNT="$BIN/findmnt"
+export CRONOS_STORAGE_MOUNT="$BIN/mount"
+export CRONOS_STORAGE_SYSTEMCTL="$BIN/systemctl"
+export CRONOS_STORAGE_TEST_UID="$(id -u)"
+export CRONOS_STORAGE_TEST_GID="$(id -g)"
+export MOCK_LSBLK_JSON="$LSBLK_JSON"
+export MOCK_MOUNTS="$MOUNTS"
+export MOCK_MOUNT_MAP="$MOUNT_MAP"
+export MOCK_MOUNT_LOG="$MOUNT_LOG"
+export MOCK_SYSTEMCTL_LOG="$SYSTEMCTL_LOG"
+export MOCK_MOUNT_FAIL=0
 
 "$SCRIPT" --dry-run > "$TMP/dry-run.log"
-grep -q 'fstab action: add' "$TMP/dry-run.log" ||
-  fail "missing fstab entry was not planned"
-grep -Fq 'UUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\040test-data ext4 defaults,nofail 0 2' "$TMP/dry-run.log" ||
-  fail "planned fstab line is wrong"
-cmp -s "$FSTAB" "$TMP/fstab.original" ||
-  fail "dry-run modified fstab"
-[[ ! -e "$MOUNTPOINT" ]] || fail "dry-run created mountpoint"
-[[ ! -e "$TMP/backups" ]] || fail "dry-run created backup files"
-printf 'PASS: dry-run plans the approved UUID mount and writes nothing\n'
+assert_contains "$TMP/dry-run.log" "UUID=$NTFS_UUID" "dry-run omitted an unmounted NTFS volume"
+assert_contains "$TMP/dry-run.log" "UUID=$PROJECTS_UUID" "dry-run omitted an unmounted ext4 volume"
+assert_contains "$TMP/dry-run.log" "already configured at $MOUNT_ROOT/SSD SATA" "existing data SSD fstab entry was not preserved"
+assert_contains "$TMP/dry-run.log" "removable device is handled by UDisks2/Thunar" "removable USB device was not excluded from boot mounts"
+assert_contains "$TMP/dry-run.log" "read-only" "read-only filesystem was not excluded"
+assert_contains "$TMP/dry-run.log" "unsupported/non-data filesystem crypto_luks" "encrypted volume was not reported for manual handling"
+assert_contains "$TMP/dry-run.log" "already mounted at /home" "existing system mount was not preserved"
+cmp -s "$FSTAB" "$TMP/fstab.original" || fail "dry-run modified fstab"
+[[ ! -e "$MOUNT_ROOT/cronos" ]] || fail "dry-run created mountpoint directories"
+[[ ! -e "$BACKUPS" ]] || fail "dry-run created backups"
+[[ ! -s "$MOUNT_LOG" ]] || fail "dry-run attempted to mount a filesystem"
+printf 'PASS: dry-run discovers fixed local data volumes without changing the host\n'
 
-printf '\nUUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\040test-data ext4 defaults,nofail,noatime,x-systemd.device-timeout=10s 0 2\n' >> "$FSTAB"
-cp "$FSTAB" "$TMP/fstab.configured"
-"$SCRIPT" --dry-run > "$TMP/configured.log"
-grep -q 'fstab action: already-configured' "$TMP/configured.log" ||
-  fail "existing valid fstab entry was not recognized"
-cmp -s "$FSTAB" "$TMP/fstab.configured" ||
-  fail "existing fstab entry was changed"
-printf 'PASS: existing approved fstab entry with additional safe options is preserved\n'
+"$SCRIPT" --apply --yes > "$TMP/apply.log"
+assert_contains "$TMP/apply.log" "MOUNTED $MOUNT_ROOT/cronos/Games-Disk-11111111" "NTFS volume was not mounted and verified"
+assert_contains "$TMP/apply.log" "MOUNTED $MOUNT_ROOT/cronos/Projects-aaaaaaaa" "ext4 volume was not mounted and verified"
+assert_contains "$FSTAB" "UUID=$NTFS_UUID $MOUNT_ROOT/cronos/Games-Disk-11111111 ntfs3 defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 2" "NTFS fstab line or user ownership options were wrong"
+assert_contains "$FSTAB" "UUID=$PROJECTS_UUID $MOUNT_ROOT/cronos/Projects-aaaaaaaa ext4 defaults,rw,nofail,x-systemd.device-timeout=10s 0 2" "ext4 fstab line was wrong"
+[[ -d "$MOUNT_ROOT/cronos/Games-Disk-11111111" && -d "$MOUNT_ROOT/cronos/Projects-aaaaaaaa" ]] || fail "mountpoint directories were not created"
+[[ -s "$SYSTEMCTL_LOG" ]] || fail "systemd manager was not reloaded after fstab changes"
+[[ "$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)" -eq 1 ]] || fail "the original fstab was not backed up"
+[[ "$(wc -l < "$MOUNT_LOG")" -eq 2 ]] || fail "the expected filesystems were not mounted exactly once"
+printf 'PASS: apply writes UUID-based entries, private backup, and verified mounts\n'
 
-# An existing entry that omits nofail must be rejected and preserved.
-printf 'UUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\040test-data ext4 defaults,noatime 0 2\n' > "$FSTAB"
-cp "$FSTAB" "$TMP/fstab.missing-nofail"
-if "$SCRIPT" --dry-run > "$TMP/missing-nofail.log" 2>&1; then
-  fail "existing fstab entry without nofail was accepted"
-fi
-cmp -s "$FSTAB" "$TMP/fstab.missing-nofail" || fail "entry missing nofail was modified"
-printf 'PASS: existing entries missing nofail are rejected and preserved\n'
+before="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)"
+"$SCRIPT" --apply --yes > "$TMP/repeat.log"
+assert_contains "$TMP/repeat.log" "no eligible fixed local data filesystem needs a new fstab entry" "repeat apply was not idempotent"
+after="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)"
+[[ "$before" -eq "$after" ]] || fail "repeat apply made a redundant backup"
+[[ "$(wc -l < "$MOUNT_LOG")" -eq 2 ]] || fail "repeat apply remounted existing entries"
+printf 'PASS: repeat apply is idempotent and preserves existing mount entries\n'
 
-# Restore a compatible entry before the mount-target normalization check.
-printf 'UUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 /mnt/cronos\\040test-data ext4 defaults,nofail,noatime 0 2\n' > "$FSTAB"
-
-# findmnt escapes spaces in mount targets; normalize before comparison.
-MOCK_OTHER_TARGETS="/mnt/cronos\x20test-data" "$SCRIPT" --dry-run > "$TMP/escaped-target.log"
-grep -q 'fstab action: already-configured' "$TMP/escaped-target.log" ||
-  fail "an existing mountpoint with escaped spaces was not recognized"
-printf 'PASS: escaped findmnt mount targets are normalized safely\n'
-
-# A mountpoint conflict must fail without changing the fstab.
-cat > "$FSTAB" <<'FSTAB'
-UUID=other-volume /mnt/cronos\040test-data ext4 defaults,nofail 0 2
-FSTAB
-cp "$FSTAB" "$TMP/fstab.conflict"
-if "$SCRIPT" --dry-run > "$TMP/conflict.log" 2>&1; then
-  fail "conflicting fstab entry was accepted"
-fi
-cmp -s "$FSTAB" "$TMP/fstab.conflict" || fail "conflicting fstab entry was modified"
-printf 'PASS: conflicting mountpoint entries are refused\n'
-
-# A disk that is absent or has the wrong filesystem type is never added.
+# Mount failure must not remove a safe nofail fstab entry.
 cp "$TMP/fstab.original" "$FSTAB"
-if MOCK_DEVICE_PRESENT=0 "$SCRIPT" --dry-run > "$TMP/absent.log" 2>&1; then
-  fail "absent UUID was accepted"
-fi
-if MOCK_TYPE=btrfs "$SCRIPT" --dry-run > "$TMP/type.log" 2>&1; then
-  fail "non-ext4 filesystem was accepted"
-fi
-cmp -s "$FSTAB" "$TMP/fstab.original" || fail "invalid disk changed fstab"
-printf 'PASS: missing UUIDs and unexpected filesystem types are rejected\n'
+: > "$MOUNTS"
+: > "$MOUNT_LOG"
+export MOCK_MOUNT_FAIL=1
+"$SCRIPT" --apply --yes > "$TMP/mount-failure.log"
+assert_contains "$TMP/mount-failure.log" "recorded with nofail but could not be mounted now" "mount failure was not reported"
+assert_contains "$FSTAB" "UUID=$NTFS_UUID" "a failed immediate mount incorrectly removed its boot entry"
+printf 'PASS: unavailable filesystems retain nofail boot entries without blocking the transaction\n'
 
-# Never mount the root filesystem as a data disk.
-if MOCK_ROOT_UUID=17245c0f-83b2-4f51-ae23-fedac9c1c7c0 "$SCRIPT" --dry-run > "$TMP/root.log" 2>&1; then
-  fail "root filesystem UUID was accepted as a data volume"
-fi
-printf 'PASS: root/boot UUIDs are excluded\n'
+# A malicious mounted path outside the mount root must not become a new target.
+sed 's#'"$MOUNT_ROOT"'/SSD SATA#/mnt/../../etc#' "$LSBLK_JSON" > "$TMP/unsafe.json"
+cp "$LSBLK_JSON" "$TMP/safe.json"
+cp "$TMP/unsafe.json" "$LSBLK_JSON"
+cp "$TMP/fstab.original" "$FSTAB"
+"$SCRIPT" --dry-run > "$TMP/unsafe.log"
+assert_contains "$TMP/unsafe.log" "already mounted at /mnt/../../etc" "an out-of-root existing mountpoint was not left alone"
+cmp -s "$FSTAB" "$TMP/fstab.original" || fail "unsafe inventory changed fstab"
+cp "$TMP/safe.json" "$LSBLK_JSON"
 
-if "$SCRIPT" --apply --yes > "$TMP/apply.log" 2>&1; then
-  fail "unprivileged --apply was accepted"
-fi
-cmp -s "$FSTAB" "$TMP/fstab.original" || fail "unprivileged apply modified fstab"
-printf 'PASS: apply requires root and leaves the host unchanged in tests\n'
 printf '\nStorage mount tests: PASS\n'
