@@ -71,7 +71,7 @@ done
 for key in updaterAllowAUR updaterIncludeFlatpak; do
   assert_eq false "$(cat "$DB/$key")" "$key must be disabled"
 done
-assert_eq '"$HOME/.local/bin/cronos-update"' "$(dms ipc call settings get updaterCustomCommand)" "DMS custom updater must point to the Cronos approval helper"
+assert_eq "\"$HOME_DIR/.local/bin/cronos-update\"" "$(dms ipc call settings get updaterCustomCommand)" "DMS custom updater must point to the absolute Cronos approval helper path"
 for key in updaterIntervalSeconds updaterNotifyMinSeconds; do
   assert_eq 86400 "$(cat "$DB/$key")" "$key must use a daily interval"
 done
