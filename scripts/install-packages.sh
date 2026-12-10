@@ -183,6 +183,7 @@ shopt -s nullglob
 manifest_files=("$ROOT"/manifests/*.tsv)
 (("${#manifest_files[@]}" > 0)) || fail "no package manifests were found."
 for manifest in "${manifest_files[@]}"; do
+  [[ "$(basename -- "$manifest")" != "flatpak.tsv" ]] || continue
   while IFS=$'\t' read -r package repository status purpose || [[ -n "${package:-}" ]]; do
     [[ -n "${package:-}" && "$package" != package && "$package" != \#* ]] || continue
     [[ "$status" == required || "$status" == conditional ]] || continue
@@ -209,7 +210,8 @@ printf '  Transaction: one full pacman -Syu --needed operation\n'
 printf '  Required/conditional packages (%d):\n' "${#packages[@]}"
 printf '    %s\n' "${packages[@]}"
 printf '  Optional/candidate packages: not selected\n'
-printf '  AUR and Flatpak packages: none\n'
+printf '  AUR packages: none\n'
+printf '  Flathub fallback apps: installed separately per-user after the native package stage\n'
 printf '  Install-state marker: %s\n' "$STATE_FILE"
 
 # Verify current official package metadata and all direct/transitive sources.
@@ -387,5 +389,5 @@ else
 fi
 
 say "The Cronos official package transaction completed successfully."
-say "No AUR or Flatpak packages were installed. No packages were removed and no reboot was initiated."
+say "No AUR or Flathub applications were installed by pacman. No packages were removed and no reboot was initiated."
 [[ -z "$backup_file" ]] || say "Original pacman.conf backup: $backup_file"
