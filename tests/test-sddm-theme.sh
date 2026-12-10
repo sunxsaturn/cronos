@@ -25,6 +25,7 @@ chmod +x "$GREETER"
 printf 'module SddmComponents\n' > "$QML/qmldir"
 
 run_theme() {
+  CRONOS_SDDM_THEME_TEST_MODE=1 \
   CRONOS_SDDM_THEME_SOURCE="$THEME" \
   CRONOS_SDDM_THEME_PARENT="$THEMES" \
   CRONOS_SDDM_THEME_DIR="$TARGET" \
@@ -104,6 +105,17 @@ fi
 grep -Fq -- '--apply requires root' "$TMP/nonroot-apply.log" || fail "root-only apply guard was not enforced"
 [[ ! -e "$TARGET" && ! -e "$DROPIN" ]] || fail "unprivileged apply created system files"
 pass "applying the SDDM theme is root-only"
+
+if env -u CRONOS_SDDM_THEME_TEST_MODE bash "$SCRIPT" --apply --yes > "$TMP/unapproved-yes.log" 2>&1; then
+  fail "--yes bypassed the explicit installer approval gate"
+fi
+grep -Fq -- "--yes is reserved for the top-level installer" "$TMP/unapproved-yes.log" ||
+  fail "unattended SDDM theme approval refusal was not reported"
+if CRONOS_SDDM_THEME_TEST_MODE=0 CRONOS_SDDM_THEME_PARENT="$TMP/override" bash "$SCRIPT" --dry-run > "$TMP/production-path.log" 2>&1; then
+  fail "production SDDM destination override was accepted"
+fi
+grep -Fq "production SDDM theme paths and greeter are fixed" "$TMP/production-path.log" ||
+  fail "production SDDM path refusal was not reported"
 
 # Exercise a successful first-time installation in an isolated rootless user
 # namespace when the host allows unprivileged user namespaces. All destinations
