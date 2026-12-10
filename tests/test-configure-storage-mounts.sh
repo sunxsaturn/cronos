@@ -175,7 +175,10 @@ assert_contains "$TMP/dry-run.log" "UUID=$LVM_UUID" "dry-run omitted an LVM logi
 assert_contains "$TMP/dry-run.log" "UUID=$WHOLE_DISK_UUID" "dry-run omitted a filesystem on a whole disk"
 assert_contains "$TMP/dry-run.log" "already configured at $MOUNT_ROOT/SSD SATA" "existing data SSD fstab entry was not preserved"
 assert_contains "$TMP/dry-run.log" "removable device is handled by UDisks2/Thunar" "removable USB device was not excluded from boot mounts"
-assert_contains "$TMP/dry-run.log" "read-only" "read-only filesystem was not excluded"
+assert_contains "$TMP/dry-run.log" "SKIP /dev/sde1: block device is read-only" "a partition did not inherit its physical disk's read-only state"
+if grep -Fq "UUID=readonly-uuid-1111" "$TMP/dry-run.log"; then
+  fail "read-only child partition appeared in the writable boot-mount plan"
+fi
 assert_contains "$TMP/dry-run.log" "unsupported/non-data filesystem crypto_luks" "encrypted volume was not reported for manual handling"
 assert_contains "$TMP/dry-run.log" "already mounted at /home" "existing system mount was not preserved"
 assert_contains "$TMP/dry-run.log" "target $COLLISION_MOUNT is already mounted" "an occupied mountpoint was not detected"

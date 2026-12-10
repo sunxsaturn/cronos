@@ -93,7 +93,11 @@ def walk_devices(items: list[dict], inherited: dict | None = None) -> list[dict]
         result.append(item)
         children = item.get("children")
         if isinstance(children, list):
-            result.extend(walk_devices(children, {"rm": item.get("rm"), "tran": item.get("tran")}))
+            result.extend(walk_devices(children, {
+                "rm": item.get("rm"),
+                "ro": item.get("ro"),
+                "tran": item.get("tran"),
+            }))
     return result
 
 
