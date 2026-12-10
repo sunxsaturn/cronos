@@ -116,6 +116,12 @@ grep -Fq 'Target after setup: graphical.target' <<< "$preview" || fail "graphica
 [[ ! -e "$DRY/lock/enable.lock" ]] || fail "dry-run created the system lock"
 pass "SDDM preview is read-only and preserves the current session"
 
+if env -u CRONOS_SDDM_ENABLE_TEST_MODE bash "$SCRIPT" --apply --yes > "$TMP/unapproved-yes.log" 2>&1; then
+  fail "--yes bypassed the explicit installer approval gate"
+fi
+grep -Fq -- "--yes is reserved for the top-level installer" "$TMP/unapproved-yes.log" ||
+  fail "unattended SDDM enable approval refusal was not reported"
+
 # No SDDM theme or incorrect config means no display-manager changes.
 NO_THEME="$TMP/no-theme"
 mkdir -p "$NO_THEME/state" "$NO_THEME/lock" "$NO_THEME/system"
