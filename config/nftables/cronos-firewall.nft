@@ -9,6 +9,10 @@ table inet cronos_filter {
         ct state invalid drop
         ct state established,related accept
 
+        # Permit DHCP replies to locally initiated client requests.
+        udp sport 67 udp dport 68 accept
+        udp sport 547 udp dport 546 accept
+
         # Permit essential ICMP error and IPv6 neighbour/router discovery.
         ip protocol icmp icmp type {
             destination-unreachable,
