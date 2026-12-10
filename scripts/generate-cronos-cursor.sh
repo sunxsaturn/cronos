@@ -260,9 +260,9 @@ parent = path.parent
 if parent.is_symlink() or not parent.is_dir():
     raise SystemExit("cronos dynamic cursor: SDDM palette directory is missing or unsafe.")
 if str(path) == "/var/tmp/cronos-sddm-palette.json":
-    info = os.stat("/tmp", follow_symlinks=False)
-    if info.st_uid != 0 or not (info.st_mode & stat.S_ISVTX):
-        raise SystemExit("cronos dynamic cursor: /tmp is not a root-owned sticky directory.")
+    info = os.stat(parent, follow_symlinks=False)
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or not (info.st_mode & stat.S_ISVTX):
+        raise SystemExit("cronos dynamic cursor: /var/tmp is not a root-owned sticky directory.")
 else:
     resolved = parent.resolve(strict=True)
     if os.path.commonpath((str(resolved), "/tmp")) != "/tmp" or os.stat(resolved).st_uid != os.getuid():
