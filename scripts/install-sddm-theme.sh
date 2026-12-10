@@ -34,10 +34,6 @@ if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != "1" && "${CRONOS_INSTALLER_APPROVE
   fail "--yes is reserved for the top-level installer after explicit user approval."
 fi
 
-[[ "$TEST_MODE" == "0" || "$TEST_MODE" == "1" ]] || fail "the test-mode flag is invalid."
-if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != "1" && "${CRONOS_INSTALLER_APPROVED:-0}" != "1" ]]; then
-  fail "--yes is reserved for the top-level installer after explicit user approval."
-fi
 
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 THEME_SOURCE="${CRONOS_SDDM_THEME_SOURCE:-$ROOT/config/sddm/cronos}"
