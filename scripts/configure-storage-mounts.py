@@ -326,6 +326,7 @@ def inspect_candidates(
             "fstype": fstype,
             "target": target,
             "options": options,
+            "passno": 2 if filesystem in {"ext2", "ext3", "ext4", "vfat", "fat", "msdos", "exfat"} else 0,
             "already_mounted": bool(existing_mount),
         })
 
@@ -448,7 +449,7 @@ def write_fstab_atomically(fstab_path: Path, original: str, additions: list[dict
         lines.append("")
     lines.extend(
         f"UUID={item['uuid']} {encode_fstab_field(item['target'])} {item['fstype']} "
-        f"{item['options']} 0 2"
+        f"{item['options']} 0 {item['passno']}"
         for item in additions
     )
     content = "\n".join(lines).rstrip("\n") + "\n"
