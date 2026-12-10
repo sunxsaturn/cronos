@@ -60,7 +60,6 @@ if [[ -e "$THEME_DIR" || -L "$THEME_DIR" ]]; then
   [[ -d "$THEME_DIR" && ! -L "$THEME_DIR" ]] || fail "the existing Cronos icon theme path is not a real directory; it was preserved."
   [[ -f "$MARKER" && ! -L "$MARKER" ]] || fail "the existing icon theme is not marked as Cronos-managed; it was preserved."
   grep -Fqx 'cronos-papirus-overlay-v1' "$MARKER" || fail "the existing icon theme marker is not recognized; it was preserved."
-  [[ -f "$CURSOR_GENERATOR" && ! -L "$CURSOR_GENERATOR" ]] || fail "the Cronos dynamic cursor generator is missing or unsafe."
   if [[ "$MODE" == "fallback" &&
         -f "$THEME_DIR/index.theme" && ! -L "$THEME_DIR/index.theme" &&
         -f "$THEME_DIR/places/scalable/folder.svg" && ! -L "$THEME_DIR/places/scalable/folder.svg" &&
@@ -74,6 +73,7 @@ if [[ -e "$THEME_DIR" || -L "$THEME_DIR" ]]; then
     exit 0
   fi
 fi
+[[ -f "$CURSOR_GENERATOR" && ! -L "$CURSOR_GENERATOR" ]] || fail "the Cronos dynamic cursor generator is missing or unsafe."
 
 if [[ "$MODE" == "fallback" ]]; then
   PALETTE_FILE=""
