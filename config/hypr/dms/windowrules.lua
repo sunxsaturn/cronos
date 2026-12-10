@@ -20,6 +20,13 @@ hl.window_rule({
     match = { class = "^(discord|Discord)$" },
     workspace = "2 silent",
 })
+-- Papers opens separate document windows; Hyprland groups them as tabs.
+-- This keeps document switching in the desktop without replacing Papers.
+hl.window_rule({
+    name = "cronos-papers-document-tabs",
+    match = { class = "^(org\\.gnome\\.Papers)$" },
+    group = "set",
+})
 hl.window_rule({
     name = "cronos-modal-dialogs",
     match = { modal = true },
