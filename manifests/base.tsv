@@ -16,7 +16,7 @@ pipewire-alsa	extra	required	ALSA compatibility through PipeWire
 pipewire-pulse	extra	required	PulseAudio compatibility through PipeWire
 pipewire-jack	extra	required	JACK compatibility for REAPER and Guitarix
 wireplumber	extra	required	PipeWire session manager
-mesa	extra	conditional	OpenGL support when compatible GPU detected
+mesa	extra	required	OpenGL userspace driver libraries for the supported AMD graphics target
 vulkan-radeon	extra	conditional	AMD RADV Vulkan driver when AMD GPU detected
 
 curl	core	required	Secure HTTPS retrieval of official repository metadata and project bootstrap
