@@ -12,6 +12,7 @@ This file separates automated checks from physical-machine validation.
 - Guarded installer behavior is tested until the actual installer is ready.
 - Check the required install command remains unchanged.
 - Validate generated Hyprland/DMS/Matugen/SDDM configuration with the exact stable package versions in the target Arch environment.
+- Mock Timeshift setup and verify read-only preview, root UUID targeting, ext4-only policy, disabled schedules, personal/external-data exclusions, non-overwrite behavior, symlink rejection and root-only apply gate.
 
 ## Fresh-install validation
 
@@ -33,6 +34,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 14. Audio profiles, device connect/disconnect prompts, media keys and application audio.
 15. Matugen palette propagation, Papirus user-level overlay, cursor and font consistency.
 16. DMS update discovery and notifications (daily); AUR/Flatpak disabled; explicit approval; no-update and decline paths; unsafe Timeshift target/exclusion rejection; pacman-lock and wrong-root refusal; failed snapshot abort; successful snapshot before full `pacman -Syu --needed`; no automatic reboot.
+    Before enabling updates, validate the generated Timeshift configuration against the actual root UUID, confirm `/home`, `/root`, `/mnt`, and `/media` exclusions, and exercise a real snapshot/restore on the fresh installation.
 17. No idle lock/screen blanking/monitor power-off/suspend/hibernate.
 18. Timeshift restore and configuration rollback tested without touching personal file backups.
 19. GameMode activates only for supported game sessions; no MangoHud.
