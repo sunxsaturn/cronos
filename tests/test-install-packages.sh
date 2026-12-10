@@ -119,8 +119,8 @@ make_fixture() {
   local name="$1"
   local root="$TMP/$name"
   mkdir -p "$root/etc" "$root/state" "$root/home"
-  printf '%s:x:1000:1000:Cronos Test User:%s:/bin/bash\\n' "$MOCK_USER" "$root/home" > "$root/passwd"
-  printf '%s\\n' /bin/bash /bin/sh /usr/bin/zsh > "$root/shells"
+  printf '%s:x:1000:1000:Cronos Test User:%s:/bin/bash\n' "$MOCK_USER" "$root/home" > "$root/passwd"
+  printf '%s\n' /bin/bash /bin/sh /usr/bin/zsh > "$root/shells"
   : > "$root/usermod.log"
   cat > "$root/etc/pacman.conf" <<'PACMAN'
 [options]
