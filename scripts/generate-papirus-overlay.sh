@@ -59,6 +59,13 @@ if [[ -e "$THEME_DIR" || -L "$THEME_DIR" ]]; then
   [[ -d "$THEME_DIR" && ! -L "$THEME_DIR" ]] || fail "the existing Cronos icon theme path is not a real directory; it was preserved."
   [[ -f "$MARKER" && ! -L "$MARKER" ]] || fail "the existing icon theme is not marked as Cronos-managed; it was preserved."
   grep -Fqx 'cronos-papirus-overlay-v1' "$MARKER" || fail "the existing icon theme marker is not recognized; it was preserved."
+  if [[ "$MODE" == "fallback" &&
+        -f "$THEME_DIR/index.theme" && ! -L "$THEME_DIR/index.theme" &&
+        -f "$THEME_DIR/places/scalable/folder.svg" && ! -L "$THEME_DIR/places/scalable/folder.svg" &&
+        -f "$THEME_DIR/places/scalable/folder-open.svg" && ! -L "$THEME_DIR/places/scalable/folder-open.svg" ]]; then
+    say "an existing generated overlay is already present; first-run fallback will not replace its current accent."
+    exit 0
+  fi
 fi
 
 if [[ "$MODE" == "fallback" ]]; then
@@ -196,6 +203,13 @@ files = {
     os.path.join(stage, "places", "scalable", "folder-open.svg"): folder_open,
 }
 try:
+    for path, content in files.items():
+        if os.path.islink(path):
+            stop("a generated icon destination is a symlink and was preserved")
+        if os.path.exists(path):
+            info = os.stat(path, follow_symlinks=False)
+            if not os.path.isfile(path) or info.st_nlink > 1:
+                stop("a generated icon destination is not a single-link regular file and was preserved")
     for path, content in files.items():
         with open(path, "w", encoding="utf-8") as stream:
             stream.write(content)
