@@ -125,7 +125,7 @@ if env -u CRONOS_FLATPAK_TEST_MODE HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME"
   CRONOS_FLATPAK_BIN="$BIN/flatpak" bash "$SCRIPT" --dry-run > "$TMP/production-path.log" 2>&1; then
   fail "production Flatpak binary override was accepted"
 fi
-grep -Fq "production Flatpak executable path is fixed" "$TMP/production-path.log" ||
+grep -Fq "production Flatpak, curl and base64 executable paths are fixed" "$TMP/production-path.log" ||
   fail "production Flatpak binary refusal was not reported"
 pass "production Flatpak execution path is fixed"
 
