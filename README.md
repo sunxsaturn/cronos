@@ -28,6 +28,8 @@ The DMS launcher includes **Initialize Cronos System Snapshots**. It prepares a 
 
 The DMS launcher also includes **Refresh Cronos Login Wallpaper**. It updates a private SDDM background snapshot from the current local DMS wallpaper without touching the source image. The original Qt6 greeter theme and its guarded system installer are documented in [the SDDM guide](docs/SDDM.md).
 
+DMS/Matugen also generates a small **Cronos-Papirus-Dark** overlay that inherits the official Papirus-Dark icon theme and accents only generic folder icons. Red, green, blue and purple are permitted; yellow, orange and brown are excluded. See [the Papirus overlay guide](docs/PAPIRUS_OVERLAY.md).
+
 The full approved choices and implementation boundaries are recorded in [the project specification](docs/PROJECT_SPEC.md), [decisions log](docs/DECISIONS.md), and [compatibility notes](docs/COMPATIBILITY.md).
 
 ## Installation command (reserved for the validated release)
