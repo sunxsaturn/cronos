@@ -1,0 +1,37 @@
+#!/usr/bin/env nft -f
+# Cronos conservative host firewall.
+# This dedicated table is installed and managed by cronos-firewall.service.
+table inet cronos_filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        iifname "lo" accept
+        ct state invalid drop
+        ct state established,related accept
+
+        # Permit essential ICMP error and IPv6 neighbour/router discovery.
+        ip protocol icmp icmp type {
+            destination-unreachable,
+            time-exceeded,
+            parameter-problem
+        } accept
+
+        meta l4proto ipv6-icmp icmpv6 type {
+            destination-unreachable,
+            packet-too-big,
+            time-exceeded,
+            parameter-problem,
+            nd-neighbor-solicit,
+            nd-neighbor-advert,
+            nd-router-advert
+        } accept
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}
