@@ -29,6 +29,11 @@ while (($#)); do
 done
 [[ "$MODE" == "apply" || "$CONFIRM_YES" -eq 0 ]] || fail "--yes is valid only with --apply."
 
+[[ "$TEST_MODE" == "0" || "$TEST_MODE" == "1" ]] || fail "the test-mode flag is invalid."
+if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != "1" && "${CRONOS_INSTALLER_APPROVED:-0}" != "1" ]]; then
+  fail "--yes is reserved for the top-level installer after explicit user approval."
+fi
+
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 THEME_SOURCE="${CRONOS_SDDM_THEME_SOURCE:-$ROOT/config/sddm/cronos}"
 THEME_PARENT="${CRONOS_SDDM_THEME_PARENT:-/usr/share/sddm/themes}"
