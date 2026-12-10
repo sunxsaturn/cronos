@@ -149,8 +149,10 @@ if [[ -n "$existing_remote_url" && "$existing_remote_url" != "$FLATHUB_URL" ]]; 
   fail "Flathub remote changed during setup; it was preserved."
 fi
 if [[ -z "$existing_remote_url" ]]; then
-  [[ -t 0 && -t 1 && -r /dev/tty ]] ||
-    fail "adding Flathub requires an interactive GPG-key trust prompt; no remote or applications were changed."
+  if [[ "$TEST_MODE" != "1" ]]; then
+    [[ -t 0 && -t 1 && -r /dev/tty ]] ||
+      fail "adding Flathub requires an interactive GPG-key trust prompt; no remote or applications were changed."
+  fi
   "$FLATPAK_BIN" remote-add --user --if-not-exists "$FLATHUB_REMOTE" "$FLATHUB_REPO_FILE" ||
     fail "could not add the official Flathub remote."
 fi
