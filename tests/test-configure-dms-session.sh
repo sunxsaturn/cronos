@@ -66,6 +66,10 @@ grep -Fq 'cronos-sddm-wallpaper' "$TEMP_ROOT/home/.local/share/applications/cron
   fail "graphical SDDM wallpaper entry does not launch its guided helper"
 [[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ]] ||
   fail "DMS safety service was not installed in the user unit directory"
+grep -Fq '[Install]' "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ||
+  fail "DMS safety service has no install section"
+grep -Fq 'WantedBy=hyprland-session.target' "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ||
+  fail "DMS safety service is not attached to the Hyprland session target"
 [[ -x "$TEMP_ROOT/home/.local/libexec/cronos/generate-papirus-overlay.sh" ]] ||
   fail "Matugen Papirus generator was not deployed into the user libexec directory"
 [[ -s "$TEMP_ROOT/home/.config/matugen/templates/cronos-icon-palette.json" ]] ||
