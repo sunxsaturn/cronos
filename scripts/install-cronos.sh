@@ -198,6 +198,10 @@ if [[ "$CONFIRM_YES" -eq 0 ]]; then
 fi
 
 DESKTOP_USER="$(id -un)"
+DESKTOP_UID="$(id -u)"
+DESKTOP_GID="$(id -g)"
+[[ "$DESKTOP_USER" != root && "$DESKTOP_UID" =~ ^[0-9]+$ && "$DESKTOP_GID" =~ ^[0-9]+$ && "$DESKTOP_UID" -ge 1000 ]] ||
+  fail "the invoking account is not a regular desktop user; no system stage was started."
 ROOT_ELEVATION=""
 if command -v sudo >/dev/null 2>&1 && sudo -v; then
   ROOT_ELEVATION="sudo"
@@ -248,13 +252,13 @@ run_root_stage() {
   fi
   say "Apply system stage: $key"
   if [[ "$ROOT_ELEVATION" == "sudo" ]]; then
-    if ! sudo env SUDO_USER="$DESKTOP_USER" CRONOS_INSTALLER_APPROVED=1 bash "$ROOT/scripts/$script" "$@"; then
+    if ! sudo env SUDO_USER="$DESKTOP_USER" SUDO_UID="$DESKTOP_UID" SUDO_GID="$DESKTOP_GID" CRONOS_INSTALLER_APPROVED=1 bash "$ROOT/scripts/$script" "$@"; then
       fail "stage '$key' failed. Completed stages are recorded; fix the reported issue and rerun to resume. Log: $LOG_FILE"
     fi
   else
     local command_text quoted
     printf -v quoted '%q' "$ROOT/scripts/$script"
-    command_text="env SUDO_USER=$(printf '%q' "$DESKTOP_USER") CRONOS_INSTALLER_APPROVED=1 bash $quoted"
+    command_text="env SUDO_USER=$(printf '%q' "$DESKTOP_USER") SUDO_UID=$(printf '%q' "$DESKTOP_UID") SUDO_GID=$(printf '%q' "$DESKTOP_GID") CRONOS_INSTALLER_APPROVED=1 bash $quoted"
     for argument in "$@"; do
       printf -v quoted '%q' "$argument"
       command_text+=" $quoted"
