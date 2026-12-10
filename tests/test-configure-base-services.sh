@@ -135,7 +135,7 @@ if ! run_services already --dry-run > "$TMP/already.log"; then
   fail "already configured services were not accepted by the read-only preview"
 fi
 [[ ! -s "$ALREADY/actions.log" ]] || fail "preview changed already-correct services"
-grep -Fq 'NetworkManager.service     enabled   active' "$TMP/already.log" || fail "existing service states were not reported"
+grep -Eq 'NetworkManager\.service[[:space:]]+enabled=enabled[[:space:]]+active=active' "$TMP/already.log" || fail "existing service states were not reported"
 pass "already enabled/active services are reported without a restart"
 
 # Full apply paths run inside a rootless user namespace and all systemctl
