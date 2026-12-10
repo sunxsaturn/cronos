@@ -52,7 +52,7 @@ CALLING_UID="${SUDO_UID:-$EUID}"
 [[ "$CALLING_UID" =~ ^[0-9]+$ ]] || fail "the calling user's UID is unavailable."
 [[ "$CALLING_UID" -ne 0 ]] || fail "run this command from the desktop user's account."
 PASSWD_ENTRY="$("$GETENT_BIN" passwd "$CALLING_UID")" || fail "could not identify the calling desktop user."
-IFS=: read -r USER_NAME _ _ _ _ PASSWD_HOME _ <<< "$PASSWD_ENTRY"
+IFS=: read -r _ _ _ _ _ PASSWD_HOME _ <<< "$PASSWD_ENTRY"
 [[ -n "$PASSWD_HOME" && "$PASSWD_HOME" == /* && "$PASSWD_HOME" != "/" ]] ||
   fail "the calling user's home directory is invalid."
 [[ -z "$REQUESTED_HOME" || "$REQUESTED_HOME" == "$PASSWD_HOME" ]] ||
