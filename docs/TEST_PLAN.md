@@ -13,6 +13,7 @@ This file separates automated checks from physical-machine validation.
 - Check the required install command remains unchanged.
 - Validate generated Hyprland/DMS/Matugen/SDDM configuration with the exact stable package versions in the target Arch environment.
 - Mock Timeshift setup and verify read-only preview, root UUID targeting, ext4-only policy, disabled schedules, personal/external-data exclusions, non-overwrite behavior, symlink rejection and root-only apply gate.
+- Verify DMS session setup deploys the Timeshift helper and visible application launcher beneath HOME, rejects symlinked destinations, and preserves existing profiles.
 
 ## Fresh-install validation
 
@@ -35,6 +36,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 15. Matugen palette propagation, Papirus user-level overlay, cursor and font consistency.
 16. DMS update discovery and notifications (daily); AUR/Flatpak disabled; explicit approval; no-update and decline paths; unsafe Timeshift target/exclusion rejection; pacman-lock and wrong-root refusal; failed snapshot abort; successful snapshot before full `pacman -Syu --needed`; no automatic reboot.
     Before enabling updates, validate the generated Timeshift configuration against the actual root UUID, confirm `/home`, `/root`, `/mnt`, and `/media` exclusions, and exercise a real snapshot/restore on the fresh installation.
+    Open the DMS launcher, confirm the helper requests authentication and exact approval, and verify cancellation and an existing unsafe config leave files unchanged.
 17. No idle lock/screen blanking/monitor power-off/suspend/hibernate.
 18. Timeshift restore and configuration rollback tested without touching personal file backups.
 19. GameMode activates only for supported game sessions; no MangoHud.
