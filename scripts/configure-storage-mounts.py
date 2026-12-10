@@ -78,13 +78,18 @@ def run(command: list[str], *, capture: bool = True) -> subprocess.CompletedProc
         raise StorageError(f"could not run {' '.join(command)}: {exc}") from exc
 
 
-def walk_devices(items: list[dict]) -> list[dict]:
+def walk_devices(items: list[dict], inherited: dict | None = None) -> list[dict]:
     result: list[dict] = []
-    for item in items:
+    inherited = inherited or {}
+    for original in items:
+        item = dict(original)
+        for key in ("rm", "tran"):
+            if item.get(key) in (None, "", False, 0) and inherited.get(key) not in (None, ""):
+                item[key] = inherited[key]
         result.append(item)
         children = item.get("children")
         if isinstance(children, list):
-            result.extend(walk_devices(children))
+            result.extend(walk_devices(children, {"rm": item.get("rm"), "tran": item.get("tran")}))
     return result
 
 
@@ -215,6 +220,14 @@ def inspect_candidates(
 
     plans: list[dict] = []
     notes: list[str] = []
+    active_mounts: dict[str, str] = {}
+    for mounted_device in raw_devices:
+        mounted_uuid = str(mounted_device.get("uuid") or "")
+        mounted_path = str(mounted_device.get("path") or "")
+        for target in mount_points(mounted_device):
+            if target:
+                active_mounts.setdefault(target, mounted_uuid or mounted_path)
+
     for item in raw_devices:
         device_type = str(item.get("type") or "").lower()
         if device_type not in {"part", "crypt"}:
@@ -276,6 +289,12 @@ def inspect_candidates(
         if conflict:
             notes.append(
                 f"SKIP {item.get('path', '?')}: target {target} is already assigned to {conflict['source']}"
+            )
+            continue
+        occupied_by = active_mounts.get(target)
+        if occupied_by and occupied_by.lower() != uuid.lower() and occupied_by != str(item.get("path") or ""):
+            notes.append(
+                f"SKIP {item.get('path', '?')}: target {target} is already mounted from {occupied_by}"
             )
             continue
 
@@ -508,19 +527,21 @@ def main() -> int:
             created_directories = create_mount_directories(validated_paths)
             try:
                 backup = create_backup(fstab_path, backup_root, test_mode)
+                write_fstab_atomically(fstab_path, original, plans)
                 try:
-                    write_fstab_atomically(fstab_path, original, plans)
                     run([systemctl_path, "daemon-reload"])
                 except Exception:
                     shutil.copy2(backup, fstab_path)
-                    for directory in reversed(created_directories):
-                        try:
-                            directory.rmdir()
-                        except OSError:
-                            pass
                     raise
+            except Exception:
+                for directory in reversed(created_directories):
+                    try:
+                        directory.rmdir()
+                    except OSError:
+                        pass
+                raise
 
-                say(f"fstab updated atomically; previous file saved at {backup}")
+            say(f"fstab updated atomically; previous file saved at {backup}")
                 for item in plans:
                     if item["already_mounted"]:
                         say(f"KEEP {item['target']}: the filesystem was already mounted and was not remounted.")
