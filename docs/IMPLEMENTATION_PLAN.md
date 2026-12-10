@@ -9,7 +9,7 @@
 - [x] Added a read-only local pacman package-source checker and deterministic rejection tests.
 - [x] Extended package-source validation to inspect pacman's complete transitive dependency closure in print-only mode, with deterministic tests for foreign dependency sources and resolver failure.
 - [x] Added read-only Arch/hardware/storage preflight and a disk inventory; neither changes system configuration or storage.
-- [x] Added an explicit allowlisted mount plan and a dry-run-first storage configuration helper for the approved ext4 data SSD; apply requires root and confirmation, backs up fstab, uses defaults,nofail, and never changes filesystem contents.
+- [x] Replaced the single-drive allowlist with dynamic `lsblk` discovery of eligible fixed local data filesystems. The Python helper proposes stable UUID-based paths under `/mnt/cronos`, preserves existing UUID/PARTUUID/label mounts and mount options, excludes root/boot/swap/pseudo/unsupported/removable/read-only/ambiguous devices, and requires root plus explicit approval for atomic fstab apply. A missing secondary volume is non-fatal (`nofail`); no format, partition, label, or file-content operations exist.
 - [x] Passed full owner-machine CI run #143 after repairing the storage mount fixture and script; all policy, local disk inventory, package-source, storage, screenshot, deployment, DMS power/wallpaper, theme, Thunar, Lua, ShellCheck and desktop-entry checks passed.
 - [x] Added a Hyprshot region wrapper that saves a PNG and copies identical bytes to the Wayland clipboard.
 - [x] Added DMS-native media playback, mute, and 5%-step volume shortcuts using the documented DMS 2.1 MPRIS and audio IPC, removing the redundant playerctl dependency; the physical keyboard's Fn-row keysyms and live audio response still require runtime validation.
@@ -40,8 +40,8 @@
 - [ ] Execute the new package bootstrap against a clean minimal Arch installation; verify multilib configuration, real full-upgrade/package resolution, failure recovery and the completion marker.
 - [ ] Validate the complete installation on a fresh minimal Arch installation with its own current package metadata.
 - [x] Confirmed on the physical Arch runner that the approved SSD is mounted at `/mnt/SSD SATA` with the expected UUID and a compatible existing fstab entry (`defaults,nofail,x-systemd.device-timeout=10s,noatime`); the dry-run preserves those existing options and does not change fstab.
-- [ ] The privileged storage apply path remains unrun because the approved data volume is already mounted and configured.
-- [ ] Compose the tested package, base-service, SDDM, storage and user-session components into a guarded installer orchestrator; keep the public installer fail-closed until all fresh-install gates pass.
+- [ ] Validate dynamic multi-disk discovery and boot mounting on a fresh minimal Arch installation. The privileged apply path has not been run on the current desktop; CI uses mocked devices and the owner-machine preview is read-only.
+- [ ] Compose the package, base-service, SDDM, dynamic storage and user-session components into a guarded installer orchestrator; keep the public installer fail-closed until all fresh-install gates pass.
 - [ ] Validate base services on fresh Arch hardware: Ethernet/Wi-Fi DHCP, DNS, IPv6, Bluetooth discovery/pairing and VPN behavior; confirm existing network managers were not modified.
 - [ ] Complete the base Hyprland + DMS session on a clean physical Arch installation and record runtime evidence.
 - [ ] Complete Thunar's actual graphical acceptance checks for ZIP/7z extract, extract-to and archive creation. Script tests do not prove context-menu operation.
