@@ -71,7 +71,7 @@ declare -a app_ids=()
 declare -a pending_apps=()
 declare -A installed=()
 while IFS=$'\t' read -r application_id remote status purpose || [[ -n "${application_id:-}" ]]; do
-  [[ -n "${application_id:-}" && "$application_id" != application_id && "$application_id" != \#* ]] || continue
+  [[ -n "${application_id:-}" && "$application_id" != package && "$application_id" != \#* ]] || continue
   [[ "$application_id" =~ ^[a-z0-9]+(\.[a-z0-9-]+)+$ ]] || fail "invalid Flatpak application ID: $application_id"
   [[ "$remote" == "$FLATHUB_REMOTE" ]] || fail "$application_id is not assigned to the approved Flathub remote."
   [[ "$status" == required ]] || fail "$application_id is not marked required in the fallback manifest."
