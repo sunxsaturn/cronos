@@ -4,6 +4,7 @@ umask 077
 
 MODE="dry-run"
 CONFIRM_YES=0
+TEST_MODE="${CRONOS_TIMESHIFT_TEST_MODE:-0}"
 fail() { printf 'cronos Timeshift setup: ERROR: %s\n' "$*" >&2; exit 1; }
 say() { printf 'cronos Timeshift setup: %s\n' "$*"; }
 
@@ -33,10 +34,19 @@ done
 [[ "$MODE" == "apply" || "$CONFIRM_YES" -eq 0 ]] || fail "--yes is valid only with --apply."
 
 FINDMNT_BIN="${CRONOS_TIMESHIFT_FINDMNT:-findmnt}"
-PYTHON_BIN="${CRONOS_TIMESHIFT_PYTHON:-python3}"
+PYTHON_BIN="${CRONOS_TIMESHIFT_PYTHON:-/usr/bin/python}"
 CONFIG_FILE="${CRONOS_TIMESHIFT_CONFIG:-/etc/timeshift/timeshift.json}"
 DEFAULT_FILE="${CRONOS_TIMESHIFT_DEFAULT_CONFIG:-/etc/timeshift/default.json}"
 ROOT_PATH="${CRONOS_TIMESHIFT_ROOT_PATH:-/}"
+
+if [[ "$TEST_MODE" != "1" ]]; then
+  [[ "$FINDMNT_BIN" == "/usr/bin/findmnt" &&
+     "$PYTHON_BIN" == "/usr/bin/python" &&
+     "$CONFIG_FILE" == "/etc/timeshift/timeshift.json" &&
+     "$DEFAULT_FILE" == "/etc/timeshift/default.json" &&
+     "$ROOT_PATH" == "/" ]] ||
+    fail "production Timeshift paths and helper binaries are fixed."
+fi
 
 for command_name in "$FINDMNT_BIN" "$PYTHON_BIN" realpath mktemp chmod ln rm dirname install mkdir; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command is missing: $command_name"
@@ -188,6 +198,8 @@ if [[ "$MODE" == "dry-run" ]]; then
 fi
 
 [[ "$EUID" -eq 0 ]] || fail "--apply requires root; no system file was changed."
+[[ "$TEST_MODE" != "1" || "$MODE" != "apply" || "$EUID" -eq 0 ]] ||
+  fail "isolated Timeshift apply tests require a root user namespace."
 if [[ "$CONFIRM_YES" -eq 0 ]]; then
   [[ -t 0 && -t 1 && -r /dev/tty ]] || fail "--apply requires an interactive terminal; no system file was changed."
   printf '\nCreate this Timeshift configuration? Only a new file will be created; an existing file is never replaced. [yes/NO] '
