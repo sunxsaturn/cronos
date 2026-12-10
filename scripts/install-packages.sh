@@ -14,9 +14,10 @@ usage() {
   cat <<'USAGE'
 Usage: scripts/install-packages.sh [--dry-run | --apply [--yes]]
 
-Preview is the default. --apply requires root and the exact interactive
-confirmation "yes". --apply --yes is reserved for a main Cronos installer
-transaction that already obtained the user's explicit approval.
+Preview is the default. --apply requires root, a valid SUDO_USER from
+the intended desktop account, and the exact interactive confirmation "yes".
+Invoke it through sudo from that user's account. --apply --yes is reserved
+for a main Cronos installer transaction that already obtained approval.
 
 The installer uses official Arch repositories only, installs required
 manifest packages and AMD-conditional graphics packages in one full
