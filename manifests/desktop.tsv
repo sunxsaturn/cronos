@@ -33,3 +33,4 @@ rsync	extra	required	Timeshift rsync snapshot support
 xdg-user-dirs	extra	required	Standard user folders
 jq	extra	required	Validated JSON parsing for project scripts
 git	extra	required	Version-controlled configuration and upstream metadata
+qt6-svg	extra	required	Qt 6 SVG image plugin for the bundled SDDM fallback background
