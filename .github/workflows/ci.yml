@@ -123,6 +123,12 @@ jobs:
             printf 'SKIP: Timeshift and its official configuration template are not installed on this runner. No system changes were made.\\n'
           fi
 
+      - name: Test safe Matugen Papirus overlay generation
+        run: bash tests/test-generate-papirus-overlay.sh
+
+      - name: Test idempotent Matugen icon palette integration
+        run: bash tests/test-configure-matugen-icon-theme.sh
+
       - name: Test DMS Matugen and toolkit theme integration
         run: bash tests/test-theme-config.sh
 
