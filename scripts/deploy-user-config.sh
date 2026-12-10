@@ -33,6 +33,10 @@ while (($#)); do
 done
 [[ "$MODE" == "apply" || "$CONFIRM_YES" -eq 0 ]] || fail "--yes is valid only with --apply."
 
+if [[ "$CONFIRM_YES" -eq 1 && "${CRONOS_INSTALLER_APPROVED:-0}" != "1" ]]; then
+  fail "--yes is reserved for the top-level installer after explicit user approval."
+fi
+
 [[ "$EUID" -ne 0 ]] || fail "do not run as root; run it as the desktop user."
 [[ -n "${HOME:-}" && -d "$HOME" ]] || fail "HOME must exist."
 command -v realpath >/dev/null 2>&1 || fail "realpath is required."
