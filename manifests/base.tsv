@@ -2,6 +2,7 @@ package	repository	status	purpose
 hyprland	extra	required	Wayland compositor
 dux-shell	extra	required	Primary desktop shell, panel, launcher, clipboard and settings
 sddm	extra	required	Display manager
+shadow	core	required	User and group account management utilities for the guarded Zsh login-shell transition
 hyprpolkitagent	extra	required	Graphical privilege authentication
 polkit	extra	required	Privilege authorization framework
 xdg-desktop-portal	extra	required	Desktop portal framework
