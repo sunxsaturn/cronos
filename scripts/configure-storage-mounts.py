@@ -83,8 +83,11 @@ def walk_devices(items: list[dict], inherited: dict | None = None) -> list[dict]
     inherited = inherited or {}
     for original in items:
         item = dict(original)
-        for key in ("rm", "tran"):
-            if item.get(key) in (None, "", False, 0) and inherited.get(key) not in (None, ""):
+        for key in ("rm", "ro", "tran"):
+            if key in {"rm", "ro"}:
+                if not int_flag(item.get(key)) and int_flag(inherited.get(key)):
+                    item[key] = inherited[key]
+            elif item.get(key) in (None, "") and inherited.get(key) not in (None, ""):
                 item[key] = inherited[key]
         result.append(item)
         children = item.get("children")
