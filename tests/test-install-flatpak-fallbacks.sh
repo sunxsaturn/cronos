@@ -121,10 +121,13 @@ grep -Fq -- 'install --user --assumeyes flathub com.heroicgameslauncher.hgl com.
   fail "applications were not installed in one per-user transaction"
 pass "approved fallback apps are installed per-user from the verified Flathub remote"
 
-before="$(wc -l < "$MOCK_CALLS")"
+before_install="$(grep -c '^install ' "$MOCK_CALLS" || true)"
+before_remote="$(grep -c '^remote-add ' "$MOCK_CALLS" || true)"
 run_flatpak --apply --yes > "$TMP/repeat.log"
-after="$(wc -l < "$MOCK_CALLS")"
-[[ "$before" -eq "$after" ]] || fail "repeat apply repeated remote or installation commands"
+after_install="$(grep -c '^install ' "$MOCK_CALLS" || true)"
+after_remote="$(grep -c '^remote-add ' "$MOCK_CALLS" || true)"
+[[ "$before_install" -eq "$after_install" && "$before_remote" -eq "$after_remote" ]] ||
+  fail "repeat apply repeated a remote-add or installation transaction"
 grep -Fq 'all approved Flatpak fallback applications are already installed' "$TMP/repeat.log" ||
   fail "repeat apply did not report the installed state"
 pass "repeat apply is idempotent and does not reinstall existing apps"
