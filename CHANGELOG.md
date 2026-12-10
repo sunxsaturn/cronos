@@ -41,3 +41,5 @@ All notable cronos changes will be documented here.
 - Switched media, mute and volume shortcuts to DMS 2.1's documented native MPRIS/audio IPC, avoiding a parallel direct control path and keeping device controls integrated with the shell.
 
 - Removed the redundant `playerctl` dependency after switching media keys to DMS's native MPRIS IPC.
+
+- Added an isolated fresh-metadata package check: official core/extra/multilib databases are downloaded into temporary directories and resolved without changing the host pacman database, cache, configuration or installed packages.

@@ -58,6 +58,12 @@ jobs:
       - name: Resolve hardware-conditional graphics packages from official Arch repositories (read-only)
         run: bash scripts/check-official-packages.sh --status conditional
 
+      - name: Validate fresh official Arch metadata in isolated pacman databases
+        run: bash scripts/check-fresh-official-packages.sh
+
+      - name: Test fresh package metadata isolation and safety
+        run: bash tests/test-fresh-package-check.sh
+
       - name: Test official package-source and dependency policy
         run: bash tests/test-package-source-check.sh
 

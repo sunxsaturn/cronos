@@ -5,6 +5,7 @@ This file separates automated checks from physical-machine validation.
 ## Automated repository checks
 
 - Bash syntax validation for every shell script.
+- Fresh official Arch metadata refresh in an isolated temporary pacman database, followed by direct package and dependency-closure resolution; no live pacman database refresh or package installation.
 - ShellCheck with no ignored warnings unless a justified, documented exception exists.
 - Manifest field validation, package uniqueness and official-repository allowlist.
 - Forbidden AUR helpers, AUR/development package references, MangoHud, Hypridle, Swayidle and duplicate desktop-stack packages are rejected.

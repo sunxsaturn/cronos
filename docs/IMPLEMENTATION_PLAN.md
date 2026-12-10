@@ -7,6 +7,7 @@
 - [x] Added categorized package manifests, explicit official-repository policy, static safety checks and CI.
 - [x] Executed GitHub Actions CI; the first package-source checker release passed run #5.
 - [x] Added a read-only local pacman package-source checker and deterministic rejection tests.
+- [x] Added fresh official Arch metadata validation using isolated temporary pacman DB/cache/log paths; the physical runner verifies package availability and dependency closure without refreshing its live package databases or installing software.
 - [x] Extended package-source validation to inspect pacman's complete transitive dependency closure in print-only mode, with deterministic tests for foreign dependency sources and resolver failure.
 - [x] Added read-only Arch/hardware/storage preflight and a disk inventory; neither changes system configuration or storage.
 - [x] Added an explicit allowlisted mount plan and a dry-run-first storage configuration helper for the approved ext4 data SSD; apply requires root and confirmation, backs up fstab, uses defaults,nofail, and never changes filesystem contents.
@@ -26,7 +27,8 @@
 - [x] Added Bash syntax, repository safety, package-source, screenshot, deployer, DMS-session and Thunar tests to the owner-machine workflow.
 - [x] Confirmed the owner-machine-only CI workflow passes on the registered Arch host, including Bash syntax, ShellCheck, Lua, desktop-entry, Thunar and theme configuration checks. No GitHub-hosted jobs ran.
 - [x] Ran the read-only required-package and full dependency-closure check against the physical Arch runner's cached official sync databases; the owner-machine CI passed without refreshing or changing pacman state.
-- [ ] Validate all packages against freshly synchronized official Arch metadata on a fresh minimal Arch installation; cached databases do not satisfy this release gate.
+- [x] Validate required and hardware-conditional packages against freshly synchronized official Arch metadata in an isolated temporary pacman database on the physical runner; this does not replace a fresh-minimal-Arch installation test.
+- [ ] Validate the complete installation on a fresh minimal Arch installation with its own newly synchronized databases.
 - [x] Confirmed on the physical Arch runner that the approved SSD is mounted at `/mnt/SSD SATA` with the expected UUID and a compatible existing fstab entry (`defaults,nofail,x-systemd.device-timeout=10s,noatime`); the dry-run preserves those existing options and does not change fstab.
 - [ ] The privileged storage apply path remains unrun because the approved data volume is already mounted and configured.
 - [ ] Implement the remaining privileged package/system configuration transaction and integrate tested components into the public installer.
