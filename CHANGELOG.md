@@ -48,3 +48,5 @@ All notable cronos changes will be documented here.
 - Connected DMS 2.1's native update panel to Cronos approval policy: daily `checkupdates` discovery, AUR/Flatpak sources disabled, explicit confirmation, root-only Timeshift RSYNC snapshot, private log, and full `pacman -Syu --needed`. Physical-runner regression tests cover cancellation and failure safeguards.
 
 - Added a dry-run-first Timeshift initializer that targets only the ext4 root UUID, disables scheduled snapshots, excludes home and mounted data, preserves existing configurations, and requires explicit root confirmation to create a new config. Added mocked regression tests and owner-machine CI coverage; real snapshot/restore remains a release gate.
+
+- Added a DMS application launcher for Timeshift initialization. DMS session setup deploys the root-confirmed helper and desktop entry without automatically changing system configuration; launcher validation is included in physical-runner CI.
