@@ -45,10 +45,39 @@ Local data disks are discovered by filesystem UUID and prepared for safe, failur
 ## Installation command (development/pre-release)
 
 ```bash
+bash -c '
+set -Eeuo pipefail
+if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+  bootstrap_conf="$(mktemp /tmp/cronos-bootstrap-pacman.XXXXXXXX)"
+  trap '\''rm -f -- "$bootstrap_conf"'\'' EXIT
+  cat > "$bootstrap_conf" <<PACMAN
+[options]
+Architecture = auto
+SigLevel = Required DatabaseOptional
+LocalFileSigLevel = Optional
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[extra]
+Include = /etc/pacman.d/mirrorlist
+
+[multilib]
+Include = /etc/pacman.d/mirrorlist
+PACMAN
+  chmod 0644 "$bootstrap_conf"
+  printf "Bootstrapping missing curl/tar from official Arch repositories only.\\n"
+  if command -v sudo >/dev/null 2>&1 && sudo -v; then
+    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed curl tar
+  else
+    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed curl tar" root
+  fi
+fi
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
+'
 ```
 
-The command is intentionally enabled as a development/pre-release installer. The first download necessarily uses `curl` (the command-line downloader in the one-line invocation); after the source is fetched, Cronos installs its declared runtime tools, including Python, sudo, curl and tar. If sudo is not installed or configured yet, the installer uses Arch's existing `su` root-password path to bootstrap the package stage, then uses sudo when available. A working internet connection and a valid root-authentication path are the only bootstrap prerequisites. It downloads the current main-branch source into a private temporary directory, then asks for an exact `yes` before applying any installation stage. It runs the repository's full automated test suite before configuring services or storage, performs post-install system acceptance, and automatically runs graphical acceptance on the first Hyprland login. It does not format or repartition disks and does not reboot automatically. A failed stage records completed work; rerun the same command to resume. Use only on the new minimal Arch installation, not an existing desktop.
+The command is intentionally enabled as a development/pre-release installer. The launcher is self-bootstrapping: when curl or tar is missing, it first installs those tools with a full system upgrade using a temporary Pacman configuration that contains only official Arch repositories. It can authenticate through sudo or the standard Arch `su` root-password path. After the source is fetched, Cronos installs the rest of its declared runtime dependencies, including Python and sudo. No third-party repository is used even for this initial bootstrap. The minimal Arch base, working internet, and a valid root-authentication path are required; no packages need to be manually installed beforehand. It downloads the current main-branch source into a private temporary directory, then asks for an exact `yes` before applying any installation stage. It runs the repository's full automated test suite before configuring services or storage, performs post-install system acceptance, and automatically runs graphical acceptance on the first Hyprland login. It does not format or repartition disks and does not reboot automatically. A failed stage records completed work; rerun the same command to resume. Use only on the new minimal Arch installation, not an existing desktop.
 
 ## Development and CI
 The first-run DMS safety migration is installed through the session setup helper with HOME path-containment checks; it does not rewrite an existing DMS profile and remains user-editable after application.
