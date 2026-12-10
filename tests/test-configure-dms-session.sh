@@ -182,7 +182,36 @@ required = {
 missing = required.difference(bar.get("rightWidgets", []))
 if missing:
     raise SystemExit("missing native DMS widgets: " + ", ".join(sorted(missing)))
+
+# DMS must be the wallpaper-derived accent engine, not a fixed stock theme.
+expected = {
+    "currentThemeCategory": "dynamic",
+    "currentThemeName": "dynamic",
+    "matugenScheme": "scheme-tonal-spot",
+    "matugenSpec": "2025",
+    "matugenSourceMode": "dominant",
+    "runDmsMatugenTemplates": True,
+    "runUserMatugenTemplates": True,
+    "generateThemeAtStartup": True,
+    "syncModeWithPortal": True,
+    "terminalsAlwaysDark": True,
+    "iconThemeDark": "Cronos-Papirus-Dark",
+    "iconThemeLight": "Cronos-Papirus-Dark",
+    "fontFamily": "JetBrainsMono Nerd Font",
+    "monoFontFamily": "JetBrainsMono Nerd Font",
+    "displayFontFamily": "JetBrainsMono Nerd Font",
+}
+for key, value in expected.items():
+    if settings.get(key) != value:
+        raise SystemExit(f"DMS theme integration mismatch for {key}: {settings.get(key)!r}")
+cursor = settings.get("cursorSettings", {})
+if cursor.get("theme") != "Vimix-cursors" or cursor.get("size") != 24:
+    raise SystemExit("DMS native cursor settings do not match the Cronos cursor theme")
+for key in ("matugenTemplateGtk", "matugenTemplateHyprland", "matugenTemplateQt6ct", "matugenTemplateQtengine", "matugenTemplateFirefox", "matugenTemplateKitty"):
+    if settings.get(key) is not True:
+        raise SystemExit(f"DMS Matugen integration is disabled: {key}")
 PY
+pass "fresh DMS profile enables the wallpaper-derived Dynamic theme, Matugen app templates, shared icon/cursor themes and shared Nerd Font"
 pass "fresh DMS profile enables native Power Menu, centered clock and built-in bar widgets"
 
 for ipc in "powermenu toggle" "lock lock" "clipboard toggle" "notifications toggle" "control-center toggle" "dash toggle media" "dash toggle wallpaper" "notepad open" "settings focusOrToggle" "processlist focusOrToggle"; do

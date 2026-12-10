@@ -42,7 +42,63 @@ if os.path.lexists(settings_path):
 
 # DMS 2.1.2 treats an unversioned settings file as current, then supplies
 # omitted top-level settings from its own native defaults.
-settings = {"barConfigs": [{
+settings = {
+    # DMS itself is the color system: its native Dynamic theme follows the
+    # wallpaper and drives DMS surfaces plus DMS-supported application templates.
+    "currentThemeCategory": "dynamic",
+    "currentThemeName": "dynamic",
+    "matugenScheme": "scheme-tonal-spot",
+    "matugenSmartMode": False,
+    "matugenSourceMode": "dominant",
+    "matugenContrast": 0.0,
+    "matugenSeedColor": "",
+    "matugenSpec": "2025",
+    "matugenTargetMonitor": "",
+    "runUserMatugenTemplates": True,
+    "runDmsMatugenTemplates": True,
+    "generateThemeAtStartup": True,
+    "matugenTemplateGtk": True,
+    "matugenTemplateHyprland": True,
+    "matugenTemplateQt5ct": True,
+    "matugenTemplateQt6ct": True,
+    "matugenTemplateQtengine": True,
+    "matugenTemplateFcitx5": True,
+    "matugenTemplateFirefox": True,
+    "matugenTemplateKitty": True,
+    "matugenTemplateVesktop": True,
+    "matugenTemplateVencord": True,
+    "matugenTemplateEquibop": True,
+    "syncModeWithPortal": True,
+    "terminalsAlwaysDark": True,
+    "terminalOpacity": 100,
+    "terminalPalette": "default",
+    # DMS applies this icon theme through its native GTK/Qt integration.
+    "iconThemeDark": "Cronos-Papirus-Dark",
+    "iconThemeLight": "Cronos-Papirus-Dark",
+    "iconThemePerMode": False,
+    "cursorSettings": {
+        "theme": "Vimix-cursors",
+        "size": 24,
+        "niri": {"hideWhenTyping": False, "hideAfterInactiveMs": 0},
+        "hyprland": {
+            "hideOnKeyPress": False,
+            "hideOnTouch": False,
+            "inactiveTimeout": 0,
+            "warpOnMonitorChange": -1
+        },
+        "dwl": {"cursorHideTimeout": 0},
+        "mango": {"cursorHideTimeout": 0}
+    },
+    # Keep all DMS text roles on the same installed Nerd Font as GTK and Kitty.
+    "fontFamily": "JetBrainsMono Nerd Font",
+    "monoFontFamily": "JetBrainsMono Nerd Font",
+    "displayFontFamily": "JetBrainsMono Nerd Font",
+    "fontWeight": 400,
+    "fontScale": 1.0,
+    "notepadUseMonospace": True,
+    "notepadFontFamily": "JetBrainsMono Nerd Font",
+    "interfaceStyle": "expressive",
+    "barConfigs": [{
     "id": "default", "name": "Cronos", "enabled": True, "position": 1,
     "screenPreferences": ["all"], "showOnLastDisplay": True,
     "leftWidgets": ["powerMenuButton", "launcherButton", "workspaceSwitcher"],
@@ -76,7 +132,8 @@ settings = {"barConfigs": [{
     "shadowColorMode": "default", "shadowCustomColor": "#000000",
     "shadowDirectionMode": "inherit", "shadowDirection": "top",
     "clickThrough": False, "hoverPopouts": False, "hoverPopoutDelay": 150
-}]}
+    }]
+}
 
 fd, temp_name = tempfile.mkstemp(prefix=".settings.json.cronos-", dir=dms_dir)
 temp_path = Path(temp_name)

@@ -16,6 +16,16 @@ On a genuinely fresh DMS profile, Cronos creates `~/.config/dms/settings.json` b
 
 The profile is created only when `settings.json` does not exist. A pre-existing file is preserved byte-for-byte; Cronos never merges defaults over a user's configured DMS profile. The seed uses atomic creation and mode 0600, and rejects symlinks or paths outside HOME.
 
+## Wallpaper-derived theme and system integration
+
+The fresh DMS profile starts in DMS's **Dynamic** theme category. DMS is the single wallpaper-color engine and uses Matugen's 2025 palette spec, Tonal Spot scheme, dominant source color, no fixed seed override, and startup regeneration. Both DMS's built-in Matugen templates and Cronos's user template hook are enabled.
+
+DMS-supported theme generation is enabled for GTK, Hyprland, Qt5/Qt6 and Qt engine themes, Firefox, Kitty, Vesktop/Vencord and Equibop. DMS therefore applies its live palette to its own bar, Power Menu, Control Center, notifications, dashboards, popups and widgets, and regenerates compatible application templates after wallpaper changes. Applications without a supported DMS template keep their own theme; Cronos does not claim universal recoloring.
+
+DMS's native icon-theme integration selects Cronos-Papirus-Dark in both color modes. The user-owned overlay inherits the official Papirus-Dark icon set and changes only the two generic folder icons. DMS's cursor integration selects Vimix at 24 px. DMS's regular, monospace and display text roles use the same installed JetBrainsMono Nerd Font as GTK and Kitty; DMS continues to use its bundled Material Symbols font for its own interface glyphs.
+
+The desktop remains dark: GTK starts with Adw GTK3 Dark, DMS follows the desktop color-scheme portal, and DMS's terminal integration is instructed to remain dark. DMS manages the live accent; the fixed blue fallback files are only for first boot or when Matugen is unavailable.
+
 ## Native DMS capabilities
 
 | DMS capability | Cronos integration |

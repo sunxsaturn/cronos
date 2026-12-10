@@ -26,7 +26,7 @@ Easy Effects starts in hidden service mode so audio processing can run after log
 
 The installer now initializes a root-disk-only Timeshift configuration and creates a verified pre-desktop restore point automatically. The DMS launcher remains available for on-demand setup; scheduled snapshots remain disabled. See [the Timeshift policy](docs/TIMESHIFT.md).
 
-Cronos uses DMS as its native shell rather than layering duplicate launchers, notification daemons, clipboard managers or wlogout. A first-run DMS profile enables the native bottom bar, Power Menu, centered clock, Island and system/media widgets; existing DMS settings are preserved. See [the DMS feature guide](docs/DMS_FEATURES.md).
+Cronos uses DMS as its native shell rather than layering duplicate launchers, notification daemons, clipboard managers or wlogout. A first-run DMS profile enables the native bottom bar, Power Menu, centered clock, Island and system/media widgets. DMS starts in its wallpaper-derived Dynamic Matugen theme and coordinates its supported GTK, Hyprland, Qt, Firefox, Kitty and Discord-family themes, with matching Cronos Papirus icons, Vimix cursor and JetBrainsMono Nerd Font. Existing DMS settings are preserved. See [the DMS feature guide](docs/DMS_FEATURES.md).
 
 The DMS launcher also includes **Refresh Cronos Login Wallpaper**. It updates a private SDDM background snapshot from the current local DMS wallpaper without touching the source image. The original Qt6 greeter theme and its guarded system installer are documented in [the SDDM guide](docs/SDDM.md).
 

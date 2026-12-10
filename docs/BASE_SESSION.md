@@ -30,6 +30,12 @@ References:
 
 The first-run session helper seeds a DMS 2.1.2 native bar only when `~/.config/dms/settings.json` is absent. The bottom bar places the Power Menu and launcher on the far left, a centered clock and Island activity surface in the middle, and DMS-native media, weather, process, network, system-monitor, privacy, clipboard, update, notification and Control Center widgets on the right. DMS overflow remains enabled. Existing DMS settings are preserved byte-for-byte. The complete feature map, optional official dependencies, manual-only power policy and plugin trust boundary are documented in [DMS_FEATURES.md](DMS_FEATURES.md).
 
+## DMS theme integration
+
+On a fresh profile, the seeder selects DMS's native Dynamic theme rather than its stock purple theme. Matugen uses the wallpaper's dominant color with the 2025 Tonal Spot palette, and DMS regenerates its built-in GTK, Hyprland, Qt, Firefox, Kitty and supported Discord-family templates at startup and wallpaper changes. Cronos's Papirus folder overlay remains an additional user template.
+
+DMS also selects the same Cronos-Papirus-Dark icon theme in both color modes, Vimix XCursor at 24 px, and JetBrainsMono Nerd Font for its regular, monospace and display text roles. GTK and Kitty retain matching defaults while DMS's native UI, panels, menus and overlays draw from the same live Material palette. DMS's bundled Material Symbols glyph font remains responsible for its own built-in icon artwork.
+
 ## DMS-managed cronos fragments
 
 The repository supplies defaults for:
