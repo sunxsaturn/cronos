@@ -110,7 +110,7 @@ fi
 dms setup
 
 # Apply the approved, reversible Thunar defaults in the live user session.
-# This uses only the Thunar Xfconf channel and records a private rollback backup.
+# This configures Thunar and Thunar Volman channels with a private rollback backup.
 bash "$ROOT/scripts/configure-thunar.sh" --apply --yes
 
 # Configure DMS/Matugen wallpaper-driven folder icons without changing upstream Papirus assets.
