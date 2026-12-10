@@ -40,9 +40,12 @@ fi
 
 [[ "$EUID" -ne 0 ]] || fail "run as the intended desktop user, not root."
 [[ -n "${HOME:-}" && -d "$HOME" ]] || fail "HOME must exist."
-for command_name in bash sudo realpath findmnt flock install mkdir chmod tee dirname; do
+for command_name in bash realpath findmnt flock install mkdir chmod tee dirname; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
 done
+if ! command -v sudo >/dev/null 2>&1 && ! command -v su >/dev/null 2>&1; then
+  fail "neither sudo nor su is available; Cronos needs an existing root-authentication path to install its own dependencies."
+fi
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 for required in install-packages.sh configure-base-services.sh configure-storage-mounts.sh \
@@ -156,7 +159,17 @@ if [[ "$CONFIRM_YES" -eq 0 ]]; then
   [[ "$answer" == "yes" ]] || { say "cancelled; no changes were made."; exit 0; }
 fi
 
-sudo -v || fail "sudo authentication failed; no installation stage was started."
+DESKTOP_USER="$(id -un)"
+ROOT_ELEVATION=""
+if command -v sudo >/dev/null 2>&1 && sudo -v; then
+  ROOT_ELEVATION="sudo"
+elif command -v su >/dev/null 2>&1; then
+  say "Using the system root-password path (su) to bootstrap the sudo package."
+  su -c true root || fail "root authentication failed through both sudo and su; no installation stage was started."
+  ROOT_ELEVATION="su"
+else
+  fail "no working privilege-escalation path is available."
+fi
 mkdir -p -- "$MARKER_DIR"
 [[ ! -L "$STATE_DIR" && ! -L "$MARKER_DIR" ]] ||
   fail "installer state directory changed during setup."
@@ -186,8 +199,21 @@ run_root_stage() {
     return 0
   fi
   say "Apply system stage: $key"
-  if ! sudo env CRONOS_INSTALLER_APPROVED=1 bash "$ROOT/scripts/$script" "$@"; then
-    fail "stage '$key' failed. Completed stages are recorded; fix the reported issue and rerun to resume. Log: $LOG_FILE"
+  if [[ "$ROOT_ELEVATION" == "sudo" ]]; then
+    if ! sudo env SUDO_USER="$DESKTOP_USER" CRONOS_INSTALLER_APPROVED=1 bash "$ROOT/scripts/$script" "$@"; then
+      fail "stage '$key' failed. Completed stages are recorded; fix the reported issue and rerun to resume. Log: $LOG_FILE"
+    fi
+  else
+    local command_text quoted
+    printf -v quoted '%q' "$ROOT/scripts/$script"
+    command_text="env SUDO_USER=$(printf '%q' "$DESKTOP_USER") CRONOS_INSTALLER_APPROVED=1 bash $quoted"
+    for argument in "$@"; do
+      printf -v quoted '%q' "$argument"
+      command_text+=" $quoted"
+    done
+    if ! su -c "$command_text" root; then
+      fail "stage '$key' failed. Completed stages are recorded; fix the reported issue and rerun to resume. Log: $LOG_FILE"
+    fi
   fi
   mark_done "$key"
 }
