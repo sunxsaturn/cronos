@@ -37,6 +37,18 @@ for manifest in "$MANIFEST_DIR"/*.tsv; do
 done
 pass "manifest structure, source labels, status fields and package uniqueness"
 
+manifest_has() {
+  local manifest="$1" package="$2" repository="$3" status="$4"
+  awk -F '\\t' -v p="$package" -v r="$repository" -v s="$status" \
+    '$1 == p && $2 == r && $3 == s { found = 1 } END { exit !found }' \
+    "$MANIFEST_DIR/$manifest.tsv"
+}
+manifest_has runtime python core required || fail "the required Python runtime is missing from runtime.tsv"
+manifest_has runtime sudo core required || fail "the required sudo privilege tool is missing from runtime.tsv"
+manifest_has desktop qt6-svg extra required || fail "the Qt6 SVG plugin required by the SDDM fallback is missing"
+manifest_has desktop qt6-imageformats extra required || fail "the Qt6 WebP image plugin required by the SDDM snapshot workflow is missing"
+pass "required Python, sudo, and Qt6 image plugins are declared in official package manifests"
+
 grep -Fq 'curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash' "$ROOT/README.md" ||
   fail "required installation command changed or is missing"
 pass "required installation command preserved"
