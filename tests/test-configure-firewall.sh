@@ -125,7 +125,7 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   # destination is below this temporary test directory and all system tools
   # are mocks.
   : 
-  if MOCK_NFT_RULESET= > "$TMP/occupied.log" 2>&1; then
+  if MOCK_NFT_RULESET=$'table inet existing {\n}\n' MOCK_ROOT_NAMESPACE=1 run_firewall occupied --apply --yes > "$TMP/occupied.log" 2>&1; then
     fail "an existing nftables ruleset was accepted"
   fi
   grep -Fq 'current nftables ruleset is not empty' "$TMP/occupied.log" || fail "existing ruleset refusal was not reported"
