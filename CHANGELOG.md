@@ -1,5 +1,8 @@
 # Changelog
 
+- Replaced the former single-SSD storage allowlist with a dry-run-first dynamic local-volume planner. It uses UUID-based stable mountpoints, preserves existing mounts, excludes removable/unsupported/ambiguous devices, and applies only with explicit root approval and a backed-up atomic fstab update. Fresh-install multi-disk validation remains pending.
+- Configured Thunar Volman to automatically mount inserted removable drives/media without auto-opening windows, and added the Thunar daemon to session autostart. Mocked Xfconf rollback now covers both Thunar channels; physical device insertion/ejection still requires graphical acceptance.
+
 All notable cronos changes will be documented here.
 
 ## Unreleased
