@@ -51,12 +51,14 @@ STATE_FILE="${CRONOS_INSTALL_STATE_FILE:-$STATE_DIR/install-state.json}"
 LOCK_FILE="${CRONOS_INSTALL_LOCK_FILE:-/var/lock/cronos-package-install.lock}"
 DB_LOCK="${CRONOS_INSTALL_DB_LOCK:-/var/lib/pacman/db.lck}"
 SYSFS_ROOT="${CRONOS_INSTALL_SYSFS_ROOT:-/sys/bus/pci/devices}"
+STAT_BIN="${CRONOS_INSTALL_STAT:-/usr/bin/stat}"
 
 if [[ "$TEST_MODE" != "1" ]]; then
   [[ "$PACMAN_BIN" == "/usr/bin/pacman" &&
      "$PACMAN_CONF_BIN" == "/usr/bin/pacman-conf" &&
      "$FINDMNT_BIN" == "/usr/bin/findmnt" &&
      "$PYTHON_BIN" == "/usr/bin/python" &&
+     "$STAT_BIN" == "/usr/bin/stat" &&
      "$FRESH_CHECK_SCRIPT" == "$ROOT/scripts/check-fresh-official-packages.sh" &&
      "$PACMAN_CONF_FILE" == "/etc/pacman.conf" &&
      "$STATE_DIR" == "/var/lib/cronos" &&
@@ -67,7 +69,7 @@ if [[ "$TEST_MODE" != "1" ]]; then
     fail "system paths and executables are fixed outside test mode."
 fi
 
-for command_name in "$PACMAN_BIN" "$PACMAN_CONF_BIN" "$FINDMNT_BIN" "$PYTHON_BIN" \
+for command_name in "$PACMAN_BIN" "$PACMAN_CONF_BIN" "$FINDMNT_BIN" "$PYTHON_BIN" "$STAT_BIN" \
   realpath install cp chmod chown mktemp mv rm mkdir dirname flock awk grep date stat; do
   command -v "$command_name" >/dev/null 2>&1 ||
     fail "required command '$command_name' is missing."
