@@ -12,6 +12,8 @@
 - [x] Added an explicit allowlisted mount plan and a dry-run-first storage configuration helper for the approved ext4 data SSD; apply requires root and confirmation, backs up fstab, uses defaults,nofail, and never changes filesystem contents.
 - [x] Passed full owner-machine CI run #143 after repairing the storage mount fixture and script; all policy, local disk inventory, package-source, storage, screenshot, deployment, DMS power/wallpaper, theme, Thunar, Lua, ShellCheck and desktop-entry checks passed.
 - [x] Added a Hyprshot region wrapper that saves a PNG and copies identical bytes to the Wayland clipboard.
+- [x] Added DMS media playback, mute, and 5%-step volume shortcuts using MPRIS and PipeWire's `wpctl`; the physical keyboard's Fn-row keysyms still require runtime validation.
+- [ ] Verify the physical Fn-row keysyms with `wev` and test volume/mute behavior with the active PipeWire output on the fresh Arch desktop.
 - [x] Added DMS 2.1 / Hyprland 0.57 Lua fragments, Kitty, Zsh and Starship starter configurations.
 - [x] Added a safe, dry-run-first user config deployer with backups, rollback, symlink containment and repeat-run tests.
 - [x] Added DMS-native XDG autostart entries for Firefox, Spotify, Steam, Discord and background-mode Easy Effects, with staggered launches and duplicate-process checks.

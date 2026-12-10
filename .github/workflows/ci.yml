@@ -76,6 +76,9 @@ jobs:
       - name: Test Hyprshot save and clipboard workflow
         run: bash tests/test-screenshot.sh
 
+      - name: Validate DMS media and PipeWire volume shortcuts
+        run: bash tests/test-media-keybindings.sh
+
       - name: Test safe user configuration deployment
         run: bash tests/test-deploy-user-config.sh
 
