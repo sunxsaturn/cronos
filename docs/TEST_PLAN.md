@@ -48,7 +48,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 17. No idle lock/screen blanking/monitor power-off/suspend/hibernate.
 18. Timeshift restore and configuration rollback tested without touching personal file backups.
 19. GameMode activates only for supported game sessions; no MangoHud.
-20. Firewall networking acceptance: DHCPv4/v6, DNS, IPv6 neighbour/router discovery, VPNs and normal outbound traffic; verify no unsolicited inbound ports are exposed.
+20. Firewall networking acceptance: DHCPv4/v6, DNS, IPv6 neighbour/router discovery, VPNs and normal outbound traffic; verify DHCPv4/v6, DNS and IPv6 router discovery work while no unsolicited application ports are exposed.
 21. Actual AMD hardware benchmark/stability/thermal validation.
 
 ## Physical hardware gate
