@@ -99,6 +99,8 @@ jobs:
 
       - name: Test approval-based full Arch updates and Timeshift safety
         run: bash tests/test-cronos-update.sh
+      - name: Test safe Timeshift configuration initialization
+        run: bash tests/test-configure-timeshift.sh
 
       - name: Test DMS Matugen and toolkit theme integration
         run: bash tests/test-theme-config.sh
