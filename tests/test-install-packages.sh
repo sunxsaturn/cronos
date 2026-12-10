@@ -73,7 +73,37 @@ case "$*" in
   *) exit 93 ;;
 esac
 MOCK
-chmod +x "$BIN/pacman" "$BIN/pacman-conf" "$BIN/findmnt"
+cat > "$BIN/getent" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "$1" == passwd && "$2" == "$MOCK_USER" ]] || exit 2
+grep -E "^$MOCK_USER:" "$MOCK_PASSWD"
+MOCK
+cat > "$BIN/usermod" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf '%s\n' "$*" >> "$MOCK_USERMOD_LOG"
+[[ "$1" == --shell && $# -eq 3 ]] || exit 3
+python3 - "$MOCK_PASSWD" "$3" "$2" <<'PY'
+import sys
+path, user, shell = sys.argv[1:4]
+with open(path, encoding="utf-8") as stream:
+    rows = stream.readlines()
+for index, row in enumerate(rows):
+    fields = row.rstrip("\n").split(":")
+    if fields[0] == user:
+        fields[6] = shell
+        rows[index] = ":".join(fields) + "\n"
+        break
+else:
+    raise SystemExit(4)
+with open(path, "w", encoding="utf-8") as stream:
+    stream.writelines(rows)
+PY
+MOCK
+chmod +x "$BIN/pacman" "$BIN/pacman-conf" "$BIN/findmnt" "$BIN/getent" "$BIN/usermod"
+MOCK_USER="cronos-install-test-user"
+export MOCK_USER
 
 FRESH="$TMP/fresh-check.sh"
 cat > "$FRESH" <<'MOCK'
@@ -88,7 +118,10 @@ chmod +x "$FRESH"
 make_fixture() {
   local name="$1"
   local root="$TMP/$name"
-  mkdir -p "$root/etc" "$root/state"
+  mkdir -p "$root/etc" "$root/state" "$root/home"
+  printf '%s:x:1000:1000:Cronos Test User:%s:/bin/bash\\n' "$MOCK_USER" "$root/home" > "$root/passwd"
+  printf '%s\\n' /bin/bash /bin/sh /usr/bin/zsh > "$root/shells"
+  : > "$root/usermod.log"
   cat > "$root/etc/pacman.conf" <<'PACMAN'
 [options]
 Architecture = auto
@@ -111,6 +144,16 @@ run_installer() {
   local root="$TMP/$name"
   env \
     PATH="$BIN:$PATH" \
+    SUDO_USER="$MOCK_USER" \
+    MOCK_USER="$MOCK_USER" \
+    MOCK_PASSWD="$root/passwd" \
+    MOCK_USERMOD_LOG="$root/usermod.log" \
+    CRONOS_LOGIN_SHELL_TEST_MODE=1 \
+    CRONOS_LOGIN_SHELL_USER="$MOCK_USER" \
+    CRONOS_LOGIN_SHELL_GETENT="$BIN/getent" \
+    CRONOS_LOGIN_SHELL_USERMOD="$BIN/usermod" \
+    CRONOS_LOGIN_SHELLS_FILE="$root/shells" \
+    CRONOS_LOGIN_SHELL_LOCK="$root/state/login-shell.lock" \
     MOCK_PACMAN_LOG="$root/pacman.log" \
     MOCK_FRESH_LOG="$root/fresh.log" \
     MOCK_EXTRA_REPO="${MOCK_EXTRA_REPO:-}" \
@@ -238,6 +281,8 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   grep -Eq '^\[multilib\]$' "$APPLY_ROOT/etc/pacman.conf" || fail "official multilib was not enabled"
   grep -Fq 'Architecture = auto' "$APPLY_ROOT/etc/pacman.conf" || fail "existing pacman configuration was not preserved"
   [[ -f "$APPLY_ROOT/state/install-state.json" ]] || fail "completion state marker was not written"
+  [[ "$(cut -d: -f7 "$APPLY_ROOT/passwd")" == /usr/bin/zsh ]] || fail "the invoking desktop user's login shell was not set to Zsh"
+  grep -Fq -- '--shell /usr/bin/zsh cronos-install-test-user' "$APPLY_ROOT/usermod.log" || fail "the Zsh login shell helper did not target the invoking desktop user"
   [[ "$(stat -c %a "$APPLY_ROOT/state/install-state.json")" == 644 ]] || fail "install marker permissions are not 0644"
   backup_count="$(find "$APPLY_ROOT/etc" -maxdepth 1 -name 'pacman.conf.cronos-backup.*' | wc -l)"
   [[ "$backup_count" -eq 1 ]] || fail "pacman.conf backup was not retained"
@@ -298,6 +343,7 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
     fail "failed pacman transaction unexpectedly succeeded"
   fi
   [[ ! -e "$FAILED_ROOT/state/install-state.json" ]] || fail "failed transaction wrote a completion marker"
+  [[ ! -s "$FAILED_ROOT/usermod.log" ]] || fail "failed package transaction changed the desktop user's login shell"
   grep -Eq '^\[multilib\]$' "$FAILED_ROOT/etc/pacman.conf" || fail "failed transaction rolled back required multilib support"
   pass "failed package transaction does not claim completion and preserves official multilib"
 
