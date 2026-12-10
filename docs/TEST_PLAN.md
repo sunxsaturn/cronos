@@ -71,3 +71,5 @@ A GitHub commit or successful installer exit code is not proof of desktop functi
 ## Automated update-transaction checks
 
 The self-hosted Arch CI runner executes the update helper only against mock pacman, checkupdates, sudo, Timeshift, filesystem and disk tools. The tests cover no-update exit, explicit decline, Timeshift exclusion and destination safeguards, pacman lock refusal, failed snapshot abort, and snapshot-before-full-upgrade ordering. CI does not install or upgrade packages and does not create a real snapshot. A fresh-install graphical test and a real update remain release gates.
+- Test DMS session integration and safety defaults: version checks, user-path containment, preservation of existing profile, first-run queueing, service enablement under the Hyprland session target, and no system-wide user service.
+
