@@ -60,3 +60,5 @@ All notable cronos changes will be documented here.
 - Added DMS/Matugen-driven Cronos-Papirus-Dark folder icon accents: the user-owned theme inherits upstream Papirus-Dark, overrides only generic folder icons, excludes yellow/orange/brown hue families, and preserves existing icons and Matugen settings. Added owner-runner regression coverage for palette generation, config safety and DMS deployment; graphical GTK/Qt acceptance remains open.
 
 - Applied the approved official Vimix XCursor theme at 24 px in Hyprland/session environment and GTK defaults. The system intentionally leaves `HYPRCURSOR_THEME` unset because the Arch Vimix package is XCursor-only; runtime cross-toolkit validation remains open.
+
+- Added an official nftables default-deny firewall table and a guarded setup helper that refuses to replace existing managers/rulesets, validates nftables and systemd configuration, and rolls back only Cronos-owned files on activation failure. Added isolated mocked regression tests and an owner-only CI step; live networking validation remains a fresh-install gate.
