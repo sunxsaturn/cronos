@@ -34,7 +34,7 @@ The first-run session helper seeds a DMS 2.1.2 native bar only when `~/.config/d
 
 On a fresh profile, the seeder selects DMS's native Dynamic theme rather than its stock purple theme. Matugen uses the wallpaper's dominant color with the 2025 Tonal Spot palette, and DMS regenerates its built-in GTK, Hyprland, Qt, Firefox, Kitty and supported Discord-family templates at startup and wallpaper changes. Cronos's Papirus folder overlay remains an additional user template.
 
-DMS also selects the same Cronos-Papirus-Dark icon theme in both color modes, Vimix XCursor at 24 px, and JetBrainsMono Nerd Font for its regular, monospace and display text roles. GTK and Kitty retain matching defaults while DMS's native UI, panels, menus and overlays draw from the same live Material palette. DMS's bundled Material Symbols glyph font remains responsible for its own built-in icon artwork.
+DMS also selects the same Cronos-Papirus-Dark icon theme in both color modes, the Matugen-generated `Cronos-Dynamic-Cursor` for both Hyprcursor and XCursor at 24 px, and JetBrainsMono Nerd Font for its regular, monospace and display text roles. Vimix supplies fallback cursor shapes that Cronos does not generate. GTK and Kitty retain matching defaults while DMS's native UI, panels, menus and overlays draw from the same live Material palette. DMS's bundled Material Symbols glyph font remains responsible for its own built-in icon artwork.
 
 ## DMS-managed cronos fragments
 
@@ -90,7 +90,7 @@ References:
 ## Kitty and Zsh
 
 - Kitty uses JetBrains Mono Nerd Font Mono, 100,000 lines of scrollback, clipboard interoperability, URL detection with Firefox, split/tab shortcuts, font-size shortcuts, long-command completion notifications when unfocused, and close confirmations.
-- Kitty's included dark palette is only a readable first-boot fallback. It is not evidence that Matugen wallpaper propagation is implemented; that belongs to Stage 4.
+- Kitty's included dark palette is a readable first-boot fallback. DMS/Matugen's generated Kitty theme and tab palette take over when the dynamic wallpaper theme is available.
 - Zsh stores timestamped, de-duplicated history under ~/.local/state/zsh/, uses fzf history search, autosuggestions, syntax highlighting, Starship, and a confirmation prompt for mistyped commands. Syntax highlighting is loaded last.
 - Fastfetch starts in interactive Kitty shells only.
 

@@ -1,8 +1,12 @@
 # Cronos SDDM greeter
 
-Cronos supplies an original Qt 6 SDDM theme. It uses the installed SDDM components, a dark translucent credential card, a live clock, session and keyboard-layout selectors, and a conservative fallback background. The password is masked. Failed authentication clears the password field.
+Cronos supplies an original Qt 6 SDDM theme. It uses the installed SDDM components, a dark translucent credential card, a live clock, session and keyboard-layout selectors, and a conservative fallback background. Its accent colors follow Matugen through a persistent non-sensitive palette snapshot; the pre-login cursor remains Vimix at 24 px because the greeter is separate from the desktop user's session. The password is masked. Failed authentication clears the password field.
 
 The theme reads its background from `/var/lib/cronos/sddm/background`. This is a **private, static snapshot**, not a live link to the wallpaper library. When no snapshot exists or the image cannot be loaded, the theme falls back to its bundled dark SVG background.
+
+## Wallpaper-derived accent
+
+The DMS Matugen post-hook atomically refreshes `/var/tmp/cronos-sddm-palette.json` (mode `0644`) with only validated accent, surface, text and outline colors. `/var/tmp` is root-owned and sticky: the desktop user can replace only this file, while the separate SDDM greeter can read it; the snapshot also survives reboot. It contains no account data, credentials, wallpaper path or image data. The QML validates each color before applying it and retains the built-in accessible fallback when the snapshot is missing or malformed. The background image is intentionally different: it remains a private static snapshot refreshed only through the **Refresh Cronos Login Wallpaper** action, not every wallpaper rotation.
 
 ## Install the theme
 
