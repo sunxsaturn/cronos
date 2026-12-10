@@ -16,6 +16,7 @@ This file separates automated checks from physical-machine validation.
 - Test Papirus overlay fallback, allowed hue bands, yellow/orange/brown rejection, user-added file preservation, unmarked theme refusal, symlink safety, Matugen config backup/collision handling, and idempotent DMS setup.
 - Test the nftables firewall preview and apply guards; confirm existing firewall managers/rulesets are preserved, syntax/systemd failures stop before installation, new Cronos files are rolled back on activation failure, and no inbound ports are opened.
 - Test the guarded Arch package bootstrap: AMD/ext4 support checks, official repository allowlist, manifest required/conditional selection, full-upgrade-only flags, official multilib activation and backup, user confirmation, private completion marker, repeat-run behavior and failure without a false success marker.
+- Test base-service dry-run, alternate network manager conflict refusal, masked-unit refusal, idempotent apply, approved NetworkManager/Bluetooth activation, and rollback to exact pre-transaction service states after partial failure.
 - Verify the official Vimix XCursor theme and 24 px size are consistently configured for Hyprland and GTK, with HYPRCURSOR_THEME intentionally unset.
 - Verify DMS session setup deploys the Timeshift helper and visible application launcher beneath HOME, rejects symlinked destinations, and preserves existing profiles.
 - Validate SDDM theme dry-run and preservation of existing theme/configuration choices; test the root-only install gate, masked password/session selector QML, fallback background, and wallpaper snapshot ownership/path/UUID/image safeguards.
@@ -30,7 +31,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 4. Storage inventory; confirm no formatting, partitioning, erase or personal-file changes.
 5. Hyprland startup, DMS shell, SDDM login, Polkit, portal behavior.
    Preview the Cronos theme with `sddm-greeter-qt6 --test-mode`; validate the DMS wallpaper snapshot launcher and verify the original image remains byte-identical.
-6. NetworkManager, BlueZ, PipeWire and WirePlumber.
+6. NetworkManager, BlueZ, PipeWire and WirePlumber; verify DHCP/DNS, Wi-Fi/Ethernet, IPv6, Bluetooth discovery/pairing and VPN connectivity.
 7. Native application launch and workspace assignments.
 8. Thunar archive extraction/creation for ZIP and 7z, conflicts, Trash and safe eject.
 9. Swayimg fullscreen, original 100% scaling, neighbor navigation, keyboard/mouse zoom, view-only rotation, slideshow interval/order/loop and information overlay.
