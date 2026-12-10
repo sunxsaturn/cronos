@@ -29,6 +29,7 @@
 - [x] Added a separate final-stage SDDM enablement helper. It requires the Cronos theme to be installed/selected, refuses another display manager and custom default targets, enables SDDM for the next boot and selects `graphical.target` without starting/restarting the greeter or interrupting the current session.
 - [x] Added a user-owned Cronos-Papirus-Dark overlay that inherits official Papirus-Dark and replaces only generic folder icons. A DMS/Matugen custom template and post-hook constrain accents to red/green/blue/purple, preserve existing overlays and user icons, and have mocked regression coverage; visual GTK/Qt acceptance remains open.
 - [x] Added first-run DMS power safety defaults using supported IPC, with one-time application, verification, and preservation of existing user profiles.
+- [x] Enabled the first-run DMS safety helper specifically under `hyprland-session.target` after DMS session registration; it is no longer merely deployed without an activation link.
 - [x] Changed CI so every job runs exclusively on the owner's physical Arch machine; GitHub-hosted runners and pull-request triggers are disabled.
 - [x] Added Bash syntax, repository safety, package-source, screenshot, deployer, DMS-session and Thunar tests to the owner-machine workflow.
 - [x] Confirmed the owner-machine-only CI workflow passes on the registered Arch host, including Bash syntax, ShellCheck, Lua, desktop-entry, Thunar and theme configuration checks. No GitHub-hosted jobs ran.
