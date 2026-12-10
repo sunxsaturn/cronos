@@ -50,7 +50,7 @@ fi
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 for required in install-packages.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh; do
   [[ -f "$ROOT/scripts/$required" && ! -L "$ROOT/scripts/$required" ]] ||
     fail "required Cronos installer component is missing or unsafe: $required"
 done
