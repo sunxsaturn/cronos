@@ -1,7 +1,6 @@
 package	repository	status	purpose
 matugen	extra	required	Wallpaper-derived color generation
 cava	extra	required	DMS native audio visualization
-cups-pk-helper	extra	required	DMS printer management through PolicyKit
 papirus-icon-theme	extra	required	Base image icon theme; upstream assets remain untouched
 adw-gtk-theme	extra	required	Adw GTK3 theme base for DMS-generated dark wallpaper colors
 vimix-cursors	extra	required	Approved Vimix XCursor theme; Hyprland will use XCursor fallback unless a matching Hyprcursor theme is validated
@@ -29,7 +28,7 @@ hyprshot	extra	required	Region screenshot utility
 hyprlock	extra	required	Manual-only screen locking; no automatic lock service
 papers	extra	required	PDF/document viewer
 cups	extra	required	Printing backend
-cups-pk-helper	extra	optional	Graphical printer administration integration for DMS, if supported
+cups-pk-helper	extra	required	DMS printer management through PolicyKit
 timeshift	extra	required	System snapshots only; no personal-file backup jobs
 rsync	extra	required	Timeshift rsync snapshot support
 xdg-user-dirs	extra	required	Standard user folders
