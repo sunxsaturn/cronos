@@ -27,16 +27,14 @@ USAGE
 done
 
 FINDMNT_BIN="${CRONOS_SDDM_FINDMNT:-findmnt}"
-MOUNTPOINT_BIN="${CRONOS_SDDM_MOUNTPOINT:-mountpoint}"
 GETENT_BIN="${CRONOS_SDDM_GETENT:-getent}"
 PYTHON_BIN="${CRONOS_SDDM_PYTHON:-python3}"
 STAT_BIN="${CRONOS_SDDM_STAT:-stat}"
 TARGET_DIR="${CRONOS_SDDM_WALLPAPER_TARGET_DIR:-/var/lib/cronos/sddm}"
-DATA_MOUNT="${CRONOS_SDDM_DATA_MOUNT:-/mnt/SSD SATA}"
 DATA_UUID="${CRONOS_SDDM_DATA_UUID:-17245c0f-83b2-4f51-ae23-fedac9c1c7c0}"
 MAX_BYTES="${CRONOS_SDDM_WALLPAPER_MAX_BYTES:-104857600}"
 
-for command_name in realpath "$FINDMNT_BIN" "$MOUNTPOINT_BIN" "$GETENT_BIN" "$PYTHON_BIN" "$STAT_BIN" install mktemp mv rm; do
+for command_name in realpath "$FINDMNT_BIN" "$GETENT_BIN" "$PYTHON_BIN" "$STAT_BIN" install mktemp mv rm; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
 done
 [[ "$MAX_BYTES" =~ ^[0-9]+$ ]] || fail "the maximum image size is invalid."
@@ -95,19 +93,14 @@ case "$SOURCE_REAL/" in
   "$HOME_REAL/"*)
     SOURCE_LOCATION="user home"
     ;;
-  "$DATA_MOUNT/"*)
-    [[ ! -L "$DATA_MOUNT" && -d "$DATA_MOUNT" ]] || fail "the approved data mountpoint is unavailable."
-    "$MOUNTPOINT_BIN" -q -- "$DATA_MOUNT" || fail "the approved data SSD is not mounted."
+  *)
+    # The storage planner gives the data SSD a stable UUID-derived mountpoint
+    # on fresh installs; do not depend on its historical /mnt/SSD SATA path.
     source_uuid="$("$FINDMNT_BIN" -rn -T "$SOURCE_REAL" -o UUID 2>/dev/null)" ||
-      fail "cannot verify the wallpaper's source filesystem."
-    mount_uuid="$("$FINDMNT_BIN" -rn -T "$DATA_MOUNT" -o UUID 2>/dev/null)" ||
-      fail "cannot verify the approved data SSD."
-    [[ "$source_uuid" == "$DATA_UUID" && "$mount_uuid" == "$DATA_UUID" ]] ||
+      fail "cannot verify the wallpaper's source filesystem; the data volume may not be mounted."
+    [[ "$source_uuid" == "$DATA_UUID" ]] ||
       fail "the wallpaper source is not on the approved data SSD UUID."
     SOURCE_LOCATION="approved data SSD"
-    ;;
-  *)
-    fail "wallpaper source resolves outside the user's home and the approved mounted data SSD."
     ;;
 esac
 

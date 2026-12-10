@@ -27,8 +27,8 @@ The test window is a visual preview only. It does not prove a successful real lo
 The DMS application menu includes **Refresh Cronos Login Wallpaper**. It reads the current wallpaper path from the user's DMS session and asks sudo to copy a private snapshot.
 
 The snapshot helper:
-- accepts a wallpaper from the user's own home or the approved mounted data SSD only;
-- checks the SSD mount and its exact UUID before reading files there;
+- accepts a wallpaper from the user's own home or the approved data SSD only;
+- checks the source filesystem's exact UUID with `findmnt`, independent of its current mountpoint;
 - requires the selected image to be owned by the invoking user, non-empty, no larger than 100 MiB, and to have matching JPG, JPEG, PNG, WebP, or BMP file contents;
 - asks for the explicit confirmation `yes`;
 - copies the image into `/var/lib/cronos/sddm/background` as a root-owned, world-readable SDDM asset;

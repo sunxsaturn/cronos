@@ -59,7 +59,7 @@ Root, boot/EFI, swap, pseudo-filesystems, unsupported/encrypted containers, read
 
 `--apply` requires root through sudo, a validated invoking desktop account, a private fstab backup, an atomic fstab update, and exact interactive confirmation `yes`; `--apply --yes` is reserved for a parent installer transaction that has already obtained approval. The helper never formats, repartitions, relabels, deletes, or changes file contents. Immediate mount failures are reported while the new `nofail` entry remains available for the next boot.
 
-The current desktop's already-mounted data SSD is preserved as-is. The all-volume apply path remains a fresh-install acceptance test; the physical runner's automated preview is read-only.
+The current desktop's already-mounted data SSD is preserved as-is. On a fresh install, newly discovered volumes receive UUID-derived mountpoints under `/mnt/cronos/`. DMS wallpaper setup and the SDDM snapshot helper resolve the approved wallpaper SSD by its exact UUID, not by the historical mountpoint, so the existing wallpaper library remains usable if its mount path changes. The all-volume apply path remains a fresh-install acceptance test; the physical runner's automated preview is read-only.
 
 ## Official multilib
 

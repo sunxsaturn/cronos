@@ -26,20 +26,15 @@ set -Eeuo pipefail
 printf 'mockuser:x:%s:%s:Mock User:%s:/bin/bash\n' "$MOCK_UID" "$MOCK_GID" "$MOCK_HOME"
 MOCK
 
-cat > "$BIN/mountpoint" <<'MOCK'
-#!/usr/bin/env bash
-set -Eeuo pipefail
-[[ "$1" == -q && "$2" == -- ]] || exit 2
-[[ "$3" == "$MOCK_DATA" && "$MOCK_MOUNTED" == 1 ]]
-MOCK
-
 cat > "$BIN/findmnt" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
+[[ "$*" == "-rn -T "*"-o UUID" ]] || exit 2
+[[ "$MOCK_MOUNTED" == 1 ]] || exit 1
 printf '%s\n' "$MOCK_UUID"
 MOCK
 
-chmod +x "$BIN/getent" "$BIN/mountpoint" "$BIN/findmnt"
+chmod +x "$BIN/getent" "$BIN/findmnt"
 
 export MOCK_UID="$UID_NOW"
 export MOCK_GID="$GID_NOW"
@@ -63,9 +58,7 @@ PY
 run_snapshot() {
   CRONOS_SDDM_GETENT="$BIN/getent" \
   CRONOS_SDDM_FINDMNT="$BIN/findmnt" \
-  CRONOS_SDDM_MOUNTPOINT="$BIN/mountpoint" \
   CRONOS_SDDM_WALLPAPER_TARGET_DIR="$TARGET" \
-  CRONOS_SDDM_DATA_MOUNT="$DATA" \
   bash "$SCRIPT" "$@"
 }
 
@@ -96,17 +89,20 @@ fi
 grep -Fq 'unsupported SDDM wallpaper format' "$TMP/unsupported.log" || fail "unsupported format refusal was not reported"
 pass "unsupported source image formats are rejected"
 
-# A wallpaper on the approved data volume is accepted only with its mount UUID.
-mkdir -p "$DATA/Wallpapers Sun"
-make_png "$DATA/Wallpapers Sun/data.png"
-python3 - "$STATE/session.json" "$DATA/Wallpapers Sun/data.png" <<'PY'
+# A wallpaper on the approved data volume is accepted only with its mount UUID,
+# even when the storage planner mounts it at a UUID-derived path rather than
+# the historical /mnt/SSD SATA path.
+DYNAMIC_DATA="$TMP/cronos/SSD-SATA-17245c0f83b24f51ae23fedac9c1c7c0"
+mkdir -p "$DYNAMIC_DATA/Wallpapers Sun"
+make_png "$DYNAMIC_DATA/Wallpapers Sun/data.png"
+python3 - "$STATE/session.json" "$DYNAMIC_DATA/Wallpapers Sun/data.png" <<'PY'
 import json, sys
 with open(sys.argv[1], "w", encoding="utf-8") as stream:
     json.dump({"wallpaperPath": sys.argv[2]}, stream)
 PY
 ssd_preview="$(run_snapshot --dry-run)" || fail "approved data SSD wallpaper was rejected"
 grep -Fq 'Source: approved data SSD' <<< "$ssd_preview" || fail "data SSD was not identified"
-pass "wallpapers on the approved mounted data SSD are accepted read-only"
+pass "wallpapers on the approved UUID-derived data mountpoint are accepted read-only"
 
 export MOCK_UUID="wrong-device-uuid"
 if run_snapshot --dry-run > "$TMP/wrong-volume.log" 2>&1; then

@@ -1,24 +1,38 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="${CRONOS_WALLPAPER_LIBRARY_ROOT:-/mnt/SSD SATA}"
 fail() { printf 'Wallpaper inventory: %s\n' "$*" >&2; exit 1; }
-for cmd in mountpoint find sort uniq wc awk head; do
+for cmd in mountpoint find sort uniq wc awk head findmnt python3; do
   command -v "$cmd" >/dev/null 2>&1 || fail "required command missing: $cmd"
 done
+EXPECTED_UUID="${CRONOS_WALLPAPER_UUID:-17245c0f-83b2-4f51-ae23-fedac9c1c7c0}"
+if [[ -n "${CRONOS_WALLPAPER_LIBRARY_ROOT:-}" ]]; then
+  ROOT="$CRONOS_WALLPAPER_LIBRARY_ROOT"
+else
+  mount_json="$(findmnt --json --source "UUID=$EXPECTED_UUID" --output TARGET 2>/dev/null || true)"
+  ROOT="$(python3 - "$mount_json" <<'PY'
+import json
+import sys
+try:
+    data = json.loads(sys.argv[1])
+    filesystems = data.get("filesystems", [])
+    targets = [item.get("target") for item in filesystems if isinstance(item, dict)]
+except (TypeError, json.JSONDecodeError):
+    targets = []
+if len(targets) == 1 and isinstance(targets[0], str) and targets[0].startswith("/"):
+    print(targets[0])
+PY
+)"
+fi
 
-printf 'Wallpaper library root: %s\n' "$ROOT"
-if [[ ! -d "$ROOT" ]] || ! mountpoint -q -- "$ROOT"; then
+if [[ -z "$ROOT" || ! -d "$ROOT" ]] || ! mountpoint -q -- "$ROOT"; then
+  printf 'Wallpaper library root: %s\n' "${ROOT:-not-mounted}"
   printf 'LIBRARY_MOUNTED=no\n'
-  printf 'No files were inspected because the expected data volume is not mounted at this path.\n'
+  printf 'No files were inspected because the approved data volume is not mounted.\n'
   exit 0
 fi
+printf 'Wallpaper library root: %s\n' "$ROOT"
 printf 'LIBRARY_MOUNTED=yes\n'
-
-EXPECTED_UUID="${CRONOS_WALLPAPER_UUID:-17245c0f-83b2-4f51-ae23-fedac9c1c7c0}"
-if ! command -v findmnt >/dev/null 2>&1; then
-  fail "findmnt is required to verify the approved wallpaper volume UUID"
-fi
 mounted_uuid="$(findmnt -rn -T "$ROOT" -o UUID 2>/dev/null || true)"
 if [[ "$mounted_uuid" != "$EXPECTED_UUID" ]]; then
   printf 'LIBRARY_UUID_MATCH=no\n'

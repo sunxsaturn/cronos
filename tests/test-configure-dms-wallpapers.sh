@@ -20,6 +20,13 @@ cat > "$BIN/mountpoint" <<'MOCK'
 MOCK
 cat > "$BIN/findmnt" <<'MOCK'
 #!/usr/bin/env bash
+set -Eeuo pipefail
+if [[ "$*" == "--json --source UUID=$EXPECTED_UUID --output TARGET" ]]; then
+  [[ "${MOCK_UUID:-}" == "$EXPECTED_UUID" ]] || exit 1
+  printf '{"filesystems":[{"target":"%s"}]}\n' "$MOCK_AUTO_TARGET"
+  exit 0
+fi
+[[ "$*" == "-rn -T $CRONOS_WALLPAPER_LIBRARY_ROOT -o UUID" ]] || exit 92
 [[ "${MOCK_UUID:-}" == "${EXPECTED_UUID:-}" ]] || exit 1
 printf '%s\n' "$MOCK_UUID"
 MOCK
@@ -30,6 +37,7 @@ export XDG_STATE_HOME="$HOME_DIR/.local/state"
 export CRONOS_WALLPAPER_LIBRARY_ROOT="$LIB"
 export CRONOS_WALLPAPER_SOURCE="$SOURCE"
 export CRONOS_WALLPAPER_UUID="test-wallpaper-uuid"
+export MOCK_AUTO_TARGET="$LIB"
 export CRONOS_WALLPAPER_MINIMUM_COUNT=1
 export EXPECTED_UUID="$CRONOS_WALLPAPER_UUID"
 export PATH="$BIN:$PATH"
@@ -102,4 +110,17 @@ HOME="$BAD_HOME" XDG_STATE_HOME="$BAD_HOME/.local/state" \
 [[ ! -e "$BAD_HOME/.local/share/cronos/wallpapers" ]] ||
   fail "wrong disk UUID created a catalogue"
 pass "unexpected data volumes are refused"
+
+# On a fresh Arch install, discover the approved UUID mount even when its
+# stable /mnt/cronos/<label>-<uuid> path is not the old SSD mountpoint.
+AUTO_HOME="$TMP/auto-home"
+mkdir -p "$AUTO_HOME"
+env -u CRONOS_WALLPAPER_LIBRARY_ROOT -u CRONOS_WALLPAPER_SOURCE \
+  HOME="$AUTO_HOME" XDG_STATE_HOME="$AUTO_HOME/.local/state" \
+  "$SCRIPT" > "$TMP/auto-mount.log"
+grep -q 'created 48 symlinks' "$TMP/auto-mount.log" ||
+  fail "UUID-based wallpaper mountpoint discovery did not find the library"
+[[ -f "$AUTO_HOME/.local/state/dms/session.json" ]] ||
+  fail "UUID-discovered local library did not configure DMS session state"
+pass "fresh-install UUID-based mountpoint discovery locates the approved wallpaper library"
 printf '\nWallpaper setup tests: PASS\n'

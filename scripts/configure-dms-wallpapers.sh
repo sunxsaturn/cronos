@@ -16,11 +16,32 @@ MINIMUM_COUNT="${CRONOS_WALLPAPER_MINIMUM_COUNT:-1}"
 [[ "$MINIMUM_COUNT" =~ ^[1-9][0-9]*$ ]] || fail "minimum wallpaper count must be a positive integer."
 
 HOME_REAL="$(realpath -e -- "$HOME")"
-LIBRARY_ROOT="${CRONOS_WALLPAPER_LIBRARY_ROOT:-/mnt/SSD SATA}"
-SOURCE="${CRONOS_WALLPAPER_SOURCE:-$LIBRARY_ROOT/Wallpapers Sun}"
 EXPECTED_UUID="${CRONOS_WALLPAPER_UUID:-17245c0f-83b2-4f51-ae23-fedac9c1c7c0}"
+if [[ -n "${CRONOS_WALLPAPER_LIBRARY_ROOT:-}" ]]; then
+  LIBRARY_ROOT="$CRONOS_WALLPAPER_LIBRARY_ROOT"
+else
+  # The storage planner uses a stable UUID-based mountpoint, which may differ
+  # from the historical /mnt/SSD SATA path on a fresh Arch installation.
+  mount_json="$(findmnt --json --source "UUID=$EXPECTED_UUID" --output TARGET 2>/dev/null)" ||
+    skip "the approved wallpaper SSD is not mounted."
+  LIBRARY_ROOT="$(python3 - "$mount_json" <<'PY'
+import json
+import sys
+try:
+    data = json.loads(sys.argv[1])
+    filesystems = data.get("filesystems", [])
+    targets = [item.get("target") for item in filesystems if isinstance(item, dict)]
+except (TypeError, json.JSONDecodeError):
+    raise SystemExit(1)
+if len(targets) != 1 or not isinstance(targets[0], str) or not targets[0].startswith("/"):
+    raise SystemExit(1)
+print(targets[0])
+PY
+)" || skip "the approved wallpaper SSD has no single unambiguous mountpoint."
+fi
+SOURCE="${CRONOS_WALLPAPER_SOURCE:-$LIBRARY_ROOT/Wallpapers Sun}"
 
-# Never inspect the root-directory placeholder when the data disk is absent.
+# Never inspect a root-directory placeholder when the data disk is absent.
 [[ -d "$LIBRARY_ROOT" ]] || skip "data volume directory is unavailable: $LIBRARY_ROOT"
 mountpoint -q -- "$LIBRARY_ROOT" || skip "the data volume is not mounted at $LIBRARY_ROOT"
 
