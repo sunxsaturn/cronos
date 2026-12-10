@@ -21,6 +21,13 @@ run_deployer() {
     bash "$DEPLOYER" "$@"
 }
 
+if env -u CRONOS_INSTALLER_APPROVED HOME="$TEMP_ROOT/home" XDG_STATE_HOME="$TEMP_ROOT/home/.state" \
+  bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/unapproved-yes.log" 2>&1; then
+  fail "unapproved unattended user-config deployment unexpectedly succeeded"
+fi
+grep -Fq -- "--yes is reserved for the top-level installer" "$TEMP_ROOT/unapproved-yes.log" ||
+  fail "unattended user-config approval refusal was not reported"
+
 run_deployer --dry-run > "$TEMP_ROOT/dry-run.log"
 [[ ! -e "$TEMP_ROOT/home/.config/hypr/dms/layout.lua" ]] ||
   fail "dry-run created a configuration file"
