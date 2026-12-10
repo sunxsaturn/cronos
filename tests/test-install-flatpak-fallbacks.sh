@@ -96,6 +96,14 @@ grep -Fq -- "--yes is reserved for the top-level installer" "$TMP/unapproved.log
   fail "unattended Flatpak approval refusal was not reported"
 pass "unattended Flatpak installation requires prior installer approval"
 
+if env -u CRONOS_FLATPAK_TEST_MODE HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" \
+  CRONOS_FLATPAK_BIN="$BIN/flatpak" bash "$SCRIPT" --dry-run > "$TMP/production-path.log" 2>&1; then
+  fail "production Flatpak binary override was accepted"
+fi
+grep -Fq "production Flatpak executable path is fixed" "$TMP/production-path.log" ||
+  fail "production Flatpak binary refusal was not reported"
+pass "production Flatpak execution path is fixed"
+
 reset_state malicious
 printf 'flathub\thttps://example.invalid/repo/\n' > "$MOCK_REMOTES"
 if run_flatpak --dry-run > "$TMP/wrong-remote.log" 2>&1; then
