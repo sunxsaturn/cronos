@@ -190,6 +190,7 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   APPLY_CONFIG="$APPLY_DIR/timeshift.json"
   mkdir -p "$APPLY_DIR"
   unshare --user --map-root-user -- env \
+    CRONOS_TIMESHIFT_TEST_MODE=1 \
     CRONOS_TIMESHIFT_FINDMNT="$BIN/findmnt" \
     CRONOS_TIMESHIFT_CONFIG="$APPLY_CONFIG" \
     CRONOS_TIMESHIFT_DEFAULT_CONFIG="$DEFAULT" \
