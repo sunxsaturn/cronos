@@ -42,12 +42,16 @@ USERMOD_BIN="${CRONOS_LOGIN_SHELL_USERMOD:-/usr/bin/usermod}"
 SHELLS_FILE="${CRONOS_LOGIN_SHELLS_FILE:-/etc/shells}"
 LOCK_FILE="${CRONOS_LOGIN_SHELL_LOCK:-/run/lock/cronos-login-shell.lock}"
 ZSH_PATH="/usr/bin/zsh"
+if [[ "$TEST_MODE" == "1" ]]; then
+  ZSH_PATH="${CRONOS_LOGIN_SHELL_ZSH:-/usr/bin/zsh}"
+fi
 
 if [[ "$TEST_MODE" != "1" ]]; then
   [[ "$GETENT_BIN" == "/usr/bin/getent" &&
      "$USERMOD_BIN" == "/usr/bin/usermod" &&
      "$SHELLS_FILE" == "/etc/shells" &&
-     "$LOCK_FILE" == "/run/lock/cronos-login-shell.lock" ]] ||
+     "$LOCK_FILE" == "/run/lock/cronos-login-shell.lock" &&
+     "$ZSH_PATH" == "/usr/bin/zsh" ]] ||
     fail "production account-management paths and executables are fixed."
   TARGET_USER="${SUDO_USER:-}"
 else
