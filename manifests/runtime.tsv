@@ -8,3 +8,5 @@ pacman-contrib	extra	required	Provide checkupdates for safe pending-update disco
 python	core	required	Python runtime for safe JSON parsing, wallpaper catalogue initialization and isolated package metadata checks
 sudo	core	required	Targeted privilege escalation for explicitly approved system updates and configuration helpers
 flatpak	extra	required	Install only documented Flathub fallbacks when no suitable official Arch application package exists
+curl	core	required	HTTPS downloader used by the public one-command bootstrap and approved maintenance operations
+tar	core	required	Extract the verified GitHub source archive in the public bootstrap
