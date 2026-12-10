@@ -39,6 +39,14 @@ case "$*" in
   *) exit 92 ;;
 esac
 MOCK
+cat > "$BIN/powerprofilesctl" <<'MOCK'
+#!/usr/bin/env bash
+case "$1" in
+  list) printf '  balanced:\n  performance:\n' ;;
+  get) printf 'performance\n' ;;
+  *) exit 2 ;;
+esac
+MOCK
 cat > "$BIN/pgrep" <<'MOCK'
 #!/usr/bin/env bash
 exit 1

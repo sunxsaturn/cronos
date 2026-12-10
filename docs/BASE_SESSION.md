@@ -144,7 +144,7 @@ DMS 2.1 exposes monitor-off, auto-lock and suspend timeouts for AC and battery o
 - A pending marker is created only when no DMS `settings.json` exists during first-session setup. Existing DMS profiles are preserved.
 - Once applied and verified, the service moves the marker to an `.applied` file and never re-applies defaults. Later changes made graphically remain the user's own.
 - The helper runs as a user oneshot after `dms.service` within `hyprland-session.target`. If DMS IPC is unavailable or a setting is rejected, the pending marker remains and the next session retries.
-- Manual locking and loginctl lock integration remain available; automatic idle lock, monitor-off, and suspend timeouts remain disabled.
+- Manual locking and loginctl lock integration remain available; automatic idle lock, monitor-off, and suspend timeouts remain disabled. The first-run helper also selects and verifies the native performance profile when power-profiles-daemon exposes it; unsupported profiles are left untouched. DMS Control Center remains the graphical control after first-run setup.
 
 The automated test uses mocked DMS IPC to check values, verification, one-time behavior, partial-failure retry, and unavailable-session recovery. A real session still must verify DMS Settings and actual monitor behavior.
 

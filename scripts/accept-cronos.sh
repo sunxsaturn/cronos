@@ -147,7 +147,7 @@ session_acceptance() {
   wayland="$(printenv WAYLAND_DISPLAY 2>/dev/null || true)"
   instance="$(printenv HYPRLAND_INSTANCE_SIGNATURE 2>/dev/null || true)"
   [[ -n "$wayland" && -n "$instance" ]] || fail "not running inside a live Hyprland session."
-  for cmd in hyprctl dms systemctl pgrep wpctl xfconf-query python; do
+  for cmd in hyprctl dms systemctl pgrep wpctl xfconf-query python powerprofilesctl; do
     command -v "$cmd" >/dev/null 2>&1 || fail "session command missing: $cmd"
   done
   errors="$(hyprctl configerrors 2>&1)" || fail "hyprctl configerrors failed: $errors"
@@ -178,6 +178,14 @@ PY
     value="$(dms ipc call settings get "$key" 2>&1)" || fail "could not read DMS setting $key."
     [[ "$value" == false ]] || fail "DMS $key is $value; it must be false."
   done
+  power_profiles="$(powerprofilesctl list 2>&1)" || fail "could not inspect supported power profiles."
+  if grep -Eiq '^[[:space:]]*[*]?[[:space:]]*performance([[:space:]]*:|[[:space:]]*$)' <<< "$power_profiles"; then
+    selected_profile="$(powerprofilesctl get 2>&1)" || fail "could not verify the selected power profile."
+    [[ "$selected_profile" == "performance" ]] ||
+      fail "the platform advertises performance mode but the active profile is '$selected_profile'."
+  else
+    note "the platform does not expose a performance profile; no unsupported CPU policy was forced."
+  fi
   if pgrep -x hypridle >/dev/null 2>&1; then fail "hypridle is running."; fi
   if pgrep -x swayidle >/dev/null 2>&1; then fail "swayidle is running."; fi
   systemctl --user is-active --quiet pipewire.service || fail "PipeWire is not active."

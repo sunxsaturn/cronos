@@ -9,7 +9,7 @@ fail() {
 
 [[ "$EUID" -ne 0 ]] || fail "run as the desktop user, not root."
 [[ -n "${HOME:-}" && -d "$HOME" ]] || fail "HOME must exist."
-for command_name in dms realpath mkdir chmod flock sleep mv rm; do
+for command_name in dms powerprofilesctl realpath mkdir chmod flock sleep mv rm; do
   command -v "$command_name" >/dev/null 2>&1 ||
     fail "required command '$command_name' is missing."
 done
@@ -95,6 +95,27 @@ for i in "${!keys[@]}"; do
   [[ "$actual" == "$expected" ]] ||
     fail "DMS returned '$actual' for '$key', expected '$expected'; pending defaults retained."
 done
+
+# Prefer the native performance profile only when the platform exposes it.
+# power-profiles-daemon mediates AMD P-State/EPP where the kernel supports it;
+# Cronos never writes CPU sysfs controls or changes thermal protections.
+profiles="$(powerprofilesctl list 2>&1)" ||
+  fail "could not inspect platform power profiles: $profiles"
+if grep -Eiq '^[[:space:]]*[*]?[[:space:]]*performance([[:space:]]*:|[[:space:]]*$)' <<< "$profiles"; then
+  current_profile="$(powerprofilesctl get 2>&1)" ||
+    fail "could not read the current power profile: $current_profile"
+  if [[ "$current_profile" != "performance" ]]; then
+    powerprofilesctl set performance ||
+      fail "the platform advertises a performance profile but did not accept it."
+  fi
+  actual_profile="$(powerprofilesctl get 2>&1)" ||
+    fail "could not verify the selected performance profile: $actual_profile"
+  [[ "$actual_profile" == "performance" ]] ||
+    fail "power profile verification returned '$actual_profile', expected 'performance'."
+  printf 'Verified the native performance power profile.\n'
+else
+  printf 'The platform does not expose a performance profile; its existing power policy was left unchanged.\n'
+fi
 
 mv -- "$PENDING" "$APPLIED"
 printf 'Applied and verified first-run DMS power safety and approval-based software-update defaults.\n'

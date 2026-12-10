@@ -50,7 +50,7 @@ Official Arch companion packages installed for DMS integrations are `cava`, `cup
 
 The DMS Power Menu is available for deliberate user actions: lock, log out, suspend, hibernate, reboot, firmware reboot and shutdown, according to DMS and system capabilities. These are never triggered automatically by inactivity.
 
-Cronos keeps all AC/battery idle-lock, monitor-off, post-lock monitor-off and suspend timeouts at zero, disables automatic DPMS fade and lock-before-suspend, and does not install or run Hypridle/Swayidle. Manual lock and manual power-menu actions remain available.
+Cronos keeps all AC/battery idle-lock, monitor-off, post-lock monitor-off and suspend timeouts at zero, disables automatic DPMS fade and lock-before-suspend, and does not install or run Hypridle/Swayidle. Manual lock and manual power-menu actions remain available. On a fresh profile, the first-run helper selects and verifies the native `performance` power-profiles-daemon profile when the platform advertises it; otherwise it leaves the existing power policy unchanged. DMS's Control Center remains the graphical control, and a later user choice is never overwritten. When the platform uses AMD P-State/EPP, the native daemon owns that transition; Cronos does not write CPU sysfs values, change voltage/clock limits, or disable thermal protections.
 
 The Control Center's idle-inhibitor toggle is a user-invoked DMS feature; it does not create an automatic idle policy. The firewall, system update confirmation, Timeshift scope and official-repository rules remain Cronos-managed safeguards.
 

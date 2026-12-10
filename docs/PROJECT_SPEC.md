@@ -229,7 +229,7 @@ Use PipeWire/WirePlumber only. Do not add a second audio server.
 - Performance-oriented profile.
 - Disable automatic locking, idle locking, screen blanking/display power-off, suspend, hibernate, and idle-based energy-saving actions at both desktop and system levels.
 - Do not install Hypridle or Swayidle.
-- Use AMD P-State/EPP performance preference only when supported and verified.
+- Select and verify the native power-profiles-daemon `performance` profile on first login when the platform advertises it; this delegates AMD P-State/EPP handling to the supported kernel/daemon path. Do not force unsupported profiles or write CPU sysfs tuning directly.
 - Preserve all CPU/GPU thermal, current, and firmware protections.
 - Do not install GameMode or MangoHud. Keep gaming integrations limited to the approved Steam, graphics and audio stack.
 - Do not automatically alter BIOS/UEFI voltage, PBO, Curve Optimizer, EXPO, GPU voltage, power limits, or clocks. Any later tuning requires verified hardware access, a validated plan, stability testing, and recovery procedures.
