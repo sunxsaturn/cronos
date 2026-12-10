@@ -93,7 +93,8 @@ for helper in \
   scripts/configure-timeshift.sh \
   scripts/install-packages.sh \
   scripts/configure-login-shell.sh \
-  scripts/deploy-user-config.sh; do
+  scripts/deploy-user-config.sh \
+  scripts/install-flatpak-fallbacks.sh; do
   grep -Fq 'CRONOS_INSTALLER_APPROVED' "$ROOT/$helper" ||
     fail "unattended apply approval guard is missing from $helper"
 done
