@@ -310,7 +310,12 @@ PACMAN
   grep -Fq 'package transaction completed successfully' "$TMP/apply.log" || fail "successful package installation was not reported"
   grep -Fq 'pacman --sync --refresh --sysupgrade --needed ' "$APPLY_ROOT/pacman.log" || fail "full system upgrade transaction was not issued"
   ! grep -Fq -- '--noconfirm' "$APPLY_ROOT/pacman.log" || fail "unattended package confirmation was used"
-  grep -Eq '^\[multilib\]
+  grep -Fqx '[multilib]' "$APPLY_ROOT/etc/pacman.conf" || fail "official multilib was not enabled"
+  grep -Fq 'Architecture = auto' "$APPLY_ROOT/etc/pacman.conf" || fail "existing pacman configuration was not preserved"
+  ! grep -Fqx '[chaotic-aur]' "$APPLY_ROOT/etc/pacman.conf" || fail "third-party repository remains active"
+  grep -Fq '[cronos-disabled]' "$APPLY_ROOT/etc/pacman.conf" || fail "disabled third-party repository was not retained as comments"
+  ! grep -Eq '^[[:space:]]*Server[[:space:]]*=' "$APPLY_ROOT/etc/pacman.conf" || fail "a custom repository Server directive remains active"
+  [[ "$(grep -Fc 'Include = /etc/pacman.d/mirrorlist' "$APPLY_ROOT/etc/pacman.conf")" -eq 3 ]] || fail "official repositories do not use the canonical Arch mirrorlist"
   [[ -f "$APPLY_ROOT/state/install-state.json" ]] || fail "completion state marker was not written"
   [[ "$(cut -d: -f7 "$APPLY_ROOT/passwd")" == /usr/bin/zsh ]] || fail "the invoking desktop user's login shell was not set to Zsh"
   grep -Fq -- '--shell /usr/bin/zsh cronos-install-test-user' "$APPLY_ROOT/usermod.log" || fail "the Zsh login shell helper did not target the invoking desktop user"
