@@ -17,6 +17,7 @@ cp "$TEMP_ROOT/home/.config/kitty/kitty.conf" "$TEMP_ROOT/kitty.original"
 run_deployer() {
   HOME="$TEMP_ROOT/home" \
   XDG_STATE_HOME="$TEMP_ROOT/home/.state" \
+    CRONOS_INSTALLER_APPROVED=1 \
     bash "$DEPLOYER" "$@"
 }
 
