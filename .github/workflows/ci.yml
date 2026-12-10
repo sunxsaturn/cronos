@@ -47,7 +47,14 @@ jobs:
           for script in install.sh scripts/*.sh tests/*.sh; do
             bash -n "$script"
           done
-          python -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/configure-storage-mounts.py").read_text(encoding="utf-8"))'
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+
+          for path in sorted(Path("scripts").glob("*.py")):
+              ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+          print("Validated syntax for every repository Python helper.")
+          PY
 
       - name: Run repository safety policy checks
         run: bash tests/check-policy.sh
