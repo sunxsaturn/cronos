@@ -110,7 +110,7 @@ pass "a pre-existing remote with a different URL is preserved and rejected"
 
 reset_state fresh-apply
 run_flatpak --apply --yes > "$TMP/apply.log"
-grep -Fxq 
+awk '$1 == "flathub" && $2 == "https://dl.flathub.org/repo/" { found=1 } END { exit !found }' "$MOCK_REMOTES" ||
   fail "the official per-user Flathub remote was not added"
 for app in com.heroicgameslauncher.hgl com.ktechpit.whatsie; do
   grep -Fxq "$app" "$MOCK_INSTALLED" || fail "approved application was not installed: $app"
