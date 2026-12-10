@@ -40,6 +40,9 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 PACMAN
   chmod 0644 "$bootstrap_conf"
+  printf "Cronos needs to bootstrap curl/tar using official Arch repositories. Continue? [yes/NO] "
+  IFS= read -r bootstrap_answer </dev/tty || exit 1
+  [[ "$bootstrap_answer" == yes ]] || { printf "Bootstrap cancelled; no changes made.\\n"; exit 0; }
   printf "Bootstrapping missing curl/tar from official Arch repositories only.\\n"
   if command -v sudo >/dev/null 2>&1 && sudo -v; then
     sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed curl tar
@@ -51,7 +54,7 @@ curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh |
 '
 ```
 
-The bootstrap requires a controlling terminal, rejects root invocation, downloads over HTTPS, validates the archive format, extracts into a private temporary directory, and passes the approval prompt through `/dev/tty`. The command is self-bootstrapping. If curl or tar is missing, it first creates a temporary Pacman configuration containing only official `core`, `extra` and `multilib` repositories and performs a full `pacman -Syu --needed curl tar` transaction. It uses sudo when authorized and otherwise falls back to Arch's standard `su` root-password path. Once the public source archive can be fetched and extracted, the Cronos package transaction installs the remaining declared dependencies, including Python and sudo. No packages need to be manually installed beforehand; the minimal Arch base, a working connection, and a valid root-authentication path are required. On minimal Arch without Python, the package stage installs official `core/python` through a full system-upgrade transaction before using Python-backed helpers. A failed stage retains its state markers and log so the same public command can resume. Automated acceptance reduces predictable installer defects but cannot prove physical keyboard, monitor, visual theme, or peripheral behavior; those are verified automatically where possible on the first graphical login and remain part of the first fresh-machine acceptance.
+The bootstrap requires a controlling terminal, rejects root invocation, downloads over HTTPS, validates the archive format, extracts into a private temporary directory, and passes the approval prompt through `/dev/tty`. The command is self-bootstrapping. If curl or tar is missing, it first asks for an exact `yes`, then creates a temporary Pacman configuration containing only official `core`, `extra` and `multilib` repositories and performs a full `pacman -Syu --needed curl tar` transaction. The main installer separately obtains approval before applying the Cronos desktop changes. It uses sudo when authorized and otherwise falls back to Arch's standard `su` root-password path. Once the public source archive can be fetched and extracted, the Cronos package transaction installs the remaining declared dependencies, including Python and sudo. No packages need to be manually installed beforehand; the minimal Arch base, a working connection, and a valid root-authentication path are required. On minimal Arch without Python, the package stage installs official `core/python` through a full system-upgrade transaction before using Python-backed helpers. A failed stage retains its state markers and log so the same public command can resume. Automated acceptance reduces predictable installer defects but cannot prove physical keyboard, monitor, visual theme, or peripheral behavior; those are verified automatically where possible on the first graphical login and remain part of the first fresh-machine acceptance.
 
 ## Selection and hardware
 
