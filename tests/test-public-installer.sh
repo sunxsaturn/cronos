@@ -177,8 +177,10 @@ export CRONOS_PUBLIC_TEST_MINIMAL_BIN="$MINIMAL_BIN"
 export CRONOS_PUBLIC_TEST_REAL_TAR="$(command -v tar)"
 export CRONOS_PUBLIC_TEST_REAL_PYTHON="$PYTHON_FOR_TEST"
 export CRONOS_PUBLIC_TEST_MAIN_SHA="$EXPECTED_SHA"
-PATH="$MINIMAL_BIN" run_in_pty 0 yes > "$TMP/bootstrap-missing-tools.out" 2>&1 ||
+if ! PATH="$MINIMAL_BIN" run_in_pty 0 yes > "$TMP/bootstrap-missing-tools.out" 2>&1; then
+  cat "$TMP/bootstrap-missing-tools.out" >&2
   fail "install.sh did not bootstrap tar/Python on a minimal PATH"
+fi
 grep -Fq "tar and/or Python is missing" "$TMP/bootstrap-missing-tools.out" ||
   fail "missing prerequisite bootstrap was not reported"
 [[ -L "$MINIMAL_BIN/tar" && -L "$MINIMAL_BIN/python" ]] ||
