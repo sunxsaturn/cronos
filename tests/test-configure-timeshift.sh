@@ -169,4 +169,42 @@ grep -Fq 'not a readable regular file' "$TMP/symlink.log" || fail "symlink rejec
 [[ -L "$CONFIG" ]] || fail "the pre-existing symlink was changed"
 pass "pre-existing configuration symlinks are refused and preserved"
 
+# Exercise a confirmed first-time apply entirely inside a user namespace,
+# with all /etc paths redirected into this test's private temporary directory.
+if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/dev/null 2>&1; then
+  APPLY_DIR="$ETC/namespace-apply"
+  APPLY_CONFIG="$APPLY_DIR/timeshift.json"
+  mkdir -p "$APPLY_DIR"
+  unshare --user --map-root-user -- env \
+    CRONOS_TIMESHIFT_FINDMNT="$BIN/findmnt" \
+    CRONOS_TIMESHIFT_CONFIG="$APPLY_CONFIG" \
+    CRONOS_TIMESHIFT_DEFAULT_CONFIG="$DEFAULT" \
+    CRONOS_TIMESHIFT_ROOT_PATH=/ \
+    bash "$SCRIPT" --apply --yes > "$TMP/namespace-apply.log" ||
+      fail "confirmed isolated Timeshift initialization failed"
+  [[ -f "$APPLY_CONFIG" && ! -L "$APPLY_CONFIG" ]] ||
+    fail "confirmed Timeshift initialization did not create the new configuration"
+  [[ "$(stat -c %a "$APPLY_CONFIG")" == 600 ]] ||
+    fail "created Timeshift configuration permissions are not 0600"
+  python3 - "$APPLY_CONFIG" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], "r", encoding="utf-8") as stream:
+    config = json.load(stream)
+assert config["backup_device_uuid"] == "cronos-root-uuid"
+assert config["btrfs_mode"] == "false"
+assert config["do_first_run"] == "false"
+for key in ("schedule_monthly", "schedule_weekly", "schedule_daily", "schedule_hourly", "schedule_boot"):
+    assert config[key] == "false", key
+for pattern in ("/home/***", "/root/***", "/mnt/***", "/media/***"):
+    assert pattern in config["exclude"], pattern
+PY
+  grep -Fq 'created the new system-only Timeshift configuration' "$TMP/namespace-apply.log" ||
+    fail "successful Timeshift initialization was not reported"
+  pass "confirmed Timeshift apply creates a root-only, unscheduled configuration in an isolated namespace"
+else
+  printf 'SKIP: unprivileged user namespaces are unavailable; the privileged Timeshift apply remains a fresh-install acceptance gate.\n'
+fi
+
 printf '\nTimeshift configuration tests passed.\n'
