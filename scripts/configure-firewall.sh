@@ -4,6 +4,7 @@ umask 077
 
 MODE="dry-run"
 CONFIRM_YES=0
+TEST_MODE="${CRONOS_FIREWALL_TEST_MODE:-0}"
 fail() { printf 'cronos firewall setup: ERROR: %s\n' "$*" >&2; exit 1; }
 say() { printf 'cronos firewall setup: %s\n' "$*"; }
 
@@ -46,6 +47,10 @@ done
 [[ "$CONFIG_FILE" == "$CONFIG_DIR/firewall.nft" ]] ||
   fail "the managed firewall path must be firewall.nft inside the Cronos config directory."
 ALLOW_TEST_PATHS="${CRONOS_FIREWALL_ALLOW_TEST_PATHS:-0}"
+[[ "$ALLOW_TEST_PATHS" == "0" || "$ALLOW_TEST_PATHS" == "1" ]] || fail "the test-path flag is invalid."
+if [[ "$TEST_MODE" != "1" && "$ALLOW_TEST_PATHS" == "1" ]]; then
+  fail "test destination overrides are unavailable outside isolated test mode."
+fi
 if [[ "$ALLOW_TEST_PATHS" != "1" ]]; then
   [[ "$CONFIG_DIR" == "/etc/cronos" &&
      "$CONFIG_FILE" == "/etc/cronos/firewall.nft" &&
