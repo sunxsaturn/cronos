@@ -31,7 +31,7 @@ done
 
 [[ "$EUID" -ne 0 ]] || fail "run as the desktop user, not root."
 [[ -n "${HOME:-}" && -d "$HOME" ]] || fail "HOME must exist."
-for command_name in realpath flock install mkdir mktemp rm mv chmod cp python3; do
+for command_name in realpath flock install mkdir mktemp rm mv chmod cp python3 grep; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
 done
 
