@@ -52,3 +52,5 @@ All notable cronos changes will be documented here.
 - Added a DMS application launcher for Timeshift initialization. DMS session setup deploys the root-confirmed helper and desktop entry without automatically changing system configuration; launcher validation is included in physical-runner CI.
 
 - Added the original Cronos Qt6 SDDM greeter, a non-destructive root-only theme installer, and a DMS launcher for manually refreshing a private login-wallpaper snapshot. The snapshot helper restricts sources to the user's home or approved SSD UUID and preserves original images; owner-machine regression tests cover the safety boundaries. Real greeter preview/login remains a release gate.
+
+- Added required official packages for Python helper execution, sudo-controlled approvals, Qt6 SVG fallback rendering, and Qt6 WebP wallpaper snapshots; policy checks now enforce these manifest entries. Owner-machine CI run #231 passed the complete workflow, including SDDM tests and QML lint.
