@@ -23,7 +23,7 @@ MOUNT_MAP="$TMP/mount-map.tsv"
 MOUNTS="$TMP/mounts.tsv"
 MOUNT_LOG="$TMP/mount.log"
 SYSTEMCTL_LOG="$TMP/systemctl.log"
-mkdir -p "$BIN" "$MOUNT_ROOT/SSD SATA" "$TMP/run/lock"
+mkdir -p "$BIN" "$MOUNT_ROOT/SSD SATA" "$COLLISION_MOUNT" "$TMP/run/lock"
 : > "$MOUNTS"
 : > "$MOUNT_LOG"
 : > "$SYSTEMCTL_LOG"
@@ -128,7 +128,9 @@ MOCK
 
 cat > "$BIN/systemctl" <<'MOCK'
 #!/usr/bin/env bash
+set -Eeuo pipefail
 printf '%s\n' "$*" >> "$MOCK_SYSTEMCTL_LOG"
+[[ "${MOCK_SYSTEMCTL_FAIL:-0}" != 1 ]]
 MOCK
 
 chmod +x "$BIN/lsblk" "$BIN/findmnt" "$BIN/mount" "$BIN/systemctl"
@@ -150,6 +152,7 @@ export MOCK_MOUNT_MAP="$MOUNT_MAP"
 export MOCK_MOUNT_LOG="$MOUNT_LOG"
 export MOCK_SYSTEMCTL_LOG="$SYSTEMCTL_LOG"
 export MOCK_MOUNT_FAIL=0
+export MOCK_SYSTEMCTL_FAIL=0
 
 "$SCRIPT" --dry-run > "$TMP/dry-run.log"
 assert_contains "$TMP/dry-run.log" "UUID=$NTFS_UUID" "dry-run omitted an unmounted NTFS volume"
@@ -165,6 +168,28 @@ cmp -s "$FSTAB" "$TMP/fstab.original" || fail "dry-run modified fstab"
 [[ ! -e "$BACKUPS" ]] || fail "dry-run created backups"
 [[ ! -s "$MOUNT_LOG" ]] || fail "dry-run attempted to mount a filesystem"
 printf 'PASS: dry-run discovers fixed local data volumes without changing the host\n'
+
+# A non-empty directory must never be hidden beneath a newly-mounted volume.
+mkdir -p "$GAMES_MOUNT"
+printf 'preserve this file\n' > "$GAMES_MOUNT/keep.txt"
+if "$SCRIPT" --apply --yes > "$TMP/nonempty.log" 2>&1; then
+  fail "non-empty mountpoint was accepted"
+fi
+cmp -s "$FSTAB" "$TMP/fstab.original" || fail "non-empty mountpoint changed fstab"
+[[ -f "$GAMES_MOUNT/keep.txt" ]] || fail "non-empty mountpoint contents were changed"
+rm -rf "$GAMES_MOUNT"
+printf 'PASS: existing files beneath planned mountpoints are preserved\n'
+
+# A failed systemd reload must restore fstab and remove newly-created empty directories.
+export MOCK_SYSTEMCTL_FAIL=1
+if "$SCRIPT" --apply --yes > "$TMP/reload-failure.log" 2>&1; then
+  fail "systemd reload failure unexpectedly succeeded"
+fi
+cmp -s "$FSTAB" "$TMP/fstab.original" || fail "systemd reload failure did not restore fstab"
+[[ ! -e "$GAMES_MOUNT" && ! -e "$PROJECTS_MOUNT" ]] || fail "systemd reload failure left empty mountpoint directories"
+export MOCK_SYSTEMCTL_FAIL=0
+rm -rf "$BACKUPS"
+printf 'PASS: failed systemd reload restores fstab and cleans up new directories\n'
 
 "$SCRIPT" --apply --yes > "$TMP/apply.log"
 assert_contains "$TMP/apply.log" "MOUNTED $GAMES_MOUNT" "NTFS volume was not mounted and verified"
