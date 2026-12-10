@@ -15,7 +15,7 @@ The `.tsv` files describe intended package roles, not frozen versions. Columns a
 - `audio.tsv`: REAPER, Guitarix, Qpwgraph, EasyEffects and Calf.
 - `gaming.tsv`: Steam, GameMode and hardware-appropriate 32-bit graphics support.
 - `ocr.tsv`: required local OCR frontend, engine, and Portuguese/English language data.
-- `runtime.tsv`: optional integration helpers and runtime dependencies.
+- `runtime.tsv`: required and optional integration helpers, including `pacman-contrib` for DMS `checkupdates` discovery.
 - `flatpak.tsv`: explicit Flatpak exceptions; intentionally empty at baseline.
 
 ## Runtime resolution policy
@@ -35,3 +35,12 @@ No package version is pinned. Do not treat a package's transitive dependency lis
 - Flatpak is a fallback only when an appropriate official package is unavailable or unsuitable for a documented technical reason.
 - No AUR, AUR helpers, Git development packages from AUR, or third-party pacman repositories.
 - No package version pinning.
+
+
+## DMS updates and approval
+
+DMS 2.1 supplies the native Software Updates panel and notification UI. The fresh-profile defaults enable daily discovery/notifications, disable AUR and Flatpak sources, and send the Update action to `~/.local/bin/cronos-update`. The required `pacman-contrib` package supplies `checkupdates`, which obtains update information using a separate temporary pacman database rather than changing the live package database (see the [Arch manual](https://man.archlinux.org/man/extra/pacman-contrib/checkupdates.8.en)).
+
+The Cronos helper requires an interactive terminal and a second, explicit approval. It validates the official repository list, installed package database, package lock, free root space, ext4 root UUID, and Timeshift RSYNC settings. Snapshot destination must be the root UUID. The exclusions must cover all user homes, `/root`, `/mnt`, and `/media`; positive include rules for these locations are rejected. Only after Timeshift confirms a system snapshot does the helper run the full `pacman -Syu --needed` transaction. Failures abort the upgrade. No AUR, Flatpak, partial upgrade, unattended confirmation, or reboot is performed.
+
+System snapshots protect system files and configuration, not personal files. The secondary data SSD and personal home directories must stay outside the snapshot.

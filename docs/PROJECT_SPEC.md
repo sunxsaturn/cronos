@@ -250,12 +250,14 @@ Backups:
 - Never claim system snapshots protect the user's personal data.
 
 Updates:
-- Check automatically and notify.
-- The user explicitly authorizes each update transaction.
-- Perform full Arch system transactions only; never partial upgrades.
-- Before applying updates, check connectivity, free space, package database health, snapshot success, and relevant Arch news/manual intervention.
-- Stop and notify if preflight fails. Log all actions. No automatic reboot.
-- Flatpak updates, if used, remain separately visible and approval-controlled.
+- Use DMS 2.1's native Software Updates panel and notifications; do not add a separate updater application.
+- Install `pacman-contrib` so DMS uses `checkupdates` for fresh pending-update discovery through its temporary database.
+- On a fresh DMS profile, enable daily update discovery and notifications, disable AUR and Flatpak update sources, and route the Update action to `~/.local/bin/cronos-update`.
+- Discovery never installs packages. Selecting Update in DMS opens the Cronos helper, which requires a second explicit confirmation in its terminal.
+- Before updating, verify the Arch repository allowlist, local pacman database consistency and lock status, root free space, ext4 root UUID, and Timeshift's RSYNC configuration.
+- Timeshift must target the root filesystem UUID and explicitly exclude all user homes, `/root`, `/mnt`, and `/media`; positive include rules for these locations are rejected. Never snapshot the secondary data SSD or personal files.
+- Create and verify a pre-update system snapshot before running only the full `pacman -Syu --needed` transaction. Never use partial upgrades, `--noconfirm`, AUR helpers, Flatpak updates, or automatic reboot.
+- Stop on any failed preflight or snapshot. Keep a private update log and leave reboot decisions to the user.
 
 ## 16. Installer and validation
 

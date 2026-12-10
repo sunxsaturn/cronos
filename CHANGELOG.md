@@ -44,3 +44,5 @@ All notable cronos changes will be documented here.
 
 - Switched media playback, mute and 5% volume shortcuts to DMS 2.1's documented native MPRIS/audio IPC; removed the redundant `playerctl` dependency.
 - Added non-root fresh Arch metadata validation: official core/extra/multilib repository database archives are downloaded over HTTPS into disposable temporary pacman DB/cache paths and resolved without changing the host's pacman state or installing packages.
+
+- Connected DMS 2.1's native update panel to Cronos approval policy: daily `checkupdates` discovery, AUR/Flatpak sources disabled, explicit confirmation, root-only Timeshift RSYNC snapshot, private log, and full `pacman -Syu --needed`. Physical-runner regression tests cover cancellation and failure safeguards.

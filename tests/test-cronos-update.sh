@@ -155,6 +155,45 @@ if grep -Eq '^sudo |^timeshift |checkupdates |pacman --sync' "$CALLS"; then fail
 pass "unsafe snapshot configuration blocks update discovery, snapshots and upgrades"
 
 : > "$CALLS"
+cp "$DB" "$TMP/wrong-target.json"
+python3 - "$TMP/wrong-target.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    data = json.load(f)
+data["backup_device_uuid"] = "data-ssd-uuid"
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f)
+PY
+if CRONOS_UPDATE_TIMESHIFT_CONFIG="$TMP/wrong-target.json" run_tty "" "$TMP/wrong-target.log"; then
+  fail "Timeshift snapshot destination outside root was accepted"
+fi
+if grep -Eq '^sudo |^timeshift |checkupdates |pacman --sync' "$CALLS"; then
+  fail "wrong Timeshift destination allowed update discovery, snapshot or package upgrade"
+fi
+pass "Timeshift snapshot destination must match the root filesystem UUID"
+
+: > "$CALLS"
+cp "$DB" "$TMP/home-include.json"
+python3 - "$TMP/home-include.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    data = json.load(f)
+data["exclude"].append("+ /home/sun/.config/***")
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f)
+PY
+if CRONOS_UPDATE_TIMESHIFT_CONFIG="$TMP/home-include.json" run_tty "" "$TMP/home-include.log"; then
+  fail "Timeshift positive include of personal data was accepted"
+fi
+if grep -Eq '^sudo |^timeshift |checkupdates |pacman --sync' "$CALLS"; then
+  fail "positive personal-data include allowed update discovery, snapshot or package upgrade"
+fi
+pass "Timeshift positive include rules cannot capture personal files"
+
+
+: > "$CALLS"
 export MOCK_TIMESHIFT_FAIL=1
 if run_tty $'y\n' "$TMP/snapshot-failure.log"; then fail "snapshot failure unexpectedly returned success"; fi
 grep -q 'snapshot' "$TMP/snapshot-failure.log" || fail "snapshot failure was not reported"

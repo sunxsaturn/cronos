@@ -79,7 +79,8 @@
 
 ## Stage 5 — Maintenance and safety
 
-- Approval-based update checks/transactions, full upgrades, snapshots, logs and notifications.
+- [x] Integrate DMS-native daily update discovery/notifications with AUR and Flatpak sources disabled; `cronos-update` requires explicit approval, checks repository/lock/root/Timeshift safety, creates a root-only system snapshot, and runs only full `pacman -Syu --needed`. Physical-runner CI covers approval, cancellation, snapshot failure, package-lock and unsupported-root guards.
+- [ ] Validate Timeshift initialization and a real update on a fresh minimal Arch installation; verify the snapshot target is the root UUID and never perform a real upgrade without explicit approval.
 - Storage detection and a reviewed mount plan with no destructive operations.
 - GameMode for supported games; no MangoHud.
 - Configuration snapshots and restore procedures; no personal-file backup automation.

@@ -32,7 +32,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 13. DMS clipboard persistence/privacy, notifications and shortcut editor.
 14. Audio profiles, device connect/disconnect prompts, media keys and application audio.
 15. Matugen palette propagation, Papirus user-level overlay, cursor and font consistency.
-16. Update check and approval flow; preflight failure stops safely; pre-update Timeshift snapshot; full upgrade only; no automatic reboot.
+16. DMS update discovery and notifications (daily); AUR/Flatpak disabled; explicit approval; no-update and decline paths; unsafe Timeshift target/exclusion rejection; pacman-lock and wrong-root refusal; failed snapshot abort; successful snapshot before full `pacman -Syu --needed`; no automatic reboot.
 17. No idle lock/screen blanking/monitor power-off/suspend/hibernate.
 18. Timeshift restore and configuration rollback tested without touching personal file backups.
 19. GameMode activates only for supported game sessions; no MangoHud.
@@ -53,3 +53,8 @@ For each test record:
 - Repair commit, if applicable.
 
 A GitHub commit or successful installer exit code is not proof of desktop functionality or hardware stability.
+
+
+## Automated update-transaction checks
+
+The self-hosted Arch CI runner executes the update helper only against mock pacman, checkupdates, sudo, Timeshift, filesystem and disk tools. The tests cover no-update exit, explicit decline, Timeshift exclusion and destination safeguards, pacman lock refusal, failed snapshot abort, and snapshot-before-full-upgrade ordering. CI does not install or upgrade packages and does not create a real snapshot. A fresh-install graphical test and a real update remain release gates.
