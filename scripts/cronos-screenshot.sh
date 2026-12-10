@@ -24,7 +24,8 @@ umask 077
 mkdir -p -- "$output_dir" || fail "could not create $output_dir"
 [[ -d "$output_dir" && ! -L "$output_dir" ]] || fail "screenshot directory is not a real directory."
 
-stamp="$(date '+%Y%m%d-%H%M%S')"
+stamp="${CRONOS_SCREENSHOT_TIMESTAMP:-$(date '+%Y%m%d-%H%M%S')}"
+[[ "$stamp" =~ ^[0-9]{8}-[0-9]{6}$ ]] || fail "screenshot timestamp is invalid."
 temporary_file="$(mktemp "$output_dir/.cronos-screenshot.XXXXXXXX")" ||
   fail "could not create a private screenshot staging file."
 cleanup() {
