@@ -57,8 +57,15 @@ STAGE="$(mktemp -d "$ICON_ROOT/.cronos-cursor-stage.XXXXXXXX")" ||
 WORK="$(mktemp -d "$STATE_ROOT/.cronos-cursor-build.XXXXXXXX")" ||
   { rm -rf -- "$STAGE"; fail "could not create the private cursor build directory."; }
 BACKUP=""
+theme_installed=0
 cleanup() {
   local status=$?
+  if (( status != 0 && theme_installed == 1 )) && [[ -d "$THEME_DIR" && ! -L "$THEME_DIR" ]] &&
+     [[ -f "$THEME_DIR/.cronos-managed" ]] &&
+     grep -Fqx 'cronos-dynamic-cursor-v1' "$THEME_DIR/.cronos-managed"; then
+    rm -rf -- "$THEME_DIR" || printf 'cronos dynamic cursor: WARNING: could not remove a failed new theme.\n' >&2
+    theme_installed=0
+  fi
   if (( status != 0 )) && [[ -n "$BACKUP" && -d "$BACKUP" && ! -e "$THEME_DIR" && ! -L "$THEME_DIR" ]]; then
     mv -T -- "$BACKUP" "$THEME_DIR" || printf 'cronos dynamic cursor: WARNING: could not restore the previous theme.\n' >&2
     BACKUP=""
@@ -273,9 +280,30 @@ if [[ -e "$THEME_DIR" || -L "$THEME_DIR" ]]; then
 fi
 mv -T -- "$STAGE" "$THEME_DIR" || fail "could not install the generated cursor theme."
 STAGE=""
-chmod 0644 -- "$WORK/sddm-palette.json"
-mv -fT -- "$WORK/sddm-palette.json" "$SDDM_PALETTE" ||
-  fail "could not atomically publish the SDDM palette; the prior snapshot was preserved."
+theme_installed=1
+python3 - "$WORK/sddm-palette.json" "$SDDM_PALETTE" <<'PY'
+import os, pathlib, shutil, stat, sys, tempfile
+source, destination = map(pathlib.Path, sys.argv[1:3])
+parent = destination.parent
+if parent.is_symlink() or not parent.is_dir():
+    raise SystemExit("cronos dynamic cursor: SDDM palette directory changed during publication.")
+if os.path.lexists(destination):
+    info = os.lstat(destination)
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+        raise SystemExit("cronos dynamic cursor: existing SDDM palette became unsafe.")
+fd, temporary = tempfile.mkstemp(prefix=".cronos-sddm-palette.", dir=parent)
+try:
+    with os.fdopen(fd, "wb") as out, source.open("rb") as inp:
+        shutil.copyfileobj(inp, out)
+        out.flush()
+        os.fsync(out.fileno())
+    os.chmod(temporary, 0o644)
+    os.replace(temporary, destination)
+except Exception:
+    try: os.unlink(temporary)
+    except FileNotFoundError: pass
+    raise
+PY
 
 say "Cronos-Dynamic-Cursor is ready for Hyprcursor and XCursor clients."
 say "SDDM's non-sensitive accent palette was refreshed."
