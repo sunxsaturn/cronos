@@ -70,3 +70,5 @@ All notable cronos changes will be documented here.
 - Enabled the one-time DMS power/screen safety helper under `hyprland-session.target` after DMS session integration, and added regression coverage that confirms the helper is activated only with the compositor session.
 
 - Added explicit DHCPv4/v6 client-reply exceptions to the default-deny firewall so NetworkManager can obtain address leases; no application ports are opened. Updated the firewall regression test to allow only these exact inbound UDP tuples.
+
+- Integrated the approved Thunar preferences into first DMS session setup; it uses the existing Xfconf helper, private backups and rollback, and never overwrites unrelated user configuration.
