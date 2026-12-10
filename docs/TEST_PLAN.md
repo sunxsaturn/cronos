@@ -14,6 +14,7 @@ This file separates automated checks from physical-machine validation.
 - Validate generated Hyprland/DMS/Matugen/SDDM configuration with the exact stable package versions in the target Arch environment.
 - Mock Timeshift setup and verify read-only preview, root UUID targeting, ext4-only policy, disabled schedules, personal/external-data exclusions, non-overwrite behavior, symlink rejection and root-only apply gate.
 - Test Papirus overlay fallback, allowed hue bands, yellow/orange/brown rejection, user-added file preservation, unmarked theme refusal, symlink safety, Matugen config backup/collision handling, and idempotent DMS setup.
+- Verify the official Vimix XCursor theme and 24 px size are consistently configured for Hyprland and GTK, with HYPRCURSOR_THEME intentionally unset.
 - Verify DMS session setup deploys the Timeshift helper and visible application launcher beneath HOME, rejects symlinked destinations, and preserves existing profiles.
 - Validate SDDM theme dry-run and preservation of existing theme/configuration choices; test the root-only install gate, masked password/session selector QML, fallback background, and wallpaper snapshot ownership/path/UUID/image safeguards.
 
