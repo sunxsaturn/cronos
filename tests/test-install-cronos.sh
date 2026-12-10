@@ -17,7 +17,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 cp "$SOURCE_INSTALLER" "$REPO/scripts/install-cronos.sh"
 for script in install-packages.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh; do
   cat > "$REPO/scripts/$script" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -87,7 +87,10 @@ env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
 grep -Fq 'SKIP completed stage: packages' "$TMP/resume.log" || fail "resume did not skip the package stage"
 grep -Fq 'SKIP completed stage: base-services' "$TMP/resume.log" || fail "resume did not skip base services"
 grep -Fq 'SKIP completed stage: storage' "$TMP/resume.log" || fail "resume did not skip storage"
-[[ -f "$STATE/complete.done" ]] || fail "successful resume did not record overall completion"
+[[ ! -e "$STATE/complete.done" ]] || fail "installer marked completion before first-login graphical acceptance"
+grep -Fq 'CALL:accept-cronos.sh:--automated' "$LOG" || fail "automatic pre-deployment acceptance did not run"
+grep -Fq 'CALL:accept-cronos.sh:--install' "$LOG" || fail "automatic post-install acceptance did not run"
+pass "system acceptance passes, but completion is deferred until the first graphical session"
 
 apply_lines="$(grep -n 'CALL:.*:.*--apply' "$LOG" | tail -n 9 | cut -d: -f1)"
 last_apply="$(printf '%s\n' "$apply_lines" | tail -n 1)"
@@ -95,6 +98,11 @@ enable_line="$(grep -n 'CALL:enable-sddm.sh:--apply --yes' "$LOG" | tail -n 1 | 
 [[ -n "$enable_line" && "$enable_line" == "$last_apply" ]] ||
   fail "SDDM enablement was not the final applied component"
 pass "resume continues at the failed stage and enables SDDM only at the end"
+
+# Simulate the separate first-login acceptance service: only that service may
+# create the final marker, after the live graphical checks pass.
+install -d -m 0700 "$STATE"
+install -m 0600 /dev/null "$STATE/complete.done"
 
 before_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
 env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \

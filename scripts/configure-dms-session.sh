@@ -66,7 +66,6 @@ assert_home_destination "$LOCAL_BIN/cronos-timeshift-setup"
 assert_home_destination "$LOCAL_BIN/cronos-sddm-wallpaper"
 assert_home_destination "$LOCAL_BIN/cronos-acceptance"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-thunar.sh"
-assert_home_destination "$HOME_REAL/.local/libexec/cronos/accept-cronos.sh"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-timeshift.sh"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/snapshot-sddm-wallpaper.sh"
 assert_home_destination "$HOME_REAL/.local/share/applications/cronos-timeshift-setup.desktop"
@@ -130,7 +129,6 @@ bash "$ROOT/scripts/configure-dms-wallpapers.sh"
 
 # This is idempotent. On Hyprland 0.57+, DMS adds a Wants link from
 # hyprland-session.target to dms.service; do not enable dms.service globally.
-dms systemd enable --compositor hyprland
 
 # Reload and enable safety, deferred Thunar setup and automatic acceptance
 # only within Hyprland's native graphical session target.

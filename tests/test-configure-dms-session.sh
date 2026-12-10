@@ -95,10 +95,12 @@ PATH="$TEMP_ROOT/bin:$PATH" \
 
 grep -qx 'dms setup' "$TEMP_ROOT/commands.log" ||
   fail "DMS setup was not invoked"
-grep -qx 'dms systemd enable --compositor hyprland' "$TEMP_ROOT/commands.log" ||
-  fail "DMS was not linked to the Hyprland session target"
+[[ "$(grep -Fc 'dms systemd enable --compositor hyprland' "$TEMP_ROOT/commands.log")" -eq 1 ]] ||
+  fail "DMS must be linked exactly once to the Hyprland session target"
 grep -qx 'systemctl --user daemon-reload' "$TEMP_ROOT/commands.log" ||
   fail "user systemd was not reloaded"
+grep -Fqx 'systemctl --user enable cronos-dms-safety-defaults.service cronos-thunar-setup.service cronos-acceptance-session.service' "$TEMP_ROOT/commands.log" ||
+  fail "first-login safety, Thunar and acceptance services were not enabled together"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-dms-safety-defaults" ]] ||
   fail "DMS safety helper was not installed in the user binary directory"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-update" ]] ||
@@ -121,6 +123,18 @@ grep -Fq 'cronos-sddm-wallpaper' "$TEMP_ROOT/home/.local/share/applications/cron
   fail "graphical SDDM wallpaper entry does not launch its guided helper"
 [[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ]] ||
   fail "DMS safety service was not installed in the user unit directory"
+[[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-thunar-setup.service" ]] ||
+  fail "deferred Thunar service was not installed in the user unit directory"
+grep -Fq 'ExecStart=%h/.local/libexec/cronos/configure-thunar.sh --apply --yes' "$TEMP_ROOT/home/.config/systemd/user/cronos-thunar-setup.service" ||
+  fail "Thunar service does not invoke the deployed GUI-session helper"
+[[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-acceptance-session.service" ]] ||
+  fail "automatic graphical acceptance service was not installed"
+grep -Fq 'ExecStart=%h/.local/bin/cronos-acceptance --session' "$TEMP_ROOT/home/.config/systemd/user/cronos-acceptance-session.service" ||
+  fail "automatic acceptance service does not invoke the session acceptance helper"
+[[ -x "$TEMP_ROOT/home/.local/bin/cronos-acceptance" ]] ||
+  fail "automatic acceptance helper was not installed in the user binary directory"
+[[ -x "$TEMP_ROOT/home/.local/libexec/cronos/configure-thunar.sh" ]] ||
+  fail "Thunar GUI-session helper was not installed in the user libexec directory"
 grep -Fq '[Install]' "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ||
   fail "DMS safety service has no install section"
 grep -Fq 'WantedBy=hyprland-session.target' "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ||
@@ -142,8 +156,10 @@ pass "DMS setup, compositor-session integration and user unit reload run in orde
 pass "fresh DMS configuration queues the one-time power/screen safety policy"
 grep -q "data volume directory is unavailable" "$TEMP_ROOT/output.log" ||
   fail "DMS wallpaper setup did not safely skip an absent data disk"
-grep -q "Thunar preferences configured successfully" "$TEMP_ROOT/output.log" ||
-  fail "approved Thunar preferences were not applied during DMS session setup"
+grep -q "Thunar preferences configured successfully" "$TEMP_ROOT/output.log" &&
+  fail "Thunar preferences were applied from the TTY installer instead of the graphical session"
+grep -Fq 'cronos-thunar-setup.service' "$TEMP_ROOT/home/.config/systemd/user/hyprland-session.target.wants/cronos-thunar-setup.service" 2>/dev/null &&
+  fail "session service symlink should be managed by systemctl, not copied into the config directory"
 
 EXISTING_HOME="$TEMP_ROOT/existing-home"
 mkdir -p "$EXISTING_HOME/.config/dms" "$EXISTING_HOME/.local/state"
@@ -158,11 +174,11 @@ HOME="$EXISTING_HOME" \
   MOCK_XFCONF_DIR="$EXISTING_HOME/.local/state/mock-xfconf" \
   PATH="$TEMP_ROOT/bin:$PATH" \
   bash "$SCRIPT" > "$TEMP_ROOT/existing-output.log"
-[[ ! -e "$EXISTING_HOME/.local/state/cronos/dms-safety-defaults.pending" ]] ||
-  fail "existing DMS settings were not preserved"
+[[ -f "$EXISTING_HOME/.local/state/cronos/dms-safety-defaults.pending" ]] ||
+  fail "approved safety defaults were not queued for an existing DMS profile"
 grep -q '"userSetting":true' "$EXISTING_HOME/.config/dms/settings.json" ||
   fail "existing DMS settings were changed"
-pass "existing DMS profiles are preserved without first-run defaults"
+pass "existing DMS profile contents are preserved while approved safety defaults are queued for GUI application"
 
 UNSAFE_HOME="$TEMP_ROOT/unsafe-home"
 OUTSIDE="$TEMP_ROOT/outside"
