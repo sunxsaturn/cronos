@@ -61,7 +61,6 @@ install_managed_file() {
   install -D -m "$mode" -- "$source" "$destination"
 }
 install_managed_file "$TEMPLATE_SOURCE" "$TEMPLATE_TARGET" 0644
-install_managed_file "$GENERATOR_SOURCE" "$GENERATOR_TARGET" 0755
 
 # Upgrade only helpers that are positively identified as Cronos-managed.
 # Arbitrary user files, symlinks and files outside HOME are never replaced.
