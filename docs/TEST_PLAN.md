@@ -43,7 +43,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 14. Audio profiles, device connect/disconnect prompts, media keys and application audio.
 15. Matugen palette propagation, Papirus user-level overlay, cursor and font consistency.
     Confirm the wallpaper-derived Papirus folder accent refreshes in Thunar/GTK/Qt without recoloring application artwork or editing the upstream icon package.
-16. DMS update discovery and notifications (daily); AUR/Flatpak disabled; explicit approval; no-update and decline paths; unsafe Timeshift target/exclusion rejection; pacman-lock and wrong-root refusal; failed snapshot abort; successful snapshot before full `pacman -Syu --needed`; no automatic reboot.
+16. DMS update discovery and notifications (daily); AUR and automatic Flatpak update sources disabled; explicit approval; no-update and decline paths; unsafe Timeshift target/exclusion rejection; pacman-lock and wrong-root refusal; failed snapshot abort; successful snapshot before full `pacman -Syu --needed`; no automatic reboot.
     Before enabling updates, validate the generated Timeshift configuration against the actual root UUID, confirm `/home`, `/root`, `/mnt`, and `/media` exclusions, and exercise a real snapshot/restore on the fresh installation.
     Open the DMS launcher, confirm the helper requests authentication and exact approval, and verify cancellation and an existing unsafe config leave files unchanged.
 17. No idle lock/screen blanking/monitor power-off/suspend/hibernate.
@@ -52,7 +52,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 20. Heroic and Whatsie: install only from the approved per-user Flathub manifest; validate DMS launcher discovery, Heroic's built-in Wine/Proton manager, narrow Steam-library access when needed, and Whatsie's Wayland portal permissions/notifications. Do not enable AUR/Flatpak automatic updates or grant broad filesystem/camera/microphone permissions by default.
 21. Flatpak fallback permissions: verify only the two approved IDs are installed per-user, Flathub's GPG key is trusted, mismatched remotes are refused, and repeat runs do not reinstall apps.
 22. Firewall networking acceptance: DHCPv4/v6, DNS, IPv6 neighbour/router discovery, VPNs and normal outbound traffic; verify DHCPv4/v6, DNS and IPv6 router discovery work while no unsolicited application ports are exposed.
-21. Actual AMD hardware benchmark/stability/thermal validation.
+23. Actual AMD hardware benchmark/stability/thermal validation.
 
 ## Physical hardware gate
 
