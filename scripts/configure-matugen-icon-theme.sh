@@ -110,7 +110,7 @@ import tempfile
 import tomllib
 
 config_path, template_path, output_path = sys.argv[1:4]
-hook = 'bash "$HOME/.local/libexec/cronos/generate-papirus-overlay.sh" "$' + '{XDG_STATE_HOME:-$HOME/.local/state}/cronos/matugen-icon-palette.json'
+hook = 'bash "$HOME/.local/libexec/cronos/generate-papirus-overlay.sh" "${XDG_STATE_HOME:-$HOME/.local/state}/cronos/matugen-icon-palette.json"'
 expected = {
     "input_path": template_path,
     "output_path": output_path,
