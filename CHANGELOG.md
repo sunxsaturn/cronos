@@ -62,3 +62,5 @@ All notable cronos changes will be documented here.
 - Applied the approved official Vimix XCursor theme at 24 px in Hyprland/session environment and GTK defaults. The system intentionally leaves `HYPRCURSOR_THEME` unset because the Arch Vimix package is XCursor-only; runtime cross-toolkit validation remains open.
 
 - Added an official nftables default-deny firewall table and a guarded setup helper that refuses to replace existing managers/rulesets, validates nftables and systemd configuration, and rolls back only Cronos-owned files on activation failure. Added isolated mocked regression tests and an owner-only CI step; live networking validation remains a fresh-install gate.
+
+- Added a guarded official-Arch package bootstrap: AMD/ext4 host checks, fresh official package/dependency resolution, safe multilib enablement with a private pacman.conf backup, one explicitly approved full system upgrade/install transaction, and a completion marker for repeat runs. Added mocked regression coverage; the public installer remains fail-closed until the complete fresh-install gate passes.
