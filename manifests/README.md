@@ -10,7 +10,7 @@ The `.tsv` files describe intended package roles, not frozen versions. Columns a
 ## Manifest files
 
 - `base.tsv`: desktop session, portal, network, audio, and hardware-conditional graphics packages; also includes `curl` for HTTPS metadata/bootstrap retrieval.
-- `desktop.tsv`: shell-adjacent utilities, themes (including Qt6 SVG support for the SDDM fallback background), file manager, image viewer, PDF viewer, printing, system snapshots and terminal tools.
+- `desktop.tsv`: shell-adjacent utilities, themes, and Qt6 SVG/WebP image plugins used by the SDDM fallback and wallpaper snapshot; file manager, image viewer, PDF viewer, printing, system snapshots and terminal tools.
 - `applications.tsv`: required general-purpose applications.
 - `audio.tsv`: REAPER, Guitarix, Qpwgraph, EasyEffects and Calf.
 - `gaming.tsv`: Steam, GameMode and hardware-appropriate 32-bit graphics support.
