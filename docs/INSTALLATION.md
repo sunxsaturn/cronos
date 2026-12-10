@@ -7,6 +7,7 @@
 The helper reads the package manifests and selects only entries marked `required` or `conditional`. The current supported profile requires an AMD display controller and ext4 root filesystem. AMD-specific Vulkan packages, including the 32-bit Steam driver, are selected from the conditional manifest entries.
 
 Optional and candidate packages are not installed. The baseline has no Flatpak fallbacks. AUR helpers, AUR dependencies and third-party repositories are not permitted.
+The desktop manifest includes `xfconf` for the reversible Thunar preference integration, `nftables` for the guarded default-deny host firewall, and all required 32-bit Steam graphics/audio packages in official multilib.
 
 The helper resolves current official Arch metadata and complete dependency closures using the isolated, read-only fresh-metadata checker before offering the transaction. It uses only the official `core`, `extra` and `multilib` repositories.
 
