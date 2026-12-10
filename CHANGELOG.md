@@ -72,3 +72,5 @@ All notable cronos changes will be documented here.
 - Added explicit DHCPv4/v6 client-reply exceptions to the default-deny firewall so NetworkManager can obtain address leases; no application ports are opened. Updated the firewall regression test to allow only these exact inbound UDP tuples.
 
 - Integrated the approved Thunar preferences into first DMS session setup; it uses the existing Xfconf helper, private backups and rollback, and never overwrites unrelated user configuration.
+
+- Added a guarded Zsh login-shell helper and isolated tests. It changes only the intended regular desktop account after approval, requires `/usr/bin/zsh` in `/etc/shells`, and restores the previous shell if verification fails; next-login confirmation remains a fresh-install gate.
