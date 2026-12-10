@@ -179,7 +179,7 @@ try:
                    check=True, text=True, capture_output=True)
 except subprocess.CalledProcessError as exc:
     stop("hyprcursor-util could not compile the native cursor theme: " + (exc.stderr or exc.stdout or str(exc)))
-compiled = [p for p in compiled_parent.iterdir() if p.is_dir() and p.name.startswith("create_")]
+compiled = [p for p in compiled_parent.iterdir() if p.is_dir() and p.name.startswith("theme_")]
 if len(compiled) != 1 or not (compiled[0] / "hyprcursors").is_dir():
     stop("hyprcursor-util did not produce exactly one complete compiled theme.")
 compiled = compiled[0]
