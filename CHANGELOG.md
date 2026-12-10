@@ -34,3 +34,4 @@ All notable cronos changes will be documented here.
 
 - Confirmed the physical SSD already has the approved UUID/mountpoint and a compatible nofail fstab entry. The storage helper now preserves extra safe options such as `noatime` and `x-systemd.device-timeout=10s` instead of forcing an unnecessary rewrite.
 - Added the official-Arch gImageReader GTK + Tesseract workflow for on-demand Portuguese/English OCR, with a separate searchable PDF export that uses an invisible text overlay. The source document is preserved; graphical acceptance remains pending.
+- Extended owner-machine CI to resolve hardware-conditional graphics packages, including the AMD graphics stack, from official Arch metadata without refreshing databases or installing packages.

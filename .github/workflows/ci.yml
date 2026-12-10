@@ -55,6 +55,9 @@ jobs:
       - name: Resolve required packages from official Arch repositories (read-only)
         run: bash scripts/check-official-packages.sh --status required
 
+      - name: Resolve hardware-conditional graphics packages from official Arch repositories (read-only)
+        run: bash scripts/check-official-packages.sh --status conditional
+
       - name: Test official package-source and dependency policy
         run: bash tests/test-package-source-check.sh
 
