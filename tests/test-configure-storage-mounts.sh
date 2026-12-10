@@ -55,9 +55,9 @@ cat > "$LSBLK_JSON" <<JSON
     ]},
     {"path":"/dev/sdb","type":"disk","children":[
       {"path":"/dev/sdb1","type":"part","fstype":"ntfs","uuid":"$NTFS_UUID","label":"Games Disk","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+    ]},
     {"path":"/dev/sdk","type":"disk","children":[
       {"path":"/dev/sdk1","type":"part","fstype":"exfat","uuid":"$EXFAT_UUID","label":"Portable","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
-    ]},
     ]},
     {"path":"/dev/sdc","type":"disk","rm":true,"tran":"usb","children":[
       {"path":"/dev/sdc1","type":"part","fstype":"exfat","uuid":"usb-uuid-1111","label":"USB Disk","ro":false,"rm":false,"tran":"","mountpoints":[]}
@@ -103,7 +103,7 @@ $NTFS_UUID	$GAMES_MOUNT
 $PROJECTS_UUID	$PROJECTS_MOUNT
 $LVM_UUID	$LVM_MOUNT
 $WHOLE_DISK_UUID	$WHOLE_DISK_MOUNT
-"$EXFAT_UUID\t$EXFAT_MOUNT"
+$EXFAT_UUID\t$EXFAT_MOUNT
 MAP
 
 cat > "$BIN/lsblk" <<'MOCK'
