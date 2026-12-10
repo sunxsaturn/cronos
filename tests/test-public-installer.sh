@@ -103,9 +103,8 @@ grep -Fq "requires a terminal" "$TMP/non-tty.out" || fail "the non-interactive i
 [[ ! -e "$LOG" ]] || fail "the staged installer ran without a terminal"
 pass "non-interactive execution is refused before GitHub or installer access"
 export CRONOS_PUBLIC_TEST_CI_CONCLUSION=failure
-if run_in_pty 1 > "$TMP/ci-fail.out" 2>&1; then
-  fail "a revision without successful CI was accepted"
-fi
+run_in_pty 1 > "$TMP/ci-fail.out" 2>&1 ||
+  fail "the public installer did not fail closed for a revision without successful CI"
 grep -Fq "latest CI attempt" "$TMP/ci-fail.out" || fail "CI failure was not reported"
 ! grep -Fq "codeload.github.com" "$REQUESTS" || fail "source archive was downloaded before CI verification"
 [[ ! -e "$LOG" ]] || fail "the staged installer ran despite failed CI"
