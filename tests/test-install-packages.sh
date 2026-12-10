@@ -259,6 +259,16 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   if ! unshare --user --map-root-user -- env \
       PATH="$BIN:$PATH" \
       MOCK_PACMAN_LOG="$APPLY_ROOT/pacman.log" \
+      SUDO_USER="$MOCK_USER" \
+      MOCK_USER="$MOCK_USER" \
+      MOCK_PASSWD="$APPLY_ROOT/passwd" \
+      MOCK_USERMOD_LOG="$APPLY_ROOT/usermod.log" \
+      CRONOS_LOGIN_SHELL_TEST_MODE=1 \
+      CRONOS_LOGIN_SHELL_USER="$MOCK_USER" \
+      CRONOS_LOGIN_SHELL_GETENT="$BIN/getent" \
+      CRONOS_LOGIN_SHELL_USERMOD="$BIN/usermod" \
+      CRONOS_LOGIN_SHELLS_FILE="$APPLY_ROOT/shells" \
+      CRONOS_LOGIN_SHELL_LOCK="$APPLY_ROOT/state/login-shell.lock" \
       MOCK_FRESH_LOG="$APPLY_ROOT/fresh.log" \
       CRONOS_INSTALL_TEST_MODE=1 \
       CRONOS_INSTALL_PACMAN="$BIN/pacman" \
@@ -299,6 +309,16 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   unshare --user --map-root-user -- env \
     PATH="$BIN:$PATH" \
     MOCK_PACMAN_LOG="$APPLY_ROOT/repeat.log" \
+    SUDO_USER="$MOCK_USER" \
+    MOCK_USER="$MOCK_USER" \
+    MOCK_PASSWD="$APPLY_ROOT/passwd" \
+    MOCK_USERMOD_LOG="$APPLY_ROOT/usermod.log" \
+    CRONOS_LOGIN_SHELL_TEST_MODE=1 \
+    CRONOS_LOGIN_SHELL_USER="$MOCK_USER" \
+    CRONOS_LOGIN_SHELL_GETENT="$BIN/getent" \
+    CRONOS_LOGIN_SHELL_USERMOD="$BIN/usermod" \
+    CRONOS_LOGIN_SHELLS_FILE="$APPLY_ROOT/shells" \
+    CRONOS_LOGIN_SHELL_LOCK="$APPLY_ROOT/state/login-shell-repeat.lock" \
     MOCK_FRESH_LOG="$APPLY_ROOT/repeat-fresh.log" \
     CRONOS_INSTALL_TEST_MODE=1 \
     CRONOS_INSTALL_PACMAN="$BIN/pacman" \
@@ -329,6 +349,16 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   if MOCK_PACMAN_INSTALL_FAIL=1 unshare --user --map-root-user -- env \
     PATH="$BIN:$PATH" \
     MOCK_PACMAN_LOG="$FAILED_ROOT/pacman.log" \
+    SUDO_USER="$MOCK_USER" \
+    MOCK_USER="$MOCK_USER" \
+    MOCK_PASSWD="$FAILED_ROOT/passwd" \
+    MOCK_USERMOD_LOG="$FAILED_ROOT/usermod.log" \
+    CRONOS_LOGIN_SHELL_TEST_MODE=1 \
+    CRONOS_LOGIN_SHELL_USER="$MOCK_USER" \
+    CRONOS_LOGIN_SHELL_GETENT="$BIN/getent" \
+    CRONOS_LOGIN_SHELL_USERMOD="$BIN/usermod" \
+    CRONOS_LOGIN_SHELLS_FILE="$FAILED_ROOT/shells" \
+    CRONOS_LOGIN_SHELL_LOCK="$FAILED_ROOT/state/login-shell.lock" \
     MOCK_FRESH_LOG="$FAILED_ROOT/fresh.log" \
     MOCK_PACMAN_INSTALL_FAIL=1 \
     CRONOS_INSTALL_TEST_MODE=1 \
