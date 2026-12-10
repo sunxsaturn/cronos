@@ -68,7 +68,7 @@ assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-timeshift.sh
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/snapshot-sddm-wallpaper.sh"
 assert_home_destination "$HOME_REAL/.local/share/applications/cronos-timeshift-setup.desktop"
 assert_home_destination "$HOME_REAL/.local/share/applications/cronos-sddm-wallpaper.desktop"
-assert_home_destination "$HOME_REAL/.config/matugen/templates/cronos-icon-palette.json"
+assert_home_destination "$CONFIG_REAL/matugen/templates/cronos-icon-palette.json"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/generate-papirus-overlay.sh"
 assert_home_destination "$USER_UNITS/cronos-dms-safety-defaults.service"
 install_managed_file "$ROOT/scripts/configure-dms-safety-defaults.sh" "$LOCAL_BIN/cronos-dms-safety-defaults" 0755
@@ -79,7 +79,7 @@ install_managed_file "$ROOT/config/applications/cronos-timeshift-setup.desktop" 
 install_managed_file "$ROOT/scripts/snapshot-sddm-wallpaper.sh" "$HOME_REAL/.local/libexec/cronos/snapshot-sddm-wallpaper.sh" 0644
 install_managed_file "$ROOT/scripts/cronos-sddm-wallpaper.sh" "$LOCAL_BIN/cronos-sddm-wallpaper" 0755
 install_managed_file "$ROOT/config/applications/cronos-sddm-wallpaper.desktop" "$HOME_REAL/.local/share/applications/cronos-sddm-wallpaper.desktop" 0644
-install_managed_file "$ROOT/config/matugen/templates/cronos-icon-palette.json" "$HOME_REAL/.config/matugen/templates/cronos-icon-palette.json" 0644
+install_managed_file "$ROOT/config/matugen/templates/cronos-icon-palette.json" "$CONFIG_REAL/matugen/templates/cronos-icon-palette.json" 0644
 install_managed_file "$ROOT/scripts/generate-papirus-overlay.sh" "$HOME_REAL/.local/libexec/cronos/generate-papirus-overlay.sh" 0755
 install_managed_file "$ROOT/config/systemd/user/cronos-dms-safety-defaults.service" "$USER_UNITS/cronos-dms-safety-defaults.service" 0644
 
