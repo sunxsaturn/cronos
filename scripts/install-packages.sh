@@ -164,8 +164,14 @@ else
   done
 fi
 
-repo_output="$("$PACMAN_CONF_BIN" --config "$PACMAN_CONF_FILE" --repo-list 2>&1)" ||
-  fail "cannot read the live pacman repository configuration: $repo_output"
+repo_output="$(awk '
+/^[[:space:]]*\[[^]]+\][[:space:]]*(#.*)?$/ {
+  name = $0
+  sub(/^[[:space:]]*\[/, "", name)
+  sub(/\].*$/, "", name)
+  if (name != "options") print name
+}' "$PACMAN_CONF_FILE")" ||
+  fail "cannot inspect the configured repository sections in pacman.conf."
 declare -A enabled_repos=()
 declare -a unsupported_repos=()
 while IFS= read -r repo; do
