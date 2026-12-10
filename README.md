@@ -66,6 +66,9 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 PACMAN
   chmod 0644 "$bootstrap_conf"
+  printf "Cronos needs to bootstrap curl/tar using official Arch repositories. Continue? [yes/NO] "
+  IFS= read -r bootstrap_answer </dev/tty || exit 1
+  [[ "$bootstrap_answer" == yes ]] || { printf "Bootstrap cancelled; no changes made.\\n"; exit 0; }
   printf "Bootstrapping missing curl/tar from official Arch repositories only.\\n"
   if command -v sudo >/dev/null 2>&1 && sudo -v; then
     sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed curl tar
@@ -77,7 +80,7 @@ curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh |
 '
 ```
 
-The command is intentionally enabled as a development/pre-release installer. The launcher is self-bootstrapping: when curl or tar is missing, it first installs those tools with a full system upgrade using a temporary Pacman configuration that contains only official Arch repositories. It can authenticate through sudo or the standard Arch `su` root-password path. After the source is fetched, Cronos installs the rest of its declared runtime dependencies, including Python and sudo. No third-party repository is used even for this initial bootstrap. The minimal Arch base, working internet, and a valid root-authentication path are required; no packages need to be manually installed beforehand. It downloads the current main-branch source into a private temporary directory, then asks for an exact `yes` before applying any installation stage. It runs the repository's full automated test suite before configuring services or storage, performs post-install system acceptance, and automatically runs graphical acceptance on the first Hyprland login. It does not format or repartition disks and does not reboot automatically. A failed stage records completed work; rerun the same command to resume. Use only on the new minimal Arch installation, not an existing desktop.
+The command is intentionally enabled as a development/pre-release installer. The launcher is self-bootstrapping: when curl or tar is missing, it asks for an exact `yes` before installing those tools with a full system upgrade using a temporary Pacman configuration that contains only official Arch repositories. The main Cronos installation then obtains its own separate exact approval before applying the desktop setup. It can authenticate through sudo or the standard Arch `su` root-password path. After the source is fetched, Cronos installs the rest of its declared runtime dependencies, including Python and sudo. No third-party repository is used even for this initial bootstrap. The minimal Arch base, working internet, and a valid root-authentication path are required; no packages need to be manually installed beforehand. It downloads the current main-branch source into a private temporary directory, then asks for an exact `yes` before applying any installation stage. It runs the repository's full automated test suite before configuring services or storage, performs post-install system acceptance, and automatically runs graphical acceptance on the first Hyprland login. It does not format or repartition disks and does not reboot automatically. A failed stage records completed work; rerun the same command to resume. Use only on the new minimal Arch installation, not an existing desktop.
 
 ## Development and CI
 The first-run DMS safety migration is installed through the session setup helper with HOME path-containment checks; it does not rewrite an existing DMS profile and remains user-editable after application.
