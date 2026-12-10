@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out trusted source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1 # Node 24 runtime
 
       - name: Confirm the designated Arch machine
         run: |
