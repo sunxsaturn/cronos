@@ -97,6 +97,11 @@ is_done() {
   return 0
 }
 
+if is_done complete; then
+  say "the installer already has a complete-stage marker; no changes are needed."
+  exit 0
+fi
+
 run_preview() {
   local script="$1"
   shift
@@ -128,10 +133,6 @@ preview_remaining() {
 }
 
 if [[ "$MODE" == "dry-run" ]]; then
-  if is_done complete; then
-    say "the installer already has a complete-stage marker; no changes are needed."
-    exit 0
-  fi
   if is_done packages; then
     say "official package stage is already marked complete."
   else
