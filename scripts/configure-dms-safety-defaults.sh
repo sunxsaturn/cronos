@@ -76,7 +76,7 @@ declare -a keys=(
   updaterIntervalSeconds
   updaterNotifyMinSeconds
 )
-UPDATE_COMMAND='$HOME/.local/bin/cronos-update'
+UPDATE_COMMAND="$HOME_REAL/.local/bin/cronos-update"
 declare -a values=(0 0 0 0 0 0 0 0 false false true true "$UPDATE_COMMAND" false false true 86400 86400)
 
 for i in "${!keys[@]}"; do
