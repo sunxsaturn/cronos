@@ -57,6 +57,9 @@ jobs:
 
       - name: Test guarded official Arch package installation
         run: bash tests/test-install-packages.sh
+
+      - name: Test guarded Zsh login shell configuration
+        run: bash tests/test-configure-login-shell.sh
       - name: Test safe NetworkManager and Bluetooth service setup
         run: bash tests/test-configure-base-services.sh
 
