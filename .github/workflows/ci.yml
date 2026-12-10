@@ -52,6 +52,9 @@ jobs:
       - name: Test wallpaper library inventory safety
         run: bash tests/test-inspect-wallpaper-library.sh
 
+      - name: Test guarded official Arch package installation
+        run: bash tests/test-install-packages.sh
+
       - name: Resolve required packages from official Arch repositories (read-only)
         run: bash scripts/check-official-packages.sh --status required
 
