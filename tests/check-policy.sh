@@ -75,8 +75,14 @@ grep -Fq 'curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/in
   fail "required installation command changed or is missing"
 pass "required installation command preserved"
 
-grep -Fq 'https://codeload.github.com/sunxsaturn/cronos/tar.gz/refs/heads/main' "$INSTALLER" ||
-  fail "public entry point must download the repository archive from the canonical GitHub source"
+grep -Fq 'https://api.github.com/repos/sunxsaturn/cronos/commits/main' "$INSTALLER" ||
+  fail "public entry point must resolve the canonical main-branch commit"
+grep -Fq 'https://codeload.github.com/sunxsaturn/cronos/tar.gz/$SOURCE_REVISION' "$INSTALLER" ||
+  fail "public entry point must download an immutable commit-pinned source archive"
+grep -Fq 'actions/runs?head_sha=$SOURCE_REVISION' "$INSTALLER" ||
+  fail "public entry point must require successful CI for the exact source revision"
+grep -Fq 'CRONOS_SOURCE_REVISION="$SOURCE_REVISION"' "$INSTALLER" ||
+  fail "public entry point must pass the pinned revision to the staged installer"
 grep -Fq 'scripts/install-cronos.sh' "$INSTALLER" ||
   fail "public entry point must invoke the staged installer"
 grep -Fq 'scripts/accept-cronos.sh' "$ROOT/scripts/install-cronos.sh" ||
@@ -87,15 +93,21 @@ grep -Fq -- '--apply </dev/tty' "$INSTALLER" ||
   fail "public entry point must route the approval prompt through the controlling terminal"
 grep -Fq 'pre-release' "$INSTALLER" ||
   fail "public entry point must disclose its pre-release status"
-if grep -Eiq '(^|[[:space:]])(pacman|systemctl|mkfs[^[:space:]]*|wipefs|parted|sgdisk|fdisk|dd|sudo)([[:space:]]|$)' "$INSTALLER"; then
-  fail "public bootstrap must not apply system changes or escalate privileges itself"
-fi
+grep -Fq 'sudo pacman --config "$BOOTSTRAP_CONF" --sync --refresh --sysupgrade --needed tar python' "$INSTALLER" ||
+  fail "the public bootstrap must use only an official full-upgrade tar/Python prerequisite transaction"
+grep -Fq 'Include = /etc/pacman.d/mirrorlist' "$INSTALLER" ||
+  fail "the public prerequisite bootstrap must use official Arch mirrorlist sources"
+! grep -Eq 'pacman[^[:cntrl:]]*--noconfirm|pacman[^[:cntrl:]]*--remove' "$INSTALLER" ||
+  fail "the public prerequisite bootstrap must not suppress approval or remove packages"
+grep -Fq 'curl tar python' "$ROOT/README.md" ||
+  fail "the documented outer wrapper must bootstrap curl, tar and Python when needed"
 for helper in \
   scripts/configure-base-services.sh \
   scripts/configure-firewall.sh \
   scripts/install-sddm-theme.sh \
   scripts/enable-sddm.sh \
   scripts/configure-timeshift.sh \
+  scripts/create-install-snapshot.sh \
   scripts/install-packages.sh \
   scripts/normalize-pacman-conf.sh \
   scripts/configure-login-shell.sh \
