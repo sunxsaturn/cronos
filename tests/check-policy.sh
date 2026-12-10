@@ -72,6 +72,22 @@ set -e
 [[ "$status" -eq 2 ]] || fail "guarded installer should exit with status 2, got $status"
 grep -Fq 'No packages, services, filesystems, or user configuration have been changed.' /tmp/cronos-installer.stderr ||
   fail "guarded installer did not clearly state that it made no changes"
+for helper in \
+  scripts/configure-base-services.sh \
+  scripts/configure-firewall.sh \
+  scripts/install-sddm-theme.sh \
+  scripts/enable-sddm.sh \
+  scripts/configure-timeshift.sh \
+  scripts/install-packages.sh \
+  scripts/configure-login-shell.sh \
+  scripts/deploy-user-config.sh; do
+  grep -Fq 'CRONOS_INSTALLER_APPROVED' "$ROOT/$helper" ||
+    fail "unattended apply approval guard is missing from $helper"
+done
+grep -Fq 'CRONOS_INSTALLER_APPROVED' "$ROOT/scripts/configure-storage-mounts.py" ||
+  fail "unattended storage apply approval guard is missing"
+pass "privileged and unattended apply helpers require installer approval"
+
 pass "installer is fail-closed and makes no system changes"
 
 printf '\nAll cronos policy checks passed.\n'
