@@ -4,9 +4,9 @@ umask 077
 export LC_ALL=C
 MODE="--dry-run"
 CONFIRM_YES=0
-TEST_MODE="\${CRONOS_PACMAN_NORMALIZE_TEST_MODE:-0}"
-PACMAN_CONF_FILE="\${CRONOS_PACMAN_CONF_FILE:-/etc/pacman.conf}"
-PACMAN_CONF_BIN="\${CRONOS_PACMAN_CONF_BIN:-/usr/bin/pacman-conf}"
+TEST_MODE="${CRONOS_PACMAN_NORMALIZE_TEST_MODE:-0}"
+PACMAN_CONF_FILE="${CRONOS_PACMAN_CONF_FILE:-/etc/pacman.conf}"
+PACMAN_CONF_BIN="${CRONOS_PACMAN_CONF_BIN:-/usr/bin/pacman-conf}"
 fail() { printf 'cronos repository normalizer: ERROR: %s\n' "$*" >&2; exit 1; }
 say() { printf 'cronos repository normalizer: %s\n' "$*"; }
 while (($#)); do
@@ -20,7 +20,7 @@ while (($#)); do
 done
 [[ "$MODE" == "--apply" || "$CONFIRM_YES" -eq 0 ]] || fail "--yes is valid only with --apply."
 [[ "$TEST_MODE" == 0 || "$TEST_MODE" == 1 ]] || fail "invalid test mode."
-if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != 1 && "\${CRONOS_INSTALLER_APPROVED:-0}" != 1 ]]; then
+if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != 1 && "${CRONOS_INSTALLER_APPROVED:-0}" != 1 ]]; then
   fail "--yes is reserved for the already-approved Cronos installer transaction."
 fi
 for command_name in "$PACMAN_CONF_BIN" awk cmp cp chmod chown mktemp mv rm dirname; do
@@ -36,8 +36,8 @@ while IFS= read -r repo; do
   case "$repo" in core|extra|multilib) ;; *) unsupported+=("$repo") ;; esac
 done <<< "$repo_output"
 say "Official repository policy: core, extra and multilib only."
-if (("\${#unsupported[@]}" > 0)); then
-  printf 'Repositories that will be disabled: %s\n' "$(IFS=', '; printf '%s' "\${unsupported[*]}")"
+if (("${#unsupported[@]}" > 0)); then
+  printf 'Repositories that will be disabled: %s\n' "$(IFS=', '; printf '%s' "${unsupported[*]}")"
 else
   say "No unsupported active repository sections were detected."
 fi
