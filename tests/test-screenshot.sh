@@ -45,4 +45,20 @@ grep -q 'Screenshot saved and copied to clipboard' "$TEMP_ROOT/output.log" ||
 pass "Hyprshot uses region mode"
 pass "the PNG is saved under Pictures/Screenshots"
 pass "the exact same PNG bytes are copied to the Wayland clipboard"
+
+# A dangling symlink at the next timestamped destination must never be
+# followed by tee; a collision selects a new filename atomically.
+stamp="20000101-000000"
+broken_target="$TEMP_ROOT/not-created-outside.png"
+ln -s "$broken_target" "$TEMP_ROOT/pictures/Screenshots/cronos-$stamp-1.png"
+CRONOS_SCREENSHOT_TIMESTAMP="$stamp" \
+HOME="$TEMP_ROOT/home" \
+XDG_PICTURES_DIR="$TEMP_ROOT/pictures" \
+CRONOS_TEST_CLIPBOARD="$TEMP_ROOT/clipboard-second.png" \
+PATH="$TEMP_ROOT/bin:$PATH" \
+  bash "$SCRIPT" > "$TEMP_ROOT/second-output.log"
+[[ ! -e "$broken_target" ]] || fail "screenshot capture followed a dangling destination symlink"
+[[ -L "$TEMP_ROOT/pictures/Screenshots/cronos-$stamp-1.png" ]] || fail "dangling destination symlink was replaced"
+[[ -s "$TEMP_ROOT/pictures/Screenshots/cronos-$stamp-2.png" ]] || fail "collision did not select a fresh screenshot filename"
+pass "screenshot filename collisions and dangling symlinks are handled without following paths"
 printf '\nScreenshot workflow tests passed.\n'
