@@ -59,13 +59,17 @@ manifest_has() {
 manifest_has runtime python core required || fail "the required official Core Python runtime is missing from runtime.tsv"
 manifest_has runtime sudo core required || fail "the required sudo privilege tool is missing from runtime.tsv"
 manifest_has runtime flatpak extra required || fail "the official Flatpak runtime is required for approved Flathub fallbacks"
+manifest_has runtime curl core required || fail "the official curl bootstrap/runtime dependency is missing"
+manifest_has runtime tar core required || fail "the archive extraction dependency is missing"
+[[ -f "$ROOT/scripts/normalize-pacman-conf.sh" ]] || fail "the automatic Pacman repository normalizer is missing"
+[[ -f "$ROOT/tests/test-normalize-pacman-conf.sh" ]] || fail "the Pacman normalizer regression test is missing"
 awk -F '\t' '$1 == "com.heroicgameslauncher.hgl" && $2 == "flathub" && $3 == "required" { heroic=1 } $1 == "com.ktechpit.whatsie" && $2 == "flathub" && $3 == "required" { whatsie=1 } END { exit !(heroic && whatsie) }' "$MANIFEST_DIR/flatpak.tsv" ||
   fail "Heroic and Whatsie must remain documented Flathub fallbacks"
 manifest_has base shadow core required || fail "the required shadow account-management utilities are missing from base.tsv"
 manifest_has desktop qt6-svg extra required || fail "the Qt6 SVG plugin required by the SDDM fallback is missing"
 manifest_has desktop qt6-imageformats extra required || fail "the Qt6 WebP image plugin required by the SDDM snapshot workflow is missing"
 manifest_has desktop nftables extra required || fail "the official nftables firewall package is missing from desktop.tsv"
-pass "required Python, sudo, and Qt6 image plugins are declared in official package manifests"
+pass "required Python, sudo, curl, tar, and Qt6 image plugins are declared in official package manifests"
 
 grep -Fq 'curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash' "$ROOT/README.md" ||
   fail "required installation command changed or is missing"
