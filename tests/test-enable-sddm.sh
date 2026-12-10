@@ -181,9 +181,10 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   fi
   [[ "$(cat "$APPROVED/state/sddm.service.enabled")" == enabled ]] || fail "SDDM was not enabled"
   [[ "$(cat "$APPROVED/default-target")" == graphical.target ]] || fail "graphical.target was not selected"
-  [[ ! -s "$APPROVED/actions.log" ]] || fail "the helper started/restarted SDDM or ran unexpected systemd commands"
-  grep -Fq 'enable sddm.service' "$APPROVED/actions.log" || fail "SDDM was not enabled for next boot"
-  grep -Fq 'set-default graphical.target' "$APPROVED/actions.log" || fail "graphical target was not set"
+  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 2 ]] || fail "the helper issued unexpected systemd commands"
+  grep -Fxq 'enable sddm.service' "$APPROVED/actions.log" || fail "SDDM was not enabled for next boot"
+  grep -Fxq 'set-default graphical.target' "$APPROVED/actions.log" || fail "graphical target was not set"
+  ! grep -Eq '^(start|restart|try-restart|reload|stop)([[:space:]]|$)' "$APPROVED/actions.log" || fail "the helper started or interrupted the greeter"
   pass "approved setup enables SDDM and graphical boot without starting the greeter"
 
   # Repeat setup must not re-enable the unit or change the graphical target.
