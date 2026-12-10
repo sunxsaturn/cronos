@@ -38,6 +38,9 @@ done
   fail "--yes is valid only with --apply."
 [[ "$TEST_MODE" == "0" || "$TEST_MODE" == "1" ]] ||
   fail "the test-mode flag is invalid."
+if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != "1" && "${CRONOS_INSTALLER_APPROVED:-0}" != "1" ]]; then
+  fail "--yes is reserved for the top-level installer after explicit user approval."
+fi
 
 SYSTEMCTL_BIN="${CRONOS_BASE_SERVICES_SYSTEMCTL:-/usr/bin/systemctl}"
 LOCK_FILE="${CRONOS_BASE_SERVICES_LOCK:-/run/lock/cronos-base-services.lock}"
