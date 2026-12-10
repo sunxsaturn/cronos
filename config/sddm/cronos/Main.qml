@@ -82,6 +82,7 @@ Rectangle {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
+                id: clockText
                 text: Qt.formatDateTime(new Date(), "HH:mm")
                 color: "#f5f7ff"
                 font.pixelSize: 64
@@ -90,6 +91,7 @@ Rectangle {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
+                id: dateText
                 text: Qt.formatDateTime(new Date(), "dddd, dd MMMM yyyy")
                 color: "#c4cbe0"
                 font.pixelSize: 16
@@ -99,7 +101,7 @@ Rectangle {
         Rectangle {
             id: loginCard
             width: parent.width
-            height: 500
+            height: 580
             radius: 24
             color: "#c00b1020"
             border.width: 1
