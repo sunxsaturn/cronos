@@ -59,8 +59,10 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
     fail "normalizer did not report the repository change"
   grep -Fq 'Architecture = auto' "$ROOT_DIR/etc/pacman.conf" ||
     fail "the global pacman options were not preserved"
-  grep -Fq 'SigLevel = PackageRequired' "$ROOT_DIR/etc/pacman.conf" ||
-    fail "the official repository signature setting was not preserved"
+  grep -Fqx 'SigLevel = Required DatabaseOptional' "$ROOT_DIR/etc/pacman.conf" ||
+    fail "the official package signature policy was not enforced"
+  grep -Fq 'cronos-disabled-security-override' "$ROOT_DIR/etc/pacman.conf" ||
+    fail "the previous signature override was not preserved as an explanatory comment"
   ! grep -Eq '^\[chaotic-aur\]' "$ROOT_DIR/etc/pacman.conf" ||
     fail "the unsupported repository remains active"
   grep -Fq '[cronos-disabled]' "$ROOT_DIR/etc/pacman.conf" ||
