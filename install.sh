@@ -163,7 +163,8 @@ fi
 python - "$ARCHIVE" "$SOURCE_REVISION" <<'PY'
 import pathlib, sys, tarfile
 archive, sha = sys.argv[1:3]
-prefix = f"cronos-{sha}/"
+root = f"cronos-{sha}"
+prefix = root + "/"
 try:
     with tarfile.open(archive, "r:gz") as stream:
         members = stream.getmembers()
@@ -173,8 +174,14 @@ if not members:
     raise SystemExit("GitHub source archive is empty.")
 for member in members:
     name = pathlib.PurePosixPath(member.name)
-    if member.name.startswith("/") or ".." in name.parts or not member.name.startswith(prefix):
+    if member.name.startswith("/") or ".." in name.parts:
         raise SystemExit(f"unsafe source archive path: {member.name!r}")
+    is_root = member.name.rstrip("/") == root
+    if is_root:
+        if not member.isdir():
+            raise SystemExit(f"archive root is not a directory: {member.name!r}")
+    elif not member.name.startswith(prefix):
+        raise SystemExit(f"archive member escaped its expected root: {member.name!r}")
     if not (member.isdir() or member.isfile()):
         raise SystemExit(f"unsupported link or special file in source archive: {member.name!r}")
 PY
