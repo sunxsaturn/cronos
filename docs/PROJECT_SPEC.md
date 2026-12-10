@@ -73,7 +73,7 @@ Mandatory utilities and integrations:
 - Hyprland-compatible Wayland portals
 - No GameMode or MangoHud; use Steam with only the required official 32-bit graphics/audio compatibility packages.
 
-Do not add a graphical software store. Install the approved application set from the installer. Verify package names and repository availability at implementation time. Optional Flatpak apps must be separately justified and minimally permissioned.
+Do not add a graphical software store. Install the approved application set from the installer. Verify package names and repository availability at implementation time. Heroic Games Launcher and Whatsie are the only current Flatpak exceptions because Arch packaging is AUR-only; the per-user fallback helper is separately approval-gated. Keep AUR and Flatpak update sources disabled in DMS until Flatpak update rollback and user-approval behavior are implemented.
 
 ## 5. Visual system
 
