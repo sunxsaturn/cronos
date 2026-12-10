@@ -84,6 +84,11 @@ function add_body(value) {
 }
 {
   line = $0
+  if (line == "# Cronos preserved but disabled the following unsupported configuration:") next
+  if (line ~ /^[[:space:]]*#[[:space:]]*\\[cronos/) {
+    disabled = disabled line "\\n"
+    next
+  }
   lower = tolower(line)
   if (current == "options") {
     if (lower ~ /^[[:space:]]*include[[:space:]]*=/)
