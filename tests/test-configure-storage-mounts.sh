@@ -103,8 +103,10 @@ $NTFS_UUID	$GAMES_MOUNT
 $PROJECTS_UUID	$PROJECTS_MOUNT
 $LVM_UUID	$LVM_MOUNT
 $WHOLE_DISK_UUID	$WHOLE_DISK_MOUNT
-$EXFAT_UUID\t$EXFAT_MOUNT
+$EXFAT_UUID	$EXFAT_MOUNT
 MAP
+
+[[ "$(awk -F '\t' 'NF == 2 { count++ } END { print count+0 }' "$MOUNT_MAP")" -eq 5 ]] || fail "mock mount map must contain five tab-separated entries"
 
 cat > "$BIN/lsblk" <<'MOCK'
 #!/usr/bin/env bash
