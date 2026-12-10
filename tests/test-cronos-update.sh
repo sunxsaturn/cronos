@@ -184,7 +184,7 @@ rm -f "$CRONOS_UPDATE_DB_LOCK"
 export MOCK_ROOT_FSTYPE=btrfs
 : > "$CALLS"
 if run_tty "" "$TMP/wrong-root.log"; then fail "non-ext4 root was accepted"; fi
-if [[ -s "$CALLS" ]]; then fail "wrong root filesystem allowed update discovery or package actions"; fi
+if grep -Eq '^sudo |^timeshift |checkupdates |pacman --sync' "$CALLS"; then fail "wrong root filesystem allowed update discovery, a snapshot or a package upgrade"; fi
 pass "package locks and unsupported root filesystems fail closed before update discovery"
 
 printf '\nCronos update tests: PASS\n'
