@@ -93,13 +93,18 @@ function add_body(value) {
   if (current == "options") {
     if (lower ~ /^[[:space:]]*include[[:space:]]*=/)
       disabled = disabled "# [cronos-disabled] disabled options Include: " line "\n"
-    else if (lower ~ /^[[:space:]]*siglevel[[:space:]]*=/)
-      disabled = disabled "# [cronos-disabled-security-override] replaced global signature policy: " line "\n"
+    else if (lower ~ /^[[:space:]]*siglevel[[:space:]]*=/) {
+      if (lower !~ /^[[:space:]]*siglevel[[:space:]]*=[[:space:]]*required[[:space:]]+databaseoptional[[:space:]]*$/)
+        disabled = disabled "# [cronos-disabled-security-override] replaced global signature policy: " line "\n"
+    }
     else add_body(line)
   } else if (current == "core" || current == "extra" || current == "multilib") {
-    if (lower ~ /^[[:space:]]*(server|include)[[:space:]]*=/)
+    if (lower ~ /^[[:space:]]*server[[:space:]]*=/)
       disabled = disabled "# [cronos-disabled-source] [" current "] " line "\n"
-    else if (lower ~ /^[[:space:]]*siglevel[[:space:]]*=/)
+    else if (lower ~ /^[[:space:]]*include[[:space:]]*=/) {
+      if (lower !~ /^[[:space:]]*include[[:space:]]*=[[:space:]]*\/etc\/pacman[.]d\/mirrorlist[[:space:]]*$/)
+        disabled = disabled "# [cronos-disabled-source] [" current "] " line "\n"
+    } else if (lower ~ /^[[:space:]]*siglevel[[:space:]]*=/)
       disabled = disabled "# [cronos-disabled-security-override] [" current "] " line "\n"
     else if (lower ~ /^[[:space:]]*usage[[:space:]]*=/ || line ~ /^[[:space:]]*($|#)/)
       add_body(line)
