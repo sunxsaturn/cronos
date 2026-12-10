@@ -14,6 +14,7 @@ This file separates automated checks from physical-machine validation.
 - Validate generated Hyprland/DMS/Matugen/SDDM configuration with the exact stable package versions in the target Arch environment.
 - Mock Timeshift setup and verify read-only preview, root UUID targeting, ext4-only policy, disabled schedules, personal/external-data exclusions, non-overwrite behavior, symlink rejection and root-only apply gate.
 - Verify DMS session setup deploys the Timeshift helper and visible application launcher beneath HOME, rejects symlinked destinations, and preserves existing profiles.
+- Validate SDDM theme dry-run and preservation of existing theme/configuration choices; test the root-only install gate, masked password/session selector QML, fallback background, and wallpaper snapshot ownership/path/UUID/image safeguards.
 
 ## Fresh-install validation
 
@@ -24,6 +25,7 @@ Run on a fresh minimal Arch installation. Record machine inventory, package vers
 3. Installer dry-run, cancellation, repeat run, failure behavior, and recovery.
 4. Storage inventory; confirm no formatting, partitioning, erase or personal-file changes.
 5. Hyprland startup, DMS shell, SDDM login, Polkit, portal behavior.
+   Preview the Cronos theme with `sddm-greeter-qt6 --test-mode`; validate the DMS wallpaper snapshot launcher and verify the original image remains byte-identical.
 6. NetworkManager, BlueZ, PipeWire and WirePlumber.
 7. Native application launch and workspace assignments.
 8. Thunar archive extraction/creation for ZIP and 7z, conflicts, Trash and safe eject.
