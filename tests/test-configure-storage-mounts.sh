@@ -25,6 +25,8 @@ MOUNT_LOG="$TMP/mount.log"
 SYSTEMCTL_LOG="$TMP/systemctl.log"
 DATA_UUID="17245c0f-83b2-4f51-ae23-fedac9c1c7c0"
 NTFS_UUID="11111111-2222-3333-4444-555555555555"
+EXFAT_UUID="22222222-3333-4444-5555-666666666666"
+EXFAT_MOUNT="$MOUNT_ROOT/cronos/Portable-${EXFAT_UUID//-/}"
 PROJECTS_UUID="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 EXISTING_UUID="99999999-8888-7777-6666-555555555555"
 GAMES_MOUNT="$MOUNT_ROOT/cronos/Games-Disk-${NTFS_UUID//-/}"
@@ -53,6 +55,9 @@ cat > "$LSBLK_JSON" <<JSON
     ]},
     {"path":"/dev/sdb","type":"disk","children":[
       {"path":"/dev/sdb1","type":"part","fstype":"ntfs","uuid":"$NTFS_UUID","label":"Games Disk","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+    {"path":"/dev/sdk","type":"disk","children":[
+      {"path":"/dev/sdk1","type":"part","fstype":"exfat","uuid":"$EXFAT_UUID","label":"Portable","ro":false,"rm":false,"tran":"sata","mountpoints":[]}
+    ]},
     ]},
     {"path":"/dev/sdc","type":"disk","rm":true,"tran":"usb","children":[
       {"path":"/dev/sdc1","type":"part","fstype":"exfat","uuid":"usb-uuid-1111","label":"USB Disk","ro":false,"rm":false,"tran":"","mountpoints":[]}
@@ -98,6 +103,7 @@ $NTFS_UUID	$GAMES_MOUNT
 $PROJECTS_UUID	$PROJECTS_MOUNT
 $LVM_UUID	$LVM_MOUNT
 $WHOLE_DISK_UUID	$WHOLE_DISK_MOUNT
+"$EXFAT_UUID\t$EXFAT_MOUNT"
 MAP
 
 cat > "$BIN/lsblk" <<'MOCK'
@@ -170,6 +176,7 @@ printf 'PASS: unattended storage apply is restricted to an approved top-level in
 
 "$SCRIPT" --dry-run > "$TMP/dry-run.log"
 assert_contains "$TMP/dry-run.log" "UUID=$NTFS_UUID" "dry-run omitted an unmounted NTFS volume"
+assert_contains "$TMP/dry-run.log" "UUID=$EXFAT_UUID" "dry-run omitted an unmounted fixed exFAT volume"
 assert_contains "$TMP/dry-run.log" "UUID=$PROJECTS_UUID" "dry-run omitted an unmounted ext4 volume"
 assert_contains "$TMP/dry-run.log" "UUID=$LVM_UUID" "dry-run omitted an LVM logical volume"
 assert_contains "$TMP/dry-run.log" "UUID=$WHOLE_DISK_UUID" "dry-run omitted a filesystem on a whole disk"
@@ -183,7 +190,7 @@ assert_contains "$TMP/dry-run.log" "unsupported/non-data filesystem crypto_luks"
 assert_contains "$TMP/dry-run.log" "already mounted at /home" "existing system mount was not preserved"
 assert_contains "$TMP/dry-run.log" "target $COLLISION_MOUNT is already mounted" "an occupied mountpoint was not detected"
 cmp -s "$FSTAB" "$TMP/fstab.original" || fail "dry-run modified fstab"
-[[ ! -e "$GAMES_MOUNT" && ! -e "$PROJECTS_MOUNT" && ! -e "$LVM_MOUNT" && ! -e "$WHOLE_DISK_MOUNT" ]] || fail "dry-run created new mountpoint directories"
+[[ ! -e "$GAMES_MOUNT" && ! -e "$PROJECTS_MOUNT" && ! -e "$LVM_MOUNT" && ! -e "$WHOLE_DISK_MOUNT" && ! -e "$EXFAT_MOUNT" ]] || fail "dry-run created new mountpoint directories"
 [[ ! -e "$BACKUPS" ]] || fail "dry-run created backups"
 [[ ! -s "$MOUNT_LOG" ]] || fail "dry-run attempted to mount a filesystem"
 printf 'PASS: dry-run discovers fixed local data volumes without changing the host\n'
@@ -205,7 +212,7 @@ if "$SCRIPT" --apply --yes > "$TMP/reload-failure.log" 2>&1; then
   fail "systemd reload failure unexpectedly succeeded"
 fi
 cmp -s "$FSTAB" "$TMP/fstab.original" || fail "systemd reload failure did not restore fstab"
-[[ ! -e "$GAMES_MOUNT" && ! -e "$PROJECTS_MOUNT" && ! -e "$LVM_MOUNT" && ! -e "$WHOLE_DISK_MOUNT" ]] || fail "systemd reload failure left empty mountpoint directories"
+[[ ! -e "$GAMES_MOUNT" && ! -e "$PROJECTS_MOUNT" && ! -e "$LVM_MOUNT" && ! -e "$WHOLE_DISK_MOUNT" && ! -e "$EXFAT_MOUNT" ]] || fail "systemd reload failure left empty mountpoint directories"
 export MOCK_SYSTEMCTL_FAIL=0
 rm -rf "$BACKUPS"
 printf 'PASS: failed systemd reload restores fstab and cleans up new directories\n'
@@ -215,12 +222,14 @@ assert_contains "$TMP/apply.log" "MOUNTED $GAMES_MOUNT" "NTFS volume was not mou
 assert_contains "$TMP/apply.log" "MOUNTED $PROJECTS_MOUNT" "ext4 volume was not mounted and verified"
 assert_contains "$TMP/apply.log" "MOUNTED $LVM_MOUNT" "LVM logical volume was not mounted and verified"
 assert_contains "$TMP/apply.log" "MOUNTED $WHOLE_DISK_MOUNT" "whole-disk filesystem was not mounted and verified"
+assert_contains "$TMP/apply.log" "MOUNTED $EXFAT_MOUNT" "fixed exFAT filesystem was not mounted and verified"
 assert_contains "$FSTAB" "UUID=$NTFS_UUID $GAMES_MOUNT ntfs3 defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 0" "NTFS fstab line or user ownership options were wrong"
+assert_contains "$FSTAB" "UUID=$EXFAT_UUID $EXFAT_MOUNT exfat defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 0" "exFAT must not invoke an uninstalled boot-time fsck helper"
 assert_contains "$FSTAB" "UUID=$PROJECTS_UUID $PROJECTS_MOUNT ext4 defaults,rw,nofail,x-systemd.device-timeout=10s 0 2" "ext4 fstab line was wrong"
 [[ -d "$GAMES_MOUNT" && -d "$PROJECTS_MOUNT" ]] || fail "mountpoint directories were not created"
 [[ -s "$SYSTEMCTL_LOG" ]] || fail "systemd manager was not reloaded after fstab changes"
 [[ "$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)" -eq 1 ]] || fail "the original fstab was not backed up"
-[[ "$(wc -l < "$MOUNT_LOG")" -eq 4 ]] || fail "the expected filesystems were not mounted exactly once"
+[[ "$(wc -l < "$MOUNT_LOG")" -eq 5 ]] || fail "the expected filesystems were not mounted exactly once"
 printf 'PASS: apply writes UUID-based entries, private backup, and verified mounts\n'
 
 before="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)"
@@ -228,7 +237,7 @@ before="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | w
 assert_contains "$TMP/repeat.log" "no eligible fixed local data filesystem needs a new fstab entry" "repeat apply was not idempotent"
 after="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)"
 [[ "$before" -eq "$after" ]] || fail "repeat apply made a redundant backup"
-[[ "$(wc -l < "$MOUNT_LOG")" -eq 4 ]] || fail "repeat apply remounted existing entries"
+[[ "$(wc -l < "$MOUNT_LOG")" -eq 5 ]] || fail "repeat apply remounted existing entries"
 printf 'PASS: repeat apply is idempotent and preserves existing mount entries\n'
 
 # Mount failure must not remove a safe nofail fstab entry.

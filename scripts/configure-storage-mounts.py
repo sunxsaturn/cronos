@@ -330,7 +330,7 @@ def inspect_candidates(
             "fstype": fstype,
             "target": target,
             "options": options,
-            "passno": 2 if filesystem in {"ext2", "ext3", "ext4", "vfat", "fat", "msdos", "exfat"} else 0,
+            "passno": 2 if filesystem in {"ext2", "ext3", "ext4"} else 0,
             "already_mounted": bool(existing_mount),
         })
 
