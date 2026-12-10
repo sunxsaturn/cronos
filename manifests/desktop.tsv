@@ -3,7 +3,9 @@ matugen	extra	required	Wallpaper-derived color generation
 cava	extra	required	DMS native audio visualization
 papirus-icon-theme	extra	required	Base image icon theme; upstream assets remain untouched
 adw-gtk-theme	extra	required	Adw GTK3 theme base for DMS-generated dark wallpaper colors
-vimix-cursors	extra	required	Approved Vimix XCursor theme; Hyprland will use XCursor fallback unless a matching Hyprcursor theme is validated
+vimix-cursors	extra	required	Vimix fallback for cursor names not provided by the generated theme
+hyprcursor	extra	required	Native Hyprcursor format and the official hyprcursor-util compiler
+xorg-xcursorgen	extra	required	Compile generated PNG cursor assets for GTK and legacy XCursor clients
 ttf-jetbrains-mono-nerd	extra	required	Primary desktop and terminal font
 kitty	extra	required	Terminal emulator
 zsh	extra	required	Login shell

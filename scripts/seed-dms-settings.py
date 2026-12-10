@@ -77,7 +77,7 @@ settings = {
     "iconThemeLight": "Cronos-Papirus-Dark",
     "iconThemePerMode": False,
     "cursorSettings": {
-        "theme": "Vimix-cursors",
+        "theme": "Cronos-Dynamic-Cursor",
         "size": 24,
         "niri": {"hideWhenTyping": False, "hideAfterInactiveMs": 0},
         "hyprland": {
