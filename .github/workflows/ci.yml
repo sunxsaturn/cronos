@@ -109,7 +109,7 @@ jobs:
       - name: Test workspace and Papers window behavior
         run: bash tests/test-window-behavior.sh
 
-      - name: Test first-run DMS wallpaper catalogue and 60-second rotation
+      - name: Test all-image DMS wallpaper catalogue and 60-second rotation
         run: bash tests/test-configure-dms-wallpapers.sh
 
       - name: Test one-time DMS power and screen safety defaults

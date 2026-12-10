@@ -12,8 +12,8 @@ for cmd in realpath mountpoint findmnt find sort python3 ln mv rm chmod mktemp; 
   command -v "$cmd" >/dev/null 2>&1 || fail "required command missing: $cmd"
 done
 
-REQUIRED_COUNT="${CRONOS_WALLPAPER_REQUIRED_COUNT:-100}"
-[[ "$REQUIRED_COUNT" =~ ^[1-9][0-9]*$ ]] || fail "required wallpaper count must be a positive integer."
+MINIMUM_COUNT="${CRONOS_WALLPAPER_MINIMUM_COUNT:-1}"
+[[ "$MINIMUM_COUNT" =~ ^[1-9][0-9]*$ ]] || fail "minimum wallpaper count must be a positive integer."
 
 HOME_REAL="$(realpath -e -- "$HOME")"
 LIBRARY_ROOT="${CRONOS_WALLPAPER_LIBRARY_ROOT:-/mnt/SSD SATA}"
@@ -65,7 +65,7 @@ case "$CATALOG_PARENT_REAL/" in
   "$HOME_REAL/"*) ;;
   *) fail "wallpaper catalogue parent resolves outside HOME and was refused." ;;
 esac
-CATALOG="$CATALOG_PARENT_REAL/wallpapers-100"
+CATALOG="$CATALOG_PARENT_REAL/wallpapers"
 if [[ -e "$CATALOG" || -L "$CATALOG" ]]; then
   skip "the managed wallpaper catalogue path already exists; it was preserved."
 fi
@@ -98,14 +98,16 @@ find "$SOURCE_REAL" -xdev -type f \( "${predicate[@]}" \) -print0 |
   LC_ALL=C sort -z > "$list_file"
 mapfile -d '' -t source_files < "$list_file"
 available="${#source_files[@]}"
-if (( available < REQUIRED_COUNT )); then
-  skip "found $available supported image files in '$SOURCE_REAL'; $REQUIRED_COUNT distinct images are required. No files or DMS settings were changed."
+if (( available < MINIMUM_COUNT )); then
+  skip "found $available supported image files in '$SOURCE_REAL'; at least $MINIMUM_COUNT distinct image is required. No files or DMS settings were changed."
 fi
 
-selected=("${source_files[@]:0:REQUIRED_COUNT}")
+# Use every supported local image. The catalogue is a set of symlinks, so
+# existing wallpapers remain in their source directory and are never copied.
+selected=("${source_files[@]}")
 mkdir -p -- "$CATALOG_PARENT_REAL"
 chmod 700 -- "$CATALOG_PARENT_REAL"
-temp_catalog="$(mktemp -d "$CATALOG_PARENT_REAL/.wallpapers-100.XXXXXXXX")"
+temp_catalog="$(mktemp -d "$CATALOG_PARENT_REAL/.wallpapers.XXXXXXXX")"
 chmod 700 -- "$temp_catalog"
 
 first_extension="${selected[0]##*.}"
@@ -119,7 +121,7 @@ for i in "${!selected[@]}"; do
   link_name="$(printf '%03d.%s' "$((i + 1))" "$extension")"
   ln -s -- "$source_file" "$temp_catalog/$link_name"
 done
-printf 'cronos-managed-wallpaper-catalog-v1\n' > "$temp_catalog/.cronos-managed"
+printf 'cronos-managed-wallpaper-catalog-v2\n' > "$temp_catalog/.cronos-managed"
 chmod 600 -- "$temp_catalog/.cronos-managed"
 
 mkdir -p -- "$SESSION_DIR"
@@ -160,7 +162,7 @@ rm -f -- "$temp_session"
 temp_session=""
 session_created=1
 
-say "created exactly $REQUIRED_COUNT symlinks to existing local images (originals untouched)."
+say "created $available symlinks for every supported image in the approved local library (originals untouched)."
 say "DMS will use sequential wallpaper rotation every 60 seconds."
 say "catalogue: $CATALOG"
 say "session: $SESSION"

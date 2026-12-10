@@ -13,6 +13,8 @@ All notable cronos changes will be documented here.
 
 ## Unreleased
 
+- Removed the arbitrary 100-wallpaper prerequisite: first-run DMS setup now links every supported image in the approved local collection, so the existing 48-image library is ready for graphical rotation testing. Source files are never copied, moved, or modified.
+
 - Initialized the public repository foundation and recorded the approved specification.
 - Added a read-only official-package source checker and deterministic fail-closed tests.
 - Added read-only Arch/hardware/storage preflight and disk inventory.

@@ -116,7 +116,7 @@ bash "$ROOT/scripts/configure-thunar.sh" --apply --yes
 # Configure DMS/Matugen wallpaper-driven folder icons without changing upstream Papirus assets.
 bash "$ROOT/scripts/configure-matugen-icon-theme.sh"
 
-# Create the first-run DMS wallpaper profile only when the approved data disk has 100+ images.
+# Create the first-run DMS wallpaper profile from every supported image in the approved local library.
 bash "$ROOT/scripts/configure-dms-wallpapers.sh"
 
 # This is idempotent. On Hyprland 0.57+, DMS adds a Wants link from
