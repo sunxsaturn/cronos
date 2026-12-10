@@ -90,6 +90,8 @@ jobs:
 
       - name: Test DMS session integration
         run: bash tests/test-configure-dms-session.sh
+      - name: Test workspace and Papers window behavior
+        run: bash tests/test-window-behavior.sh
 
       - name: Test first-run DMS wallpaper catalogue and 60-second rotation
         run: bash tests/test-configure-dms-wallpapers.sh
