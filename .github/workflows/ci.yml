@@ -126,6 +126,9 @@ jobs:
 
       - name: Test private SDDM wallpaper snapshot workflow
         run: bash tests/test-sddm-wallpaper.sh
+
+      - name: Test guarded final-stage SDDM enablement
+        run: bash tests/test-enable-sddm.sh
       - name: Test final SDDM enablement for the next boot
         run: bash tests/test-enable-sddm.sh
 
