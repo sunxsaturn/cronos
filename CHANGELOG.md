@@ -1,55 +1,46 @@
-# cronos — Test plan and release gates
+# Changelog
 
-This file separates automated checks from physical-machine validation.
+All notable cronos changes will be documented here.
 
-## Automated repository checks
+## Unreleased
 
-- Bash syntax validation for every shell script.
-- Fresh official Arch repository database downloads in an isolated temporary pacman database, followed by direct package and dependency-closure resolution; no root privileges, live pacman database refresh or package installation.
-- ShellCheck with no ignored warnings unless a justified, documented exception exists.
-- Manifest field validation, package uniqueness and official-repository allowlist.
-- Forbidden AUR helpers, AUR/development package references, MangoHud, Hypridle, Swayidle and duplicate desktop-stack packages are rejected.
-- Guarded installer behavior is tested until the actual installer is ready.
-- Check the required install command remains unchanged.
-- Validate generated Hyprland/DMS/Matugen/SDDM configuration with the exact stable package versions in the target Arch environment.
+- Initialized the public repository foundation and recorded the approved specification.
+- Added a read-only official-package source checker and deterministic fail-closed tests.
+- Added read-only Arch/hardware/storage preflight and disk inventory.
+- Added DMS 2.1 / Hyprland 0.57 Lua configuration fragments for shortcuts, input, layout and workspace/window rules.
+- Added Kitty, Zsh and Starship starter configurations.
+- Added a Hyprshot region wrapper that saves a PNG and copies the same image bytes to the Wayland clipboard.
+- Added a dry-run-first, user-only configuration deployer with preservation of non-empty files, backups, rollback and symlink-containment tests.
+- Added DMS-native XDG autostart entries for Firefox, Spotify, Steam and Discord, with staggered launches, process checks and a graphical toggle path.
+- Added a guarded DMS session setup helper and tests for the Hyprland 0.57+ version requirement.
+- Added a Swayimg 5.7 profile and Lua tests for fullscreen, 100% scale, image navigation, metadata, zoom, temporary view rotation and slideshow controls without source-file write actions.
+- Added reversible Thunar preference configuration with dry-run preview, explicit apply, private backups, rollback, path containment and idempotency tests.
+- Added DMS-native wallpaper color integration: dark GTK/Adw and Papirus defaults, GTK-backed Qt theme settings, live Kitty Matugen includes and ANSI-based Starship prompt colors.
+- Added a one-time DMS first-run power/screen safety service: AC/battery idle timeouts remain disabled, automatic lock/DPMS/suspend defaults are applied through DMS IPC, and existing DMS profiles are preserved.
+- Extended the read-only package checker to validate the full transitive dependency closure in pacman print-only mode; fresh-Arch validation remains outstanding.
+- Configured GitHub Actions to run exclusively on the owner's physical Arch Linux machine. GitHub-hosted runners and pull-request triggers are disabled; CI performs no package installation.
+- Added a read-only CI check resolving all required package manifests and their transitive dependencies from the physical host's cached official Arch repositories; no database refresh or installation is performed.
+- Installer remains disabled until fresh-install, repeat-run, storage-safety and physical-hardware gates pass.
 
-## Fresh-install validation
+- Added Easy Effects background-mode autostart with duplicate-process protection and a DMS graphical enable/disable control.
 
-Run on a fresh minimal Arch installation. Record machine inventory, package versions, command output, screenshots of key graphical workflows, and test results.
+- Added read-only wallpaper-library discovery on the physical Arch runner; it checks the secondary volume is mounted, confirms its expected UUID, and counts only plausible wallpaper/background directories without changing the disk or DMS state.
 
-1. Minimal Arch detection and supported architecture checks.
-2. Package source resolution: official repositories only, no AUR.
-3. Installer dry-run, cancellation, repeat run, failure behavior, and recovery.
-4. Storage inventory; confirm no formatting, partitioning, erase or personal-file changes.
-5. Hyprland startup, DMS shell, SDDM login, Polkit, portal behavior.
-6. NetworkManager, BlueZ, PipeWire and WirePlumber.
-7. Native application launch and workspace assignments.
-8. Thunar archive extraction/creation for ZIP and 7z, conflicts, Trash and safe eject.
-9. Swayimg fullscreen, original 100% scaling, neighbor navigation, keyboard/mouse zoom, view-only rotation, slideshow interval/order/loop and information overlay.
-10. Papers search, navigation, annotations saved as a new copy, printing, selected text, PDF links and saved reading position.
-11. OCR: open a scanned PDF in gImageReader, choose hOCR/PDF mode and the appropriate Tesseract language(s), export with PDF with invisible text overlay to a new filename, verify Find and text selection/copy in Papers, and confirm the source PDF remains byte-identical.
-12. Hyprshot region selector saves PNG and copies the same image to the clipboard.
-13. DMS clipboard persistence/privacy, notifications and shortcut editor.
-14. Audio profiles, device connect/disconnect prompts, media keys and application audio.
-15. Matugen palette propagation, Papirus user-level overlay, cursor and font consistency.
-16. Update check and approval flow; preflight failure stops safely; pre-update Timeshift snapshot; full upgrade only; no automatic reboot.
-17. No idle lock/screen blanking/monitor power-off/suspend/hibernate.
-18. Timeshift restore and configuration rollback tested without touching personal file backups.
-19. GameMode activates only for supported game sessions; no MangoHud.
-20. Actual AMD hardware benchmark/stability/thermal validation.
+- Added a first-run DMS wallpaper initializer that creates a 100-link user catalogue and enables sequential 60-second wallpaper cycling only when the approved data volume provides at least 100 local images. It preserves originals and existing DMS session state; the currently discovered library contains 48 supported files, so initial seeding is skipped safely.
 
-## Physical hardware gate
+- Added a dry-run-first, explicit-allowlist storage mount helper for the approved ext4 data SSD. It preserves existing contents, rejects conflicts and root/boot devices, backs up fstab before apply, and uses `defaults,nofail`.
 
-A VM can help with syntax or broad functional tests but cannot be the only compatibility evidence. Validate on the actual supported AMD hardware after the user performs the fresh Arch installation.
+- Owner-machine CI run #143 passed end-to-end after the storage helper fixture corrections; added a read-only live data-disk mount preview to subsequent owner-machine CI runs.
 
-## Evidence format
+- Confirmed the physical SSD already has the approved UUID/mountpoint and a compatible nofail fstab entry. The storage helper now preserves extra safe options such as `noatime` and `x-systemd.device-timeout=10s` instead of forcing an unnecessary rewrite.
+- Added the official-Arch gImageReader GTK + Tesseract workflow for on-demand Portuguese/English OCR, with a separate searchable PDF export that uses an invisible text overlay. The source document is preserved; graphical acceptance remains pending.
+- Extended owner-machine CI to resolve hardware-conditional graphics packages, including the AMD graphics stack, from official Arch metadata without refreshing databases or installing packages.
+- Fixed the first-wallpaper session path when the source image uses an uppercase extension; the generated catalogue normalizes extensions to lowercase, and a mixed-case regression test now covers the match.
+- Added XF86 media controls for previous/play/next, PipeWire mute, and clamped 5% volume adjustment through DMS-managed shortcuts; CI now checks the bindings while physical Fn-row event validation remains a release gate.
 
-For each test record:
-- Date and environment.
-- Exact package versions / repository.
-- Test steps and expected result.
-- Observed result and evidence.
-- Pass, fail, or blocked.
-- Repair commit, if applicable.
+- Switched media, mute and volume shortcuts to DMS 2.1's documented native MPRIS/audio IPC, avoiding a parallel direct control path and keeping device controls integrated with the shell.
 
-A GitHub commit or successful installer exit code is not proof of desktop functionality or hardware stability.
+- Removed the redundant `playerctl` dependency after switching media keys to DMS's native MPRIS IPC.
+
+- Switched media playback, mute and 5% volume shortcuts to DMS 2.1's documented native MPRIS/audio IPC; removed the redundant `playerctl` dependency.
+- Added non-root fresh Arch metadata validation: official core/extra/multilib repository database archives are downloaded over HTTPS into disposable temporary pacman DB/cache paths and resolved without changing the host's pacman state or installing packages.
