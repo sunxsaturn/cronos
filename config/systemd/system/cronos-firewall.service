@@ -1,0 +1,17 @@
+[Unit]
+Description=Cronos default-deny inbound firewall
+Documentation=https://wiki.archlinux.org/title/Nftables
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target
+After=local-fs.target systemd-modules-load.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/bin/nft --check --file /etc/cronos/firewall.nft
+ExecStart=/usr/bin/nft --file /etc/cronos/firewall.nft
+ExecStop=/usr/bin/nft delete table inet cronos_filter
+
+[Install]
+WantedBy=multi-user.target
