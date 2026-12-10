@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+RULES="$ROOT/config/hypr/dms/windowrules.lua"
+AUTOSTART="$ROOT/config/autostart"
+fail() { printf 'Window behavior test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
+
+[[ -f "$RULES" ]] || fail "DMS window rules are missing"
+grep -Fq 'workspace = "1 silent"' "$RULES" || fail "workspace 1 must open silently"
+grep -Fq 'workspace = "2 silent"' "$RULES" || fail "workspace 2 must open silently"
+grep -Fq 'class = "^(firefox)$"' "$RULES" || fail "Firefox workspace rule is missing"
+grep -Fq 'class = "^(Spotify|spotify)$"' "$RULES" || fail "Spotify workspace rule is missing"
+grep -Fq 'class = "^(steam|steam_app_[0-9]+)$"' "$RULES" || fail "Steam workspace rule is missing"
+grep -Fq 'class = "^(discord|Discord)$"' "$RULES" || fail "Discord workspace rule is missing"
+pass "Firefox/Spotify and Steam/Discord workspace assignments stay silent"
+
+grep -Fq 'name = "cronos-papers-document-tabs"' "$RULES" || fail "Papers tab grouping rule is missing"
+grep -Fq 'class = "^(org\\.gnome\\.Papers)$"' "$RULES" || fail "Papers window class match is missing"
+grep -Fq 'group = "set"' "$RULES" || fail "Papers windows are not grouped"
+pass "Papers document windows use native Hyprland window grouping as the tabs fallback"
+
+grep -Fq 'modal = true' "$RULES" || fail "modal dialogs should float"
+grep -Fq 'center = true' "$RULES" || fail "modal dialogs should be centered"
+for app in firefox spotify steam discord easyeffects; do
+  [[ -s "$AUTOSTART/cronos-$app.desktop" ]] || fail "the $app autostart entry is missing"
+done
+pass "the approved application autostart entries are present"
+
+printf '\nWindow behavior tests: PASS\n'
