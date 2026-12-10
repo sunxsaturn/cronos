@@ -80,7 +80,32 @@ case "$action" in
     ;;
 esac
 XFCONF
-chmod +x "$TEMP_ROOT/bin/Hyprland" "$TEMP_ROOT/bin/dms" "$TEMP_ROOT/bin/systemctl" "$TEMP_ROOT/bin/thunar" "$TEMP_ROOT/bin/xfconf-query"
+cat > "$TEMP_ROOT/bin/hyprcursor-util" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+source_dir=""
+output_dir=""
+while (($#)); do
+  case "$1" in --create) source_dir="$2"; shift 2 ;; --output) output_dir="$2"; shift 2 ;; *) shift ;; esac
+done
+mkdir -p "$output_dir/create_Cronos-Dynamic-Cursor"
+cp -a "$source_dir/manifest.hl" "$output_dir/create_Cronos-Dynamic-Cursor/"
+cp -a "$source_dir/hyprcursors" "$output_dir/create_Cronos-Dynamic-Cursor/"
+STUB
+cat > "$TEMP_ROOT/bin/rsvg-convert" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+output=""
+while (($#)); do case "$1" in --output) output="$2"; shift 2 ;; *) shift ;; esac; done
+printf 'mock-png\\n' > "$output"
+STUB
+cat > "$TEMP_ROOT/bin/xcursorgen" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+output="${@: -1}"
+printf 'mock-xcursor\\n' > "$output"
+STUB
+chmod +x "$TEMP_ROOT/bin/Hyprland" "$TEMP_ROOT/bin/dms" "$TEMP_ROOT/bin/systemctl" "$TEMP_ROOT/bin/thunar" "$TEMP_ROOT/bin/xfconf-query" "$TEMP_ROOT/bin/hyprcursor-util" "$TEMP_ROOT/bin/rsvg-convert" "$TEMP_ROOT/bin/xcursorgen"
 
 HOME="$TEMP_ROOT/home" \
 XDG_CONFIG_HOME="$TEMP_ROOT/home/.config" \
@@ -90,6 +115,8 @@ CRONOS_WALLPAPER_SOURCE="$TEMP_ROOT/not-mounted/Wallpapers Sun" \
 CRONOS_TEST_LOG="$TEMP_ROOT/commands.log" \
 CRONOS_XFCONF_QUERY="$TEMP_ROOT/bin/xfconf-query" \
 MOCK_XFCONF_DIR="$TEMP_ROOT/home/.local/state/mock-xfconf" \
+CRONOS_CURSOR_TEST_MODE=1 \
+CRONOS_CURSOR_TEST_PALETTE_PATH="$TEMP_ROOT/sddm-palette.json" \
 PATH="$TEMP_ROOT/bin:$PATH" \
   bash "$SCRIPT" > "$TEMP_ROOT/output.log"
 
@@ -141,6 +168,14 @@ grep -Fq 'WantedBy=hyprland-session.target' "$TEMP_ROOT/home/.config/systemd/use
   fail "DMS safety service is not attached to the Hyprland session target"
 [[ -x "$TEMP_ROOT/home/.local/libexec/cronos/generate-papirus-overlay.sh" ]] ||
   fail "Matugen Papirus generator was not deployed into the user libexec directory"
+[[ -x "$TEMP_ROOT/home/.local/libexec/cronos/generate-cronos-cursor.sh" ]] ||
+  fail "Matugen dynamic cursor generator was not deployed into the user libexec directory"
+[[ -s "$TEMP_ROOT/home/.local/share/icons/Cronos-Dynamic-Cursor/manifest.hl" ]] ||
+  fail "generated Hyprcursor theme is missing"
+[[ -s "$TEMP_ROOT/home/.local/share/icons/Cronos-Dynamic-Cursor/cursors/left_ptr" ]] ||
+  fail "generated XCursor pointer is missing"
+[[ -s "$TEMP_ROOT/sddm-palette.json" ]] ||
+  fail "SDDM palette snapshot was not published"
 [[ -s "$TEMP_ROOT/home/.config/matugen/templates/cronos-icon-palette.json" ]] ||
   fail "Matugen Cronos icon palette template was not deployed"
 [[ -s "$TEMP_ROOT/home/.config/matugen/config.toml" ]] ||
@@ -205,7 +240,7 @@ for key, value in expected.items():
     if settings.get(key) != value:
         raise SystemExit(f"DMS theme integration mismatch for {key}: {settings.get(key)!r}")
 cursor = settings.get("cursorSettings", {})
-if cursor.get("theme") != "Vimix-cursors" or cursor.get("size") != 24:
+if cursor.get("theme") != "Cronos-Dynamic-Cursor" or cursor.get("size") != 24:
     raise SystemExit("DMS native cursor settings do not match the Cronos cursor theme")
 for key in ("matugenTemplateGtk", "matugenTemplateHyprland", "matugenTemplateQt6ct", "matugenTemplateQtengine", "matugenTemplateFirefox", "matugenTemplateKitty"):
     if settings.get(key) is not True:
