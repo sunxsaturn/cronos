@@ -48,6 +48,7 @@ PACMAN_CONF_BIN="${CRONOS_INSTALL_PACMAN_CONF:-/usr/bin/pacman-conf}"
 FINDMNT_BIN="${CRONOS_INSTALL_FINDMNT:-/usr/bin/findmnt}"
 PYTHON_BIN="${CRONOS_INSTALL_PYTHON:-/usr/bin/python}"
 FRESH_CHECK_SCRIPT="${CRONOS_INSTALL_FRESH_CHECK_SCRIPT:-$ROOT/scripts/check-fresh-official-packages.sh}"
+LOGIN_SHELL_SCRIPT="$ROOT/scripts/configure-login-shell.sh"
 PACMAN_CONF_FILE="${CRONOS_INSTALL_PACMAN_CONF_FILE:-/etc/pacman.conf}"
 STATE_DIR="${CRONOS_INSTALL_STATE_DIR:-/var/lib/cronos}"
 STATE_FILE="${CRONOS_INSTALL_STATE_FILE:-$STATE_DIR/install-state.json}"
@@ -63,6 +64,7 @@ if [[ "$TEST_MODE" != "1" ]]; then
      "$PYTHON_BIN" == "/usr/bin/python" &&
      "$STAT_BIN" == "/usr/bin/stat" &&
      "$FRESH_CHECK_SCRIPT" == "$ROOT/scripts/check-fresh-official-packages.sh" &&
+     "$LOGIN_SHELL_SCRIPT" == "$ROOT/scripts/configure-login-shell.sh" &&
      "$PACMAN_CONF_FILE" == "/etc/pacman.conf" &&
      "$STATE_DIR" == "/var/lib/cronos" &&
      "$STATE_FILE" == "/var/lib/cronos/install-state.json" &&
@@ -79,6 +81,8 @@ for command_name in "$PACMAN_BIN" "$PACMAN_CONF_BIN" "$FINDMNT_BIN" "$PYTHON_BIN
 done
 [[ -f "$FRESH_CHECK_SCRIPT" && ! -L "$FRESH_CHECK_SCRIPT" ]] ||
   fail "the fresh official package checker is missing or unsafe."
+[[ -f "$LOGIN_SHELL_SCRIPT" && ! -L "$LOGIN_SHELL_SCRIPT" ]] ||
+  fail "the guarded Zsh login-shell helper is missing or unsafe."
 [[ -r /etc/os-release ]] || fail "cannot verify the operating system."
 # shellcheck disable=SC1091
 source /etc/os-release
@@ -86,6 +90,10 @@ source /etc/os-release
 [[ "$(uname -m)" == "x86_64" ]] || fail "Cronos supports Arch Linux x86_64 only."
 [[ "$EUID" -eq 0 || "$MODE" == "dry-run" ]] ||
   fail "--apply requires root. Run the installer through sudo after reviewing its preview."
+if [[ "$MODE" == "apply" && "$TEST_MODE" != "1" ]]; then
+  [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]] ||
+    fail "run package apply through sudo from the intended desktop account; root/system accounts are not changed."
+fi
 
 [[ -f "$PACMAN_CONF_FILE" && ! -L "$PACMAN_CONF_FILE" && -r "$PACMAN_CONF_FILE" ]] ||
   fail "pacman.conf is missing, unreadable, or a symlink; it was preserved."
@@ -339,6 +347,10 @@ fi
 say "Installing the approved official package set with a full system upgrade"
 "$PACMAN_BIN" --sync --refresh --sysupgrade --needed "${packages[@]}" ||
   fail "the full pacman package transaction failed. No automatic package removal or rollback was attempted; resolve pacman errors before continuing."
+
+say "Setting the invoking desktop user\047s login shell to Zsh"
+CRONOS_INSTALLER_APPROVED=1 bash "$LOGIN_SHELL_SCRIPT" --apply --yes ||
+  fail "the official packages were installed, but the intended desktop user\047s Zsh login shell could not be configured. The completion marker was not written; review the account and shell allowlist before retrying."
 
 # Write a small completion marker only after pacman confirms the whole transaction.
 [[ ! -L "$STATE_DIR" && -d "$STATE_DIR" ]] || fail "the Cronos state directory changed unexpectedly."
