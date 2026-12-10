@@ -125,6 +125,28 @@ case "$extension" in
   jpg|jpeg|png|webp|bmp) ;;
   *) fail "unsupported SDDM wallpaper format '.$extension'; use JPG, PNG, WebP, or BMP." ;;
 esac
+"$PYTHON_BIN" - "$SOURCE_REAL" "$extension" <<'PY'
+import sys
+
+path, extension = sys.argv[1:3]
+try:
+    with open(path, "rb") as image:
+        header = image.read(16)
+except OSError as exc:
+    print(f"cronos SDDM wallpaper snapshot: cannot read image header: {exc}", file=sys.stderr)
+    raise SystemExit(1)
+
+valid = {
+    "jpg": header.startswith(bytes.fromhex("ffd8ff")),
+    "jpeg": header.startswith(bytes.fromhex("ffd8ff")),
+    "png": header.startswith(bytes.fromhex("89504e470d0a1a0a")),
+    "webp": len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP",
+    "bmp": header.startswith(b"BM"),
+}
+if not valid.get(extension, False):
+    print(f"cronos SDDM wallpaper snapshot: the file contents do not match its .{extension} extension.", file=sys.stderr)
+    raise SystemExit(1)
+PY
 
 TARGET="$TARGET_DIR/background"
 printf 'Current DMS wallpaper: %s\n' "$SOURCE_REAL"
