@@ -119,6 +119,11 @@ bash "$ROOT/scripts/configure-dms-wallpapers.sh"
 # hyprland-session.target to dms.service; do not enable dms.service globally.
 dms systemd enable --compositor hyprland
 
+# The first-run power/screen safety policy is a one-shot service ordered after
+# DMS. Enable it only for the Hyprland session target; it is never a global
+# lingering service and existing DMS profiles are not rewritten.
+systemctl --user enable cronos-dms-safety-defaults.service
+
 # Reload user units so the deployed XDG-autostart target drop-in is recognized.
 systemctl --user daemon-reload
 
