@@ -1,0 +1,8 @@
+[SddmGreeterTheme]
+Name=Cronos
+Description=Minimal dark greeter with a translucent login panel and wallpaper snapshot support.
+Author=Cronos Project
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
