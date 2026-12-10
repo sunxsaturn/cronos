@@ -294,6 +294,8 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   # not change the already-enabled multilib configuration.
   before="$(sha256sum "$APPLY_ROOT/etc/pacman.conf" | awk '{print $1}')"
   before_marker="$(sha256sum "$APPLY_ROOT/state/install-state.json" | awk '{print $1}')"
+  before_shell="$(sha256sum "$APPLY_ROOT/passwd" | awk '{print $1}')"
+  before_usermod_log="$(sha256sum "$APPLY_ROOT/usermod.log" | awk '{print $1}')"
   unshare --user --map-root-user -- env \
     PATH="$BIN:$PATH" \
     MOCK_PACMAN_LOG="$APPLY_ROOT/repeat.log" \
@@ -316,6 +318,8 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   [[ "$(stat -c %a "$APPLY_ROOT/state/install-state.json")" == 644 ]] || fail "repeat installation changed marker permissions"
   after_marker="$(sha256sum "$APPLY_ROOT/state/install-state.json" | awk '{print $1}')"
   [[ "$before_marker" == "$after_marker" ]] || fail "repeat installation changed the completion marker"
+  [[ "$before_shell" == "$(sha256sum "$APPLY_ROOT/passwd" | awk '{print $1}')" ]] || fail "repeat installation changed the login shell"
+  [[ "$before_usermod_log" == "$(sha256sum "$APPLY_ROOT/usermod.log" | awk '{print $1}')" ]] || fail "repeat installation rewrote the login shell"
   grep -Fq 'Existing completed Cronos install-state marker preserved' "$TMP/repeat.log" || fail "repeat install did not report marker preservation"
   pass "repeat package installation preserves the existing completion marker and multilib config"
 
