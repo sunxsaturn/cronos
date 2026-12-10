@@ -209,17 +209,19 @@ fi
 
 [[ ! -e "$STATE_DIR" || ( -d "$STATE_DIR" && ! -L "$STATE_DIR" ) ]] ||
   fail "the Cronos state directory is not a real directory; it was preserved."
-if [[ -e "$STATE_DIR" ]]; then
-  [[ "$("$STAT_BIN" -c %u -- "$STATE_DIR")" == "0" ]] ||
-    fail "the existing Cronos state directory is not root-owned; it was preserved."
-  state_mode="$("$STAT_BIN" -c %a -- "$STATE_DIR")"
-  [[ "$state_mode" =~ ^[0-7]{3,4}$ ]] && (( (8#$state_mode & 0022) == 0 )) ||
-    fail "the existing Cronos state directory is writable by group/others; it was preserved."
-fi
-[[ ! -L "$LOCK_FILE" ]] || fail "the Cronos package lock path is a symlink; it was preserved."
-if [[ -e "$LOCK_FILE" ]]; then
-  [[ -f "$LOCK_FILE" && "$("$STAT_BIN" -c %u -- "$LOCK_FILE")" == "0" ]] ||
-    fail "the existing Cronos package lock file is not root-owned; it was preserved."
+if [[ "$MODE" == "apply" ]]; then
+  if [[ -e "$STATE_DIR" ]]; then
+    [[ "$("$STAT_BIN" -c %u -- "$STATE_DIR")" == "0" ]] ||
+      fail "the existing Cronos state directory is not root-owned; it was preserved."
+    state_mode="$("$STAT_BIN" -c %a -- "$STATE_DIR")"
+    [[ "$state_mode" =~ ^[0-7]{3,4}$ ]] && (( (8#$state_mode & 0022) == 0 )) ||
+      fail "the existing Cronos state directory is writable by group/others; it was preserved."
+  fi
+  [[ ! -L "$LOCK_FILE" ]] || fail "the Cronos package lock path is a symlink; it was preserved."
+  if [[ -e "$LOCK_FILE" ]]; then
+    [[ -f "$LOCK_FILE" && "$("$STAT_BIN" -c %u -- "$LOCK_FILE")" == "0" ]] ||
+      fail "the existing Cronos package lock file is not root-owned; it was preserved."
+  fi
 fi
 
 if [[ "$CONFIRM_YES" -eq 0 ]]; then
