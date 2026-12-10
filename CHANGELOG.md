@@ -1,5 +1,7 @@
 # Changelog
 
+- Added the two explicitly approved Flathub fallbacks missing from the original application manifest: Heroic Games Launcher and Whatsie. Added a separate dry-run-first, per-user installer that preserves mismatched remotes, verifies the official Flathub URL, keeps GPG verification enabled, requires explicit approval and skips already-installed apps. Native Arch package resolution excludes Flathub IDs.
+
 - Owner-machine CI run #487 passed on the physical Arch runner after adding unattended-apply approval gates. Privileged/configuration helpers reject `--yes` unless the top-level installer has already obtained explicit approval; production paths/tools are fixed and isolated test overrides remain confined to test mode. The run also passed the dynamic storage and Thunar/Volman regression tests plus the complete existing suite; no packages or host configuration were changed.
 - Owner-machine CI run #452 passed all workflow steps on the registered physical Arch runner; the dynamic-storage and Thunar Volman changes passed their regression tests, and the live storage preview preserved the mounted data SSD without changing host state.
 - Replaced the former single-SSD storage allowlist with a dry-run-first dynamic local-volume planner. It uses UUID-based stable mountpoints, preserves existing mounts, excludes removable/unsupported/ambiguous devices, and applies only with explicit root approval and a backed-up atomic fstab update. Fresh-install multi-disk validation remains pending.
