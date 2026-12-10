@@ -66,6 +66,16 @@ grep -Fq 'cronos-sddm-wallpaper' "$TEMP_ROOT/home/.local/share/applications/cron
   fail "graphical SDDM wallpaper entry does not launch its guided helper"
 [[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ]] ||
   fail "DMS safety service was not installed in the user unit directory"
+[[ -x "$TEMP_ROOT/home/.local/libexec/cronos/generate-papirus-overlay.sh" ]] ||
+  fail "Matugen Papirus generator was not deployed into the user libexec directory"
+[[ -s "$TEMP_ROOT/home/.config/matugen/templates/cronos-icon-palette.json" ]] ||
+  fail "Matugen Cronos icon palette template was not deployed"
+[[ -s "$TEMP_ROOT/home/.config/matugen/config.toml" ]] ||
+  fail "Matugen Cronos icon integration was not configured"
+[[ -s "$TEMP_ROOT/home/.local/share/icons/Cronos-Papirus-Dark/index.theme" ]] ||
+  fail "generated Cronos Papirus icon theme is missing"
+grep -Fq '[templates.cronos-icon-palette]' "$TEMP_ROOT/home/.config/matugen/config.toml" ||
+  fail "Matugen post-hook template was not registered"
 pass "DMS session setup installs its helper and service without root access"
 pass "DMS setup, compositor-session integration and user unit reload run in order"
 [[ -f "$TEMP_ROOT/home/.local/state/cronos/dms-safety-defaults.pending" ]] ||
