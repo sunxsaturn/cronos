@@ -129,8 +129,6 @@ jobs:
 
       - name: Test guarded final-stage SDDM enablement
         run: bash tests/test-enable-sddm.sh
-      - name: Test final SDDM enablement for the next boot
-        run: bash tests/test-enable-sddm.sh
 
       - name: Validate the SDDM QML theme when its Qt6 tooling is available
         run: |
