@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 SCRIPT="$ROOT/scripts/create-install-snapshot.sh"
-TMP="$(mktemp "${TMPDIR:-/tmp}/cronos-install-snapshot-test.XXXXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-install-snapshot-test.XXXXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
 fail() { printf 'Install snapshot test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
