@@ -66,3 +66,5 @@ All notable cronos changes will be documented here.
 - Added a guarded official-Arch package bootstrap: AMD/ext4 host checks, fresh official package/dependency resolution, safe multilib enablement with a private pacman.conf backup, one explicitly approved full system upgrade/install transaction, and a completion marker for repeat runs. Added mocked regression coverage; the public installer remains fail-closed until the complete fresh-install gate passes.
 
 - Added a guarded NetworkManager/Bluetooth service setup transaction with existing-manager conflict detection, exact service-state preservation and rollback after partial failure. SDDM remains a separately validated final login-stage operation; owner-machine CI covers mocked setup, idempotency and rollback.
+
+- Enabled the one-time DMS power/screen safety helper under `hyprland-session.target` after DMS session integration, and added regression coverage that confirms the helper is activated only with the compositor session.
