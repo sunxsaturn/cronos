@@ -12,6 +12,12 @@ pass() { printf 'PASS: %s\n' "$*"; }
 [[ -f "$ROOT/scripts/configure-storage-mounts.py" ]] || fail "dynamic storage configurator is missing"
 [[ -f "$ROOT/scripts/install-flatpak-fallbacks.sh" ]] || fail "guarded Flathub fallback installer is missing"
 [[ -f "$ROOT/scripts/accept-cronos.sh" ]] || fail "automatic acceptance helper is missing"
+for obsolete_runner in setup-self-hosted-runner.sh setup-self-hosted-runner-v2.sh setup-self-hosted-runner-v3.sh setup-self-hosted-runner-v4.sh setup-self-hosted-runner-v5.sh setup-self-hosted-runner-v6.sh; do
+  [[ ! -e "$ROOT/scripts/$obsolete_runner" ]] ||
+    fail "superseded runner installer must not be shipped: $obsolete_runner"
+done
+[[ -f "$ROOT/scripts/setup-self-hosted-runner-v7.sh" ]] ||
+  fail "the single supported user-level runner installer is missing"
 [[ ! -e "$ROOT/config/storage-mounts.local.tsv" ]] || fail "obsolete single-drive storage allowlist must not return"
 [[ -f "$MANIFEST_DIR/README.md" ]] || fail "manifest documentation is missing"
 
