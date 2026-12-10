@@ -56,6 +56,7 @@ cat > "$DEFAULT" <<'JSON'
 JSON
 
 run_setup() {
+  CRONOS_TIMESHIFT_TEST_MODE=1 \
   CRONOS_TIMESHIFT_FINDMNT="$BIN/findmnt" \
   CRONOS_TIMESHIFT_CONFIG="$CONFIG" \
   CRONOS_TIMESHIFT_DEFAULT_CONFIG="$DEFAULT" \
@@ -69,6 +70,17 @@ grep -Fq 'Scheduled snapshots: disabled' <<< "$preview" || fail "preview did not
 grep -Fq 'Excluded: /home, /root, /mnt, /media' <<< "$preview" || fail "preview omitted personal/external data exclusions"
 [[ ! -e "$CONFIG" ]] || fail "dry-run created the system configuration"
 pass "dry-run plans root-only RSYNC configuration without creating files"
+
+if env -u CRONOS_TIMESHIFT_TEST_MODE bash "$SCRIPT" --apply --yes > "$TMP/unapproved-yes.log" 2>&1; then
+  fail "--yes bypassed the explicit installer approval gate"
+fi
+grep -Fq -- "--yes is reserved for the top-level installer" "$TMP/unapproved-yes.log" ||
+  fail "unattended Timeshift approval refusal was not reported"
+if CRONOS_TIMESHIFT_TEST_MODE=0 CRONOS_TIMESHIFT_CONFIG="$TMP/override.json" bash "$SCRIPT" --dry-run > "$TMP/production-path.log" 2>&1; then
+  fail "production Timeshift path override was accepted"
+fi
+grep -Fq "production Timeshift paths and helper binaries are fixed" "$TMP/production-path.log" ||
+  fail "production Timeshift path refusal was not reported"
 
 if MOCK_ROOT_FSTYPE=btrfs run_setup --dry-run >"$TMP/btrfs.log" 2>&1; then
   fail "Btrfs root was accepted"
