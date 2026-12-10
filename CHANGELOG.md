@@ -50,3 +50,5 @@ All notable cronos changes will be documented here.
 - Added a dry-run-first Timeshift initializer that targets only the ext4 root UUID, disables scheduled snapshots, excludes home and mounted data, preserves existing configurations, and requires explicit root confirmation to create a new config. Added mocked regression tests and owner-machine CI coverage; real snapshot/restore remains a release gate.
 
 - Added a DMS application launcher for Timeshift initialization. DMS session setup deploys the root-confirmed helper and desktop entry without automatically changing system configuration; launcher validation is included in physical-runner CI.
+
+- Added the original Cronos Qt6 SDDM greeter, a non-destructive root-only theme installer, and a DMS launcher for manually refreshing a private login-wallpaper snapshot. The snapshot helper restricts sources to the user's home or approved SSD UUID and preserves original images; owner-machine regression tests cover the safety boundaries. Real greeter preview/login remains a release gate.
