@@ -34,6 +34,8 @@ Cronos also includes a guarded default-deny nftables firewall policy. Its previe
 
 The package bootstrap transaction now resolves official package metadata, detects the supported AMD target, enables only official multilib when needed, and uses one explicitly approved full Arch upgrade/install operation. It has a read-only preview and automated rollback/safety tests; the public installer stays disabled until fresh-install validation. See [the installation guide](docs/INSTALLATION.md).
 
+A separate base-service transaction enables NetworkManager and Bluetooth only after explicit approval. It refuses to layer over another active network manager and rolls back only services it changed. SDDM is intentionally left for the final login stage. See [the base-service guide](docs/BASE_SERVICES.md).
+
 The full approved choices and implementation boundaries are recorded in [the project specification](docs/PROJECT_SPEC.md), [decisions log](docs/DECISIONS.md), and [compatibility notes](docs/COMPATIBILITY.md).
 
 ## Installation command (reserved for the validated release)
