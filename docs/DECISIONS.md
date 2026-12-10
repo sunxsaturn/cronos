@@ -50,7 +50,7 @@ This file records decisions made in the project quiz and follow-up messages. It 
 | 42 | Exclude app-marked sensitive clipboard entries where the source app exposes that metadata. |
 | 43 | No GameMode or MangoHud; retain only Steam and the required official graphics/audio compatibility stack. This later explicit preference supersedes the earlier GameMode selection. |
 | 44 | Compact monitoring for CPU/RAM and GPU when supported; no persistent overlay or unnecessary daemon. |
-| 45 | No graphical software store; install selected apps directly. Official Arch first, Flatpak fallback only, no AUR. |
+| 45 | No graphical software store; install selected apps directly. Official Arch first, no AUR. Heroic Games Launcher and Whatsie are the only approved Flathub fallbacks, installed per-user with explicit approval and no automatic Flatpak updates. |
 | 46 | Firefox stable with balanced privacy: Standard Enhanced Tracking Protection, sensible defaults and supported HTTPS protections. |
 | 47 | DMS unified search across accessible files/system/mounted directories using native providers; avoid unnecessary continuous indexing and never modify files. |
 
