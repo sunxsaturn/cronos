@@ -162,7 +162,7 @@ find "$stage" -type f -exec chmod 0644 {} +
 
 config_temp="$(mktemp "$CONFIG_DIR/.50-cronos-theme.XXXXXXXX")" ||
   fail "could not create an SDDM configuration staging file."
-printf '[Theme]\nCurrent=cronos\n' > "$config_temp"
+printf '[Theme]\nCurrent=cronos\nCursorTheme=Vimix-cursors\nCursorSize=24\n' > "$config_temp"
 chown root:root "$config_temp"
 chmod 0644 "$config_temp"
 

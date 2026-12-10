@@ -8,6 +8,32 @@ Rectangle {
     color: "#080b13"
 
     property int sessionIndex: sessionSelector.index
+    property color accentColor: "#9bbcff"
+    property color accentTextColor: "#101a2c"
+    property color accentOutlineColor: "#eff4ff"
+
+    function isValidHexColor(value) {
+        return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
+    }
+
+    function loadAccentPalette() {
+        var paletteRequest = new XMLHttpRequest()
+        try {
+            paletteRequest.open("GET", "file:///tmp/cronos-sddm-palette.json", false)
+            paletteRequest.send()
+            if (paletteRequest.status !== 0 && paletteRequest.status !== 200)
+                return
+            var palette = JSON.parse(paletteRequest.responseText)
+            if (isValidHexColor(palette.accent))
+                root.accentColor = palette.accent
+            if (isValidHexColor(palette.accentText))
+                root.accentTextColor = palette.accentText
+            if (isValidHexColor(palette.outline))
+                root.accentOutlineColor = palette.outline
+        } catch (error) {
+            // Keep the built-in accessible fallback if the palette is missing or invalid.
+        }
+    }
 
     TextConstants { id: textConstants }
 
@@ -149,7 +175,7 @@ Rectangle {
                         radius: 10
                         color: "#6610182a"
                         border.width: userField.activeFocus ? 2 : 1
-                        border.color: userField.activeFocus ? "#9bbcff" : "#447f91b2"
+                        border.color: userField.activeFocus ? root.accentColor : "#447f91b2"
 
                         TextInput {
                             id: userField
@@ -159,7 +185,7 @@ Rectangle {
                             verticalAlignment: TextInput.AlignVCenter
                             color: "#f5f7ff"
                             selectedTextColor: "#07101e"
-                            selectionColor: "#9bbcff"
+                            selectionColor: root.accentColor
                             font.pixelSize: 16
                             text: userModel.lastUser
                             activeFocusOnTab: true
@@ -184,7 +210,7 @@ Rectangle {
                         radius: 10
                         color: "#6610182a"
                         border.width: passwordField.activeFocus ? 2 : 1
-                        border.color: passwordField.activeFocus ? "#9bbcff" : "#447f91b2"
+                        border.color: passwordField.activeFocus ? root.accentColor : "#447f91b2"
 
                         TextInput {
                             id: passwordField
@@ -194,7 +220,7 @@ Rectangle {
                             verticalAlignment: TextInput.AlignVCenter
                             color: "#f5f7ff"
                             selectedTextColor: "#07101e"
-                            selectionColor: "#9bbcff"
+                            selectionColor: root.accentColor
                             font.pixelSize: 16
                             echoMode: TextInput.Password
                             activeFocusOnTab: true
@@ -264,14 +290,14 @@ Rectangle {
                     width: parent.width
                     height: 48
                     radius: 10
-                    color: "#dce8ff"
+                    color: root.accentColor
                     border.width: 1
-                    border.color: "#eff4ff"
+                    border.color: root.accentOutlineColor
 
                     Text {
                         anchors.centerIn: parent
                         text: textConstants.login
-                        color: "#101a2c"
+                        color: root.accentTextColor
                         font.pixelSize: 15
                         font.weight: Font.DemiBold
                     }
@@ -354,6 +380,7 @@ Rectangle {
     }
 
     Component.onCompleted: {
+        root.loadAccentPalette()
         if (userField.text.length === 0)
             userField.forceActiveFocus()
         else

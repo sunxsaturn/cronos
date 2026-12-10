@@ -51,6 +51,8 @@ grep -Fq 'color: "#c00b1020"' "$THEME/Main.qml" ||
   fail "the login panel is not translucent and dark"
 grep -Fq 'defaultBackground=background.svg' "$THEME/theme.conf" ||
   fail "the greeter fallback background is not configured"
+grep -Fq 'file:///tmp/cronos-sddm-palette.json' "$THEME/Main.qml" ||
+  fail "the greeter does not read the live non-sensitive Matugen palette"
 pass "original greeter includes masked authentication, session selection and translucent styling"
 
 preview="$(run_theme --dry-run)" || fail "safe SDDM theme dry-run failed"
@@ -147,6 +149,8 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
     fail "installed greeter source does not match the repository source"
   grep -Fqx '[Theme]' "$APPLY_DROPIN" || fail "new SDDM drop-in is missing its Theme section"
   grep -Fqx 'Current=cronos' "$APPLY_DROPIN" || fail "new SDDM drop-in did not select Cronos"
+  grep -Fqx 'CursorTheme=Vimix-cursors' "$APPLY_DROPIN" || fail "SDDM greeter fallback cursor theme is missing"
+  grep -Fqx 'CursorSize=24' "$APPLY_DROPIN" || fail "SDDM greeter cursor size is inconsistent"
   [[ "$(stat -c %a "$APPLY_DROPIN")" == 644 ]] || fail "SDDM drop-in permissions are not 0644"
   if find "$APPLY_THEMES" -mindepth 1 -maxdepth 1 -type d -name '.cronos-theme.*' | grep -q .; then
     fail "successful install left behind a temporary theme staging directory"
