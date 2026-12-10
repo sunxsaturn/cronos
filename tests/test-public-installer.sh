@@ -96,7 +96,7 @@ while True:
         break
     output.extend(chunk)
     if not input_sent and b"Install the missing bootstrap tools?" in output:
-        os.write(terminal, input_data.encode("utf-8"))
+        os.write(terminal, (input_data + "\n").encode("utf-8"))
         input_sent = True
 _, status = os.waitpid(pid, 0)
 text = output.decode("utf-8", errors="replace")
