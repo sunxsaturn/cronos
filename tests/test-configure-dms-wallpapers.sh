@@ -26,7 +26,8 @@ if [[ "$*" == "--json --source UUID=$EXPECTED_UUID --output TARGET" ]]; then
   printf '{"filesystems":[{"target":"%s"}]}\n' "$MOCK_AUTO_TARGET"
   exit 0
 fi
-[[ "$*" == "-rn -T $CRONOS_WALLPAPER_LIBRARY_ROOT -o UUID" ]] || exit 92
+expected_mount="${CRONOS_WALLPAPER_LIBRARY_ROOT:-$MOCK_AUTO_TARGET}"
+[[ "$*" == "-rn -T $expected_mount -o UUID" ]] || exit 92
 [[ "${MOCK_UUID:-}" == "${EXPECTED_UUID:-}" ]] || exit 1
 printf '%s\n' "$MOCK_UUID"
 MOCK
