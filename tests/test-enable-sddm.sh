@@ -66,6 +66,8 @@ case "$action" in
   set-default)
     printf '%s\n' "$*" >> "$MOCK_ACTIONS"
     printf '%s\n' "$2" > "$MOCK_DEFAULT"
+    rm -f -- "$MOCK_DEFAULT_TARGET_PATH"
+    ln -s -- "/usr/lib/systemd/system/$2" "$MOCK_DEFAULT_TARGET_PATH"
     ;;
   *) exit 94 ;;
 esac
@@ -94,6 +96,7 @@ run_enable() {
     MOCK_STATE_DIR="$dir/state" \
     MOCK_ACTIONS="$dir/actions.log" \
     MOCK_DEFAULT="$dir/default-target" \
+    MOCK_DEFAULT_TARGET_PATH="$dir/system/default.target" \
     CRONOS_SDDM_ENABLE_TEST_MODE=1 \
     CRONOS_SDDM_ENABLE_SYSTEMCTL="$BIN/systemctl" \
     CRONOS_SDDM_ENABLE_CONFIG="$CONFIG" \
@@ -165,6 +168,7 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
       MOCK_STATE_DIR="$dir/state" \
       MOCK_ACTIONS="$dir/actions.log" \
       MOCK_DEFAULT="$dir/default-target" \
+      MOCK_DEFAULT_TARGET_PATH="$dir/system/default.target" \
       CRONOS_SDDM_ENABLE_TEST_MODE=1 \
       CRONOS_SDDM_ENABLE_SYSTEMCTL="$BIN/systemctl" \
       CRONOS_SDDM_ENABLE_CONFIG="$CONFIG" \
@@ -217,6 +221,7 @@ MOCK
       MOCK_STATE_DIR="$FAILED/state" \
       MOCK_ACTIONS="$FAILED/actions.log" \
       MOCK_DEFAULT="$FAILED/default-target" \
+      MOCK_DEFAULT_TARGET_PATH="$FAILED/system/default.target" \
       CRONOS_SDDM_ENABLE_TEST_MODE=1 \
       CRONOS_SDDM_ENABLE_SYSTEMCTL="$FAIL_BIN/systemctl" \
       CRONOS_SDDM_ENABLE_CONFIG="$CONFIG" \
