@@ -24,9 +24,18 @@ for manifest in "$MANIFEST_DIR"/*.tsv; do
   while IFS=$'\t' read -r package repository status purpose || [[ -n "${package:-}" ]]; do
     ((line_number += 1))
     [[ -z "${package:-}" || "$package" == \#* || "$package" == package ]] && continue
-    [[ "$package" =~ ^[a-z0-9][a-z0-9@._+-]*$ ]] || fail "invalid package name at $manifest:$line_number"
-    case "$repository" in core|extra|multilib) ;; *) fail "non-official or unknown repository at $manifest:$line_number: $repository" ;; esac
-    case "$status" in required|optional|candidate|conditional) ;; *) fail "invalid package status at $manifest:$line_number: $status" ;; esac
+    if [[ "$(basename -- "$manifest")" == "flatpak.tsv" ]]; then
+      [[ "$package" =~ ^[a-z0-9]+(\.[a-z0-9-]+)+$ ]] ||
+        fail "invalid Flatpak application ID at $manifest:$line_number"
+      [[ "$repository" == "flathub" ]] ||
+        fail "Flatpak fallback must use the Flathub remote at $manifest:$line_number"
+      [[ "$status" == "required" ]] ||
+        fail "Flatpak fallback applications must be explicitly required at $manifest:$line_number"
+    else
+      [[ "$package" =~ ^[a-z0-9][a-z0-9@._+-]*$ ]] || fail "invalid package name at $manifest:$line_number"
+      case "$repository" in core|extra|multilib) ;; *) fail "non-official or unknown repository at $manifest:$line_number: $repository" ;; esac
+      case "$status" in required|optional|candidate|conditional) ;; *) fail "invalid package status at $manifest:$line_number: $status" ;; esac
+    fi
     [[ -n "${purpose:-}" ]] || fail "missing package purpose at $manifest:$line_number"
     [[ -z "${seen[$package]+x}" ]] || fail "duplicate package across manifests: $package"
     seen["$package"]="$manifest"
@@ -47,6 +56,9 @@ manifest_has() {
 }
 manifest_has runtime python core required || fail "the required official Core Python runtime is missing from runtime.tsv"
 manifest_has runtime sudo core required || fail "the required sudo privilege tool is missing from runtime.tsv"
+manifest_has runtime flatpak extra required || fail "the official Flatpak runtime is required for approved Flathub fallbacks"
+awk -F '\t' '$1 == "com.heroicgameslauncher.hgl" && $2 == "flathub" && $3 == "required" { heroic=1 } $1 == "com.ktechpit.whatsie" && $2 == "flathub" && $3 == "required" { whatsie=1 } END { exit !(heroic && whatsie) }' "$MANIFEST_DIR/flatpak.tsv" ||
+  fail "Heroic and Whatsie must remain documented Flathub fallbacks"
 manifest_has base shadow core required || fail "the required shadow account-management utilities are missing from base.tsv"
 manifest_has desktop qt6-svg extra required || fail "the Qt6 SVG plugin required by the SDDM fallback is missing"
 manifest_has desktop qt6-imageformats extra required || fail "the Qt6 WebP image plugin required by the SDDM snapshot workflow is missing"
