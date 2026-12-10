@@ -60,7 +60,7 @@ hex_color = match.group(1)
 rgb = tuple(int(hex_color[i:i+2], 16)/255 for i in (0,2,4))
 hue, saturation, value = colorsys.rgb_to_hsv(*rgb)
 degrees = hue * 360
-approved = any(a <= degrees <= b for a,b in ((0,10),(90,160),(190,255),(260,330),(345,360)))
+approved = any(a <= degrees <= b for a,b in ((0,8),(100,150),(200,255),(270,325),(352,360)))
 assert approved, f"unapproved hue {degrees}"
 assert not (10 < degrees < 90), "yellow/orange hue was not excluded"
 assert not (330 < degrees < 345), "unapproved orange-red hue was not excluded"
