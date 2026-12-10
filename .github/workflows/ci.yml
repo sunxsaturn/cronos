@@ -22,6 +22,9 @@ jobs:
     steps:
       - name: Check out trusted source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, Node 24
+        with:
+          persist-credentials: false
+          clean: true
 
       - name: Confirm the designated Arch machine
         run: |
