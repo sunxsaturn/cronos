@@ -36,18 +36,26 @@ UNIT_SOURCE="$ROOT/config/systemd/system/cronos-firewall.service"
 CONFIG_DIR="${CRONOS_FIREWALL_CONFIG_DIR:-/etc/cronos}"
 CONFIG_FILE="${CRONOS_FIREWALL_CONFIG_FILE:-$CONFIG_DIR/firewall.nft}"
 UNIT_FILE="${CRONOS_FIREWALL_UNIT_FILE:-/etc/systemd/system/cronos-firewall.service}"
-NFT_BIN="${CRONOS_FIREWALL_NFT:-nft}"
-SYSTEMCTL_BIN="${CRONOS_FIREWALL_SYSTEMCTL:-systemctl}"
-SYSTEMD_ANALYZE_BIN="${CRONOS_FIREWALL_SYSTEMD_ANALYZE:-systemd-analyze}"
+NFT_BIN="${CRONOS_FIREWALL_NFT:-/usr/bin/nft}"
+SYSTEMCTL_BIN="${CRONOS_FIREWALL_SYSTEMCTL:-/usr/bin/systemctl}"
+SYSTEMD_ANALYZE_BIN="${CRONOS_FIREWALL_SYSTEMD_ANALYZE:-/usr/bin/systemd-analyze}"
 
 for path in "$CONFIG_DIR" "$CONFIG_FILE" "$UNIT_FILE"; do
   [[ "$path" == /* ]] || fail "system paths must be absolute."
 done
 [[ "$CONFIG_FILE" == "$CONFIG_DIR/firewall.nft" ]] ||
   fail "the managed firewall path must be firewall.nft inside the Cronos config directory."
-[[ "$UNIT_FILE" == "/etc/systemd/system/cronos-firewall.service" ||
-   "${CRONOS_FIREWALL_ALLOW_TEST_PATHS:-0}" == "1" ]] ||
-  fail "the managed service destination must be /etc/systemd/system/cronos-firewall.service."
+ALLOW_TEST_PATHS="${CRONOS_FIREWALL_ALLOW_TEST_PATHS:-0}"
+if [[ "$ALLOW_TEST_PATHS" != "1" ]]; then
+  [[ "$CONFIG_DIR" == "/etc/cronos" &&
+     "$CONFIG_FILE" == "/etc/cronos/firewall.nft" &&
+     "$UNIT_FILE" == "/etc/systemd/system/cronos-firewall.service" ]] ||
+    fail "production firewall destinations are fixed to /etc/cronos and /etc/systemd/system."
+  [[ "$NFT_BIN" == "/usr/bin/nft" &&
+     "$SYSTEMCTL_BIN" == "/usr/bin/systemctl" &&
+     "$SYSTEMD_ANALYZE_BIN" == "/usr/bin/systemd-analyze" ]] ||
+    fail "production firewall tools must use the verified Arch system binaries."
+fi
 
 for command_name in realpath install mktemp ln rm mkdir rmdir cmp grep dirname; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
