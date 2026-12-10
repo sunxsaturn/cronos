@@ -109,6 +109,10 @@ fi
 # DMS generates hyprland.lua and wires dms.service to the compositor session.
 dms setup
 
+# Apply the approved, reversible Thunar defaults in the live user session.
+# This uses only the Thunar Xfconf channel and records a private rollback backup.
+bash "$ROOT/scripts/configure-thunar.sh" --apply --yes
+
 # Configure DMS/Matugen wallpaper-driven folder icons without changing upstream Papirus assets.
 bash "$ROOT/scripts/configure-matugen-icon-theme.sh"
 
