@@ -48,6 +48,14 @@ grep -qx 'systemctl --user daemon-reload' "$TEMP_ROOT/commands.log" ||
   fail "DMS safety helper was not installed in the user binary directory"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-update" ]] ||
   fail "Cronos approval-based update helper was not installed in the user binary directory"
+[[ -x "$TEMP_ROOT/home/.local/bin/cronos-timeshift-setup" ]] ||
+  fail "guided Timeshift setup launcher was not installed in the user binary directory"
+[[ -f "$TEMP_ROOT/home/.local/libexec/cronos/configure-timeshift.sh" ]] ||
+  fail "Timeshift configuration helper was not deployed into the user libexec directory"
+[[ -s "$TEMP_ROOT/home/.local/share/applications/cronos-timeshift-setup.desktop" ]] ||
+  fail "graphical Timeshift setup entry was not deployed"
+grep -Fq 'cronos-timeshift-setup' "$TEMP_ROOT/home/.local/share/applications/cronos-timeshift-setup.desktop" ||
+  fail "graphical Timeshift entry does not launch the guided setup helper"
 [[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ]] ||
   fail "DMS safety service was not installed in the user unit directory"
 pass "DMS session setup installs its helper and service without root access"
