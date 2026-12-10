@@ -42,6 +42,10 @@ grep -Fxq 'XCURSOR_THEME=Vimix-cursors' "$ENVIRONMENT" ||
   fail "the approved Vimix XCursor theme must be selected"
 grep -Fxq 'XCURSOR_SIZE=24' "$ENVIRONMENT" ||
   fail "the XCursor size must be consistent across toolkits"
+grep -Fxq 'gtk-cursor-theme-name=Vimix-cursors' "$GTK" ||
+  fail "GTK must use the official Vimix XCursor theme"
+grep -Fxq 'gtk-cursor-theme-size=24' "$GTK" ||
+  fail "GTK must use the shared 24 px cursor size"
 if grep -Eq '^HYPRCURSOR_THEME=' "$ENVIRONMENT"; then
   fail "an unverified Hyprcursor theme must not override the available Vimix XCursor fallback"
 fi
