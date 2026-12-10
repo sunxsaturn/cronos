@@ -197,5 +197,5 @@ systemctl --user is-active --quiet "$SERVICE_NAME" ||
 
 note "Setup completed. '$runner_name' is active with label '$RUNNER_LABEL'."
 note "This runner operates as your signed-in desktop account; jobs can access files readable by that account."
-note "Only trusted pushes to main use this machine. Pull requests remain on GitHub-hosted runners."
+note "Only trusted pushes to main and manual dispatch use this machine. Pull-request workflows are intentionally disabled; never run untrusted pull-request code on this persistent desktop runner."
 note "Service status: systemctl --user status $SERVICE_NAME"
