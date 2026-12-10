@@ -234,7 +234,13 @@ def inspect_candidates(
 
     for item in raw_devices:
         device_type = str(item.get("type") or "").lower()
-        if device_type not in {"part", "crypt"}:
+        if device_type not in {
+            "disk", "part", "crypt", "lvm", "mpath",
+            "raid0", "raid1", "raid4", "raid5", "raid6", "raid10",
+        }:
+            continue
+        children = item.get("children")
+        if device_type == "disk" and isinstance(children, list) and children:
             continue
 
         filesystem = str(item.get("fstype") or "").lower()
@@ -339,6 +345,8 @@ def validate_mountpoint(target: str, mount_root: Path, *, mounted: bool = False)
     path = Path(target)
     if not path.is_absolute() or not path_is_within(path, mount_root):
         raise StorageError(f"refusing mountpoint outside {mount_root}: {target}")
+    if "\n" in target or "\r" in target or "\x00" in target:
+        raise StorageError(f"refusing mountpoint with unsupported control characters: {target!r}")
     relative = path.relative_to(mount_root)
     if not relative.parts or any(part in {"", ".", ".."} for part in relative.parts):
         raise StorageError(f"refusing unsafe or ambiguous mountpoint: {target}")
@@ -411,11 +419,16 @@ def lock_file(path: Path):
 
 
 def create_backup(fstab_path: Path, backup_root: Path, test_mode: bool) -> Path:
-    if backup_root.is_symlink():
-        raise StorageError(f"backup directory is a symlink: {backup_root}")
+    current = backup_root
+    while current != current.parent:
+        if current.is_symlink():
+            raise StorageError(f"backup path contains a symlink: {current}")
+        current = current.parent
     backup_root.mkdir(parents=True, exist_ok=True, mode=0o700)
     if not backup_root.is_dir():
         raise StorageError(f"backup path is not a directory: {backup_root}")
+    if not test_mode and backup_root.stat().st_uid != 0:
+        raise StorageError(f"production backup directory is not root-owned: {backup_root}")
     os.chmod(backup_root, 0o700)
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     backup = backup_root / f"fstab-before-storage-{stamp}-{os.getpid()}"
@@ -472,6 +485,10 @@ def main() -> int:
         return fail("--yes is valid only with --apply")
 
     test_mode = os.environ.get("CRONOS_STORAGE_TEST_MODE") == "1"
+    if test_mode and os.geteuid() == 0:
+        return fail("isolated test mode must never run as root")
+    if args.yes and not test_mode and os.environ.get("CRONOS_INSTALLER_APPROVED") != "1":
+        return fail("--yes is reserved for the top-level installer after explicit user approval")
     try:
         fstab_path = Path(setting("FSTAB_PATH", "/etc/fstab", test_mode))
         mount_root = Path(setting("MOUNT_ROOT", "/mnt", test_mode))
