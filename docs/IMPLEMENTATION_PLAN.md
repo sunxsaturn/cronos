@@ -15,6 +15,7 @@
 - [x] Added DMS-native media playback, mute, and 5%-step volume shortcuts using the documented DMS 2.1 MPRIS and audio IPC, removing the redundant playerctl dependency; the physical keyboard's Fn-row keysyms and live audio response still require runtime validation.
 - [ ] Verify the physical Fn-row keysyms with `wev` and test volume/mute behavior with the active PipeWire output on the fresh Arch desktop.
 - [x] Added DMS 2.1 / Hyprland 0.57 Lua fragments, Kitty, Zsh and Starship starter configurations.
+- [x] Added a guarded Zsh login-shell helper: only the invoking desktop account (`SUDO_USER`) can be changed, `/usr/bin/zsh` must already be present in `/etc/shells`, system accounts are rejected, and failed verification restores the prior shell. Mocked tests cover dry-run, authorization and rollback; next-login behavior remains a fresh-install check.
 - [x] Added a safe, dry-run-first user config deployer with backups, rollback, symlink containment and repeat-run tests.
 - [x] Added DMS-native XDG autostart entries for Firefox, Spotify, Steam, Discord and background-mode Easy Effects, with staggered launches and duplicate-process checks.
 - [x] Added a version-gated DMS setup helper and the Hyprland session target integration.
