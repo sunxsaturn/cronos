@@ -6,12 +6,13 @@ Cronos provides a conservative host firewall using the official Arch `nftables` 
 
 - Input: drop unsolicited inbound traffic by default.
 - Accept loopback and established/related connections.
+- Permit DHCPv4/v6 replies to the local client ports so NetworkManager can obtain leases.
 - Permit essential ICMP errors and IPv6 neighbour/router discovery.
 - Forward: drop all forwarded traffic.
 - Output: accept outbound traffic.
 - Open no inbound TCP or UDP application ports.
 
-This keeps ordinary outbound networking and replies to client-initiated connections available while preventing unsolicited inbound services by default. It does not enable SSH, file sharing, game servers, remote desktop, or any other listener.
+This keeps ordinary outbound networking and replies to client-initiated connections available while preventing unsolicited inbound services by default. The only new inbound UDP exceptions are DHCP server replies to client ports 68 and 546; no application service port is opened. It does not enable SSH, file sharing, game servers, remote desktop, or any other listener.
 
 ## Safe setup
 
