@@ -19,6 +19,8 @@ The native Arch application manifest is preferred. The separate `manifests/flatp
 
 An existing `flathub` user remote is accepted only when its URL is the official `https://dl.flathub.org/repo/`; a different remote is preserved and causes a safe refusal. Applications are installed with `--user`, never system-wide. Existing installed apps are skipped. No AUR fallback, permission override, or automatic Flatpak update is configured.
 
+Upstream references: [Heroic on Flathub](https://flathub.org/en/apps/com.heroicgameslauncher.hgl), [Whatsie on Flathub](https://flathub.org/en/apps/com.ktechpit.whatsie). ArchWiki currently lists [Heroic](https://wiki.archlinux.org/title/Gaming#Game_launchers) and [Whatsie](https://wiki.archlinux.org/title/WhatsApp) as AUR packages, which Cronos intentionally excludes. Flatpak's [remote-add documentation](https://docs.flatpak.org/en/latest/using-flatpak.html#adding-a-remote) describes the signed `.flatpakrepo` descriptor used by the helper.
+
 ## Storage discovery and boot mounts
 
 `scripts/configure-storage-mounts.sh` delegates to the Python storage planner. Its default `--dry-run` scans block-device metadata with `lsblk` and reads `/etc/fstab`; it does not mount drives, create directories, or write backups.
