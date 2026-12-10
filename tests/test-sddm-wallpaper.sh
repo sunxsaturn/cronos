@@ -139,6 +139,7 @@ grep -Fq 'resolves outside the user' "$TMP/outside.log" || fail "external path r
 pass "wallpapers outside HOME and the approved SSD are rejected"
 
 # A desktop-user invocation cannot write the system snapshot.
+make_png "$HOME_DIR/current.png"
 python3 - "$STATE/session.json" "$HOME_DIR/current.png" <<'PY'
 import json, sys
 with open(sys.argv[1], "w", encoding="utf-8") as stream:
