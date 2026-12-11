@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Ensure Hyprland loads DMS input.lua and enable pointer focus once by default."""
+from __future__ import annotations
+import os
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+def fail(message: str) -> None:
+    raise SystemExit(f"cronos mouse focus: ERROR: {message}")
+
+def confined(path: Path, home: Path, label: str) -> Path:
+    if not path.is_absolute():
+        fail(f"{label} must be an absolute path.")
+    resolved = Path(os.path.realpath(path.parent)) / path.name
+    try:
+        if os.path.commonpath((str(home), str(resolved))) != str(home):
+            fail(f"{label} resolves outside HOME: {resolved}")
+    except ValueError:
+        fail(f"{label} resolves outside HOME: {resolved}")
+    return resolved
+
+def inspect_file(path: Path, label: str, uid: int) -> os.stat_result | None:
+    if path.is_symlink():
+        fail(f"{label} is a symlink; it was preserved: {path}")
+    if not path.exists():
+        return None
+    info = path.stat(follow_symlinks=False)
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != uid or info.st_nlink != 1:
+        fail(f"{label} must be a user-owned regular file with one hard link; it was preserved: {path}")
+    return info
+
+def read_text(path: Path, label: str, uid: int) -> tuple[str | None, os.stat_result | None]:
+    info = inspect_file(path, label, uid)
+    if info is None:
+        return None, None
+    try:
+        return path.read_text(encoding="utf-8"), info
+    except (OSError, UnicodeError) as exc:
+        fail(f"cannot read {label}: {exc}")
+
+def strip_lua_comments(source: str) -> list[str]:
+    result: list[str] = []
+    long_close: str | None = None
+    for line in source.splitlines(keepends=True):
+        output: list[str] = []
+        i = 0
+        quote: str | None = None
+        escaped = False
+        while i < len(line):
+            if long_close is not None:
+                end = line.find(long_close, i)
+                if end < 0:
+                    i = len(line)
+                    continue
+                i = end + len(long_close)
+                long_close = None
+                continue
+            char = line[i]
+            if quote is not None:
+                output.append(char)
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == quote:
+                    quote = None
+                i += 1
+                continue
+            if line.startswith("--", i):
+                block = re.match(r"--\[(=*)\[", line[i:])
+                if block:
+                    long_close = "]" + block.group(1) + "]"
+                    i += block.end()
+                    continue
+                break
+            if char in ("'", '"'):
+                quote = char
+                output.append(char)
+                i += 1
+                continue
+            if char == "[":
+                block = re.match(r"\[(=*)\[", line[i:])
+                if block:
+                    long_close = "]" + block.group(1) + "]"
+                    i += block.end()
+                    continue
+            output.append(char)
+            i += 1
+        result.append("".join(output))
+    return result
+
+def ensure_input_include(source: str) -> tuple[str, bool]:
+    pattern = re.compile(r"""require\s*\(\s*(['"])dms\.input\1\s*\)\s*;?""")
+    found: list[int] = []
+    for index, code in enumerate(strip_lua_comments(source)):
+        if pattern.search(code):
+            if not pattern.fullmatch(code.strip()):
+                fail("dms.input is imported through an unsupported inline Lua expression; hyprland.lua was preserved.")
+            found.append(index)
+    if len(found) > 1:
+        fail("hyprland.lua has multiple active dms.input imports; it was preserved.")
+    lines = source.splitlines(keepends=True)
+    if found:
+        lines.pop(found[0])
+    updated = "".join(lines)
+    if updated and not updated.endswith("\n"):
+        updated += "\n"
+    updated += 'require("dms.input")\n'
+    return updated, updated != source
+
+def atomic_write(path: Path, content: bytes, mode: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.cronos-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+            os.fchmod(stream.fileno(), mode)
+        os.replace(temporary, path)
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
+
+def secure_directory(path: Path, uid: int, label: str) -> None:
+    if path.is_symlink():
+        fail(f"{label} is a symlink; it was preserved: {path}")
+    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if path.stat().st_uid != uid:
+        fail(f"{label} is not owned by the desktop user: {path}")
+    os.chmod(path, 0o700)
+
+def main() -> None:
+    if sys.argv[1:] != ["--apply", "--yes"]:
+        fail("invoke only through the approved Cronos installer with --apply --yes.")
+    if os.environ.get("CRONOS_INSTALLER_APPROVED") != "1":
+        fail("the top-level installer approval is required.")
+    if os.geteuid() == 0:
+        fail("run as the desktop user, not root.")
+    raw_home = os.environ.get("HOME", "")
+    if not raw_home or not os.path.isabs(raw_home):
+        fail("HOME is missing or not absolute.")
+    home = Path(os.path.realpath(raw_home))
+    if not home.is_dir() or home.stat().st_uid != os.getuid():
+        fail("HOME must be an existing directory owned by the desktop user.")
+
+    config_home = Path(os.path.realpath(os.environ.get("XDG_CONFIG_HOME") or str(home / ".config")))
+    state_home = Path(os.path.realpath(os.environ.get("XDG_STATE_HOME") or str(home / ".local" / "state")))
+    for path, label in ((config_home, "XDG_CONFIG_HOME"), (state_home, "XDG_STATE_HOME")):
+        try:
+            if not os.path.isabs(path) or os.path.commonpath((str(home), str(path))) != str(home):
+                fail(f"{label} resolves outside HOME: {path}")
+        except ValueError:
+            fail(f"{label} resolves outside HOME: {path}")
+
+    main_config = confined(config_home / "hypr" / "hyprland.lua", home, "Hyprland configuration")
+    input_config = confined(config_home / "hypr" / "dms" / "input.lua", home, "DMS input configuration")
+    state_root = confined(state_home / "cronos", home, "Cronos state directory")
+    marker = confined(state_root / "focus-follows-mouse-default.done", home, "focus preference marker")
+    backup_root = confined(state_root / "focus-follows-mouse-backups", home, "focus backup directory")
+    uid = os.getuid()
+
+    main_text, main_info = read_text(main_config, "Hyprland configuration", uid)
+    if main_text is None or main_info is None:
+        fail(f"DMS did not create hyprland.lua: {main_config}")
+    template = Path(__file__).resolve().parent.parent / "config" / "hypr" / "dms" / "input.lua"
+    if template.is_symlink() or not template.is_file():
+        fail("the trusted DMS input template is missing or unsafe.")
+    try:
+        template_text = template.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        fail(f"cannot read the trusted DMS input template: {exc}")
+
+    marker_exists = inspect_file(marker, "focus preference marker", uid) is not None
+    old_input, input_info = read_text(input_config, "DMS input configuration", uid)
+    if old_input is None or not old_input.strip():
+        input_base, repair_only = template_text, False
+    else:
+        input_base, repair_only = old_input, marker_exists
+
+    migrator = Path(__file__).resolve().parent / "migrate-focus-follows-mouse.py"
+    if migrator.is_symlink() or not migrator.is_file():
+        fail("the trusted focus migrator is missing or unsafe.")
+    input_config.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                         prefix=".cronos-focus-source-",
+                                         dir=input_config.parent, delete=True) as staged:
+            staged.write(input_base)
+            staged.flush()
+            command = [sys.executable, str(migrator)]
+            if repair_only:
+                command.append("--repair-only")
+            command.append(staged.name)
+            result = subprocess.run(command, text=True, encoding="utf-8",
+                                    capture_output=True, check=False)
+    except OSError as exc:
+        fail(f"could not stage or run the focus migrator: {exc}")
+    if result.returncode:
+        fail("the DMS input config could not be safely migrated; it was preserved: " +
+             (result.stderr.strip() or str(result.returncode)))
+
+    new_input = result.stdout
+    new_main, _ = ensure_input_include(main_text)
+    changes: list[tuple[Path, bytes, int, bytes | None]] = []
+    if new_input != old_input:
+        changes.append((input_config, new_input.encode("utf-8"),
+                        stat.S_IMODE(input_info.st_mode) if input_info else 0o644,
+                        old_input.encode("utf-8") if old_input is not None else None))
+    if new_main != main_text:
+        changes.append((main_config, new_main.encode("utf-8"),
+                        stat.S_IMODE(main_info.st_mode), main_text.encode("utf-8")))
+
+    backup_dir: Path | None = None
+    if changes:
+        secure_directory(state_root, uid, "Cronos state directory")
+        secure_directory(backup_root, uid, "focus backup directory")
+        backup_dir = Path(tempfile.mkdtemp(prefix="focus-", dir=backup_root))
+        os.chmod(backup_dir, 0o700)
+
+    backups: dict[Path, Path] = {}
+    for path, _content, _mode, original in changes:
+        if original is None:
+            continue
+        assert backup_dir is not None
+        backup_path = backup_dir / path.name
+        try:
+            with backup_path.open("xb") as stream:
+                stream.write(original)
+            os.chmod(backup_path, 0o600)
+        except OSError as exc:
+            fail(f"could not back up {path}; no configuration changes were made: {exc}")
+        backups[path] = backup_path
+
+    changed_paths: list[Path] = []
+    try:
+        for path, content, mode, _original in changes:
+            atomic_write(path, content, mode)
+            changed_paths.append(path)
+        if not marker_exists:
+            secure_directory(state_root, uid, "Cronos state directory")
+            if marker.is_symlink() or marker.exists():
+                fail("the focus marker appeared during migration; it was preserved.")
+            atomic_write(marker, b"focus-follows-mouse-default-v1\n", 0o600)
+    except Exception as exc:
+        rollback_errors: list[str] = []
+        for path in reversed(changed_paths):
+            try:
+                backup_path = backups.get(path)
+                if backup_path is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    mode = next(item[2] for item in changes if item[0] == path)
+                    atomic_write(path, backup_path.read_bytes(), mode)
+            except OSError as rollback_exc:
+                rollback_errors.append(f"{path}: {rollback_exc}")
+        detail = f"; rollback incomplete: {', '.join(rollback_errors)}" if rollback_errors else "; prior files restored"
+        fail(f"mouse-focus setup failed: {exc}{detail}")
+
+    if old_input is None or not old_input.strip():
+        print("Installed the managed DMS input defaults.")
+    elif new_input != old_input:
+        print("Enabled or safely migrated input.follow_mouse in the DMS input module.")
+    else:
+        print("Preserved the existing DMS focus preference.")
+    print('Verified exactly one final require("dms.input") in hyprland.lua.')
+    if not marker_exists:
+        print("Recorded the one-time default; later DMS GUI choices will be preserved.")
+    if backup_dir is not None:
+        print(f"Private rollback copies: {backup_dir}")
+
+if __name__ == "__main__":
+    main()
