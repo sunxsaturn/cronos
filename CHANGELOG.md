@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11
+
+- Hardened owner-machine CI: ordinary pushes to `main` now run the complete automated test suite (all 43 `tests/test-*.sh` scripts), rather than a hand-picked subset. Live installer-state migration and desktop repair/acceptance now require a manual `workflow_dispatch` opt-in that defaults to disabled; workflow jobs are restricted to `main`.
+- Corrected self-hosted runner documentation to reflect the successful owner-machine run #878 and to describe the persistent runner's security boundary and the explicit live-maintenance option.
+- The project remains pre-release pending clean minimal-Arch installation, repeat-install, full graphical workflow, and physical hardware acceptance.
+
+
 - Owner-machine CI run #526 passed all 44 workflow steps on the physical Arch runner. This validates the final docs/test-plan alignment, the Heroic/Whatsie Flathub fallback flow and the full existing suite; no application packages or host system configuration were changed.
 - Owner-machine CI run #523 passed all 42 workflow steps on the physical Arch runner, including the new Heroic/Whatsie per-user Flathub fallback tests and native pacman manifest separation. The test plan now explicitly excludes GameMode and MangoHud. No packages or host system configuration were changed.
 - Added the two explicitly approved Flathub fallbacks missing from the original application manifest: Heroic Games Launcher and Whatsie. Added a separate dry-run-first, per-user installer that preserves mismatched remotes, verifies the official Flathub URL, keeps GPG verification enabled, requires explicit approval and skips already-installed apps. Native Arch package resolution excludes Flathub IDs.

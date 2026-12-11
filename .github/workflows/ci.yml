@@ -1,32 +1,34 @@
 name: cronos CI
 
-# The owner's physical Arch Linux machine is the only permitted CI runner.
-# Pull-request triggers stay disabled: never execute untrusted PR code on this
-# persistent desktop machine. The runner is installed per-user and labeled
-# cronos-arch; pushes queue safely until that machine is online.
+# This public repository uses the owner's persistent physical Arch machine.
+# Never execute pull-request code on it. Routine CI is repository-only; any
+# operation that changes the desktop is an explicit workflow_dispatch opt-in.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      repair_live_desktop:
+        description: "Apply the one-time installer-state migration and repair/accept the live Cronos desktop. This changes user configuration and the active session."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   owner-machine:
+    if: github.ref == 'refs/heads/main'
     name: Arch Linux — owner machine only
     runs-on: [self-hosted, linux, x64, cronos-arch]
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out trusted source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           clean: true
-
-      - name: Recover only the known interrupted runtime-marker state
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: bash scripts/migrate-legacy-runtime-marker.sh
 
       - name: Validate Bash and Python syntax
         run: |
@@ -40,77 +42,15 @@ jobs:
           print("Validated all repository Python helpers.")
           PY
 
-      - name: Validate repository safety policy
-        run: bash tests/check-policy.sh
+      - name: Run the complete automated test suite
+        run: bash scripts/accept-cronos.sh --automated
 
-      - name: Validate read-only first-boot diagnostics
-        run: bash tests/test-diagnose-system.sh
+      - name: Recover the known interrupted installer marker (manual opt-in only)
+        if: github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true
+        run: bash scripts/migrate-legacy-runtime-marker.sh
 
-      - name: Validate privileged system acceptance checks
-        run: bash tests/test-accept-cronos.sh
-
-      - name: Validate firewall setup and rollback safety
-        run: bash tests/test-configure-firewall.sh
-
-      - name: Validate SDDM theme metadata and safe login configuration
-        run: bash tests/test-sddm-theme.sh
-
-      - name: Validate SDDM enablement and existing-session preservation
-        run: bash tests/test-enable-sddm.sh
-
-      - name: Validate safe SDDM directory access recovery
-        run: bash tests/test-repair-sddm-access.sh
-
-      - name: Validate graphical-boot recovery and Qt 6 metadata migration
-        run: bash tests/test-repair-graphical-boot.sh
-
-      - name: Validate safe Zsh startup file deployment
-        run: bash tests/test-zsh-startup-deployment.sh
-
-      - name: Validate non-interactive DMS session setup
-        run: bash tests/test-configure-dms-session.sh
-
-      - name: Validate focus-follows-mouse activation and preference preservation
-        run: bash tests/test-configure-focus-follows-mouse.sh
-
-      - name: Validate backup-first DMS shortcut and Thunar migration
-        run: bash tests/test-repair-user-session.sh
-
-      - name: Validate highest-resolution and refresh-rate monitor selection
-        run: bash tests/test-configure-display.sh
-
-      - name: Validate Thunar Xfconf compatibility
-        run: bash tests/test-configure-thunar.sh
-
-      - name: Validate safe managed user-config migration
-        run: bash tests/test-deploy-user-config.sh
-
-      - name: Validate DMS keybinding collision prevention
-        run: bash tests/test-media-keybindings.sh
-
-      - name: Validate monitor and theme defaults
-        run: bash tests/test-theme-config.sh
-
-      - name: Validate Kitty and desktop window behavior
-        run: bash tests/test-window-behavior.sh
-
-      - name: Reproduce and validate base-service approval gate
-        run: bash tests/test-configure-base-services.sh
-
-      - name: Validate approval-gated runtime package repair
-        run: bash tests/test-install-runtime-requirements.sh
-
-      - name: Validate installer orchestration and resume behavior
-        run: bash tests/test-install-cronos.sh
-
-      - name: Validate exact-commit public installer gate
-        run: bash tests/test-public-installer.sh
-
-      - name: Validate one-command bootstrap wrapper
-        run: bash tests/test-bootstrap-wrapper.sh
-
-      - name: Repair stale installed acceptance helper and verify the live desktop
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Opt-in live desktop maintenance and graphical acceptance
+        if: github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true
         run: |
           set -Eeuo pipefail
           MARKER="$HOME/.local/state/cronos/acceptance/legacy-helper-recovered.done"

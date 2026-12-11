@@ -96,7 +96,9 @@ The project remains development/pre-release until the complete clean-install and
 The first-run DMS safety migration is installed through the session setup helper with HOME path-containment checks; it does not rewrite an existing DMS profile and remains user-editable after application.
 
 
-GitHub is the source of truth. **Every CI job runs exclusively on the owner's physical Arch Linux machine** using the registered `cronos-arch` self-hosted runner. No GitHub-hosted runner is configured. CI runs on pushes to `main` and manual dispatch; pull-request workflows are intentionally disabled so untrusted code cannot execute on the persistent desktop runner.
+GitHub is the source of truth. **Every CI job runs exclusively on the owner's physical Arch Linux machine** using the registered `cronos-arch` self-hosted runner. No GitHub-hosted runner is configured. Pushes to `main` run Bash/Python syntax validation and the complete automated suite (`scripts/accept-cronos.sh --automated`, covering every `tests/test-*.sh` file). Pull-request workflows are intentionally disabled.
+
+Routine CI does not repair, redeploy, or modify the live desktop. A manual dispatch on `main` exposes a boolean `repair_live_desktop` option that defaults to `false`; enabling it explicitly opts into the installer-state migration and live DMS/Hyprland repair/acceptance, which can change user configuration and the active session. The persistent runner is a high-trust machine: restrict repository write access to trusted maintainers and never run untrusted PR or branch code on it. See the [self-hosted runner security notes](docs/SELF_HOSTED_RUNNER.md).
 
 See the [implementation plan](docs/IMPLEMENTATION_PLAN.md) and [self-hosted runner guide](docs/SELF_HOSTED_RUNNER.md). A repository commit means code or documentation was committed—not that it was deployed or tested in the graphical desktop session.
 

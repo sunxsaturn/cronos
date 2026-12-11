@@ -2,6 +2,8 @@
 
 This file separates automated checks from physical-machine validation.
 
+The owner-machine workflow is repository-only on ordinary pushes to `main`. It runs Bash/Python syntax checks and `scripts/accept-cronos.sh --automated`, which executes the policy checker and the complete `tests/test-*.sh` suite. Live state migration and graphical-session maintenance are a separate manual-dispatch opt-in and default to disabled. Pull-request code is never run on the persistent desktop runner.
+
 ## Automated repository checks
 
 - Verify the public installer refuses non-interactive execution, resolves an immutable commit SHA, requires the latest successful owner-machine CI run for that exact SHA, validates the archive before extraction, and invokes the staged orchestrator through the controlling TTY. Its only pre-install privileged action may be an explicitly approved official-only full-upgrade bootstrap for missing tar/Python; the documented outer wrapper handles missing curl as well. Verify automatic confirmation of the fixed installation plan, revision-bound resume, the verified pre-desktop Timeshift checkpoint before service/desktop stages, failure-stop behavior, SDDM-last ordering, and repeat-run idempotency.
@@ -10,7 +12,7 @@ This file separates automated checks from physical-machine validation.
 
 - Bash syntax validation for every shell script.
 - Current official Arch repository database downloads into an isolated temporary pacman database, followed by direct package and dependency-closure resolution; no root privileges, host database refresh or package installation.
-- ShellCheck with no ignored warnings unless a justified, documented exception exists.
+- ShellCheck with no ignored warnings unless a justified, documented exception exists. The automated helper runs it when `shellcheck` is installed; current CI does not install optional lint tools, so a reported skip must remain visible and must not be represented as a ShellCheck pass. Lua 5.4 runtime syntax/config checks have the same availability limitation.
 - Manifest field validation, package uniqueness and official-repository allowlist.
 - Forbidden AUR helpers, AUR/development package references, MangoHud, Hypridle, Swayidle and duplicate desktop-stack packages are rejected.
 - Public bootstrap regression tests cover exact-commit CI refusal/success, immutable source download, archive validation, same-SHA recovery after main advances, and install.sh's missing tar/Python bootstrap. The exact README curl transport wrapper is also executed in a PTY fixture with curl/tar/Python initially absent, verifying official-only sources, automatic confirmations and continuation into the installer. These mocked tests do not substitute for a fresh-Arch installation test.

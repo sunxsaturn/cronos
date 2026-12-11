@@ -102,6 +102,21 @@ grep -Fqx 'QtVersion=6' "$ROOT/config/sddm/cronos/metadata.desktop" || fail "SDD
 [[ -f "$ROOT/scripts/migrate-focus-follows-mouse.py" ]] || fail "the backup-first DMS focus-follows-mouse migration is missing"
 [[ -f "$ROOT/scripts/migrate-legacy-runtime-marker.sh" && -f "$ROOT/tests/test-migrate-legacy-runtime-marker.sh" ]] || fail "the guarded interrupted-install marker recovery or its regression test is missing"
 grep -Fq 'migrate-legacy-runtime-marker.sh' "$ROOT/.github/workflows/ci.yml" || fail "owner-machine CI does not perform the scoped legacy marker recovery"
+# The persistent public-repository runner is main-only and never executes PR code.
+grep -Fq "if: github.ref == 'refs/heads/main'" "$WORKFLOW" ||
+  fail "the persistent owner-machine runner must execute main-branch code only"
+! grep -Eq '^  pull_request(_target)?:' "$WORKFLOW" ||
+  fail "pull-request workflows are forbidden on the persistent owner-machine runner"
+grep -Fq 'bash scripts/accept-cronos.sh --automated' "$WORKFLOW" ||
+  fail "CI must run the complete repository acceptance suite, not a hand-picked subset"
+grep -Fq 'repair_live_desktop' "$WORKFLOW" ||
+  fail "live desktop maintenance must require an explicit workflow-dispatch input"
+grep -Fq 'type: boolean' "$WORKFLOW" ||
+  fail "the live desktop maintenance input must be a boolean"
+grep -Fq 'default: false' "$WORKFLOW" ||
+  fail "live desktop maintenance must be disabled by default"
+grep -Fq "if: github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true" "$WORKFLOW" ||
+  fail "live desktop maintenance must run only after explicit manual opt-in"
 grep -Fq 'follow_mouse = 1' "$ROOT/config/hypr/dms/input.lua" || fail "the fresh DMS input profile must enable focus-follows-mouse"
 grep -Fq 'focus-follows-mouse-default.done' "$ROOT/scripts/repair-user-session.sh" || fail "the first-run focus default must preserve later DMS GUI choices"
 grep -Fq 'repair-sddm-access.sh' "$ROOT/scripts/install-cronos.sh" || fail "the installer does not repair restrictive Cronos-created SDDM directories"
