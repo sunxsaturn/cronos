@@ -146,7 +146,22 @@ grep -Fq "production SDDM theme paths and greeter are fixed" "$TMP/production-pa
 # Exercise a successful first-time installation in an isolated rootless user
 # namespace when the host allows unprivileged user namespaces. All destinations
 # remain beneath this test's temporary directory.
+ROOT_TEST_MODE="none"
 if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/dev/null 2>&1; then
+  ROOT_TEST_MODE="unshare"
+elif command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1; then
+  ROOT_TEST_MODE="sudo"
+fi
+
+run_root_test() {
+  if [[ "$ROOT_TEST_MODE" == "unshare" ]]; then
+    unshare --user --map-root-user -- "$@"
+  else
+    sudo -n "$@"
+  fi
+}
+
+if [[ "$ROOT_TEST_MODE" != "none" ]]; then
   APPLY_ROOT="$TMP/namespace-apply"
   APPLY_THEMES="$APPLY_ROOT/themes"
   APPLY_CONFIG="$APPLY_ROOT/etc/sddm.conf.d"
@@ -154,7 +169,7 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   APPLY_DROPIN="$APPLY_CONFIG/50-cronos-theme.conf"
   APPLY_TARGET="$APPLY_THEMES/cronos"
   mkdir -p "$APPLY_ROOT/etc"
-  unshare --user --map-root-user -- env \
+  run_root_test env \
     CRONOS_SDDM_THEME_TEST_MODE=1 \
     CRONOS_SDDM_THEME_SOURCE="$THEME" \
     CRONOS_SDDM_THEME_PARENT="$APPLY_THEMES" \
@@ -190,8 +205,11 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   RECOVERY_DROPIN="$RECOVERY_CONFIG/50-cronos-theme.conf"
   mkdir -p "$RECOVERY_TARGET" "$RECOVERY_ROOT/etc"
   cp -R "$THEME/." "$RECOVERY_TARGET/"
-  printf 'cronos-sddm-theme-v1\\n' > "$RECOVERY_TARGET/.cronos-managed"
-  unshare --user --map-root-user -- env \
+  printf '%s\n' 'cronos-sddm-theme-v1' > "$RECOVERY_TARGET/.cronos-managed"
+  if [[ "$ROOT_TEST_MODE" == "sudo" ]]; then
+    sudo -n chown -R root:root "$RECOVERY_TARGET"
+  fi
+  run_root_test env \
     CRONOS_SDDM_THEME_TEST_MODE=1 \
     CRONOS_SDDM_THEME_SOURCE="$THEME" \
     CRONOS_SDDM_THEME_PARENT="$RECOVERY_THEMES" \
@@ -211,7 +229,7 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
     fail "managed theme recovery did not report its limited repair"
   pass "verified existing Cronos theme recovery creates only the missing SDDM configuration"
 else
-  printf 'SKIP: unprivileged user namespaces are unavailable; root-only SDDM installation remains an install-time acceptance gate.\n'
+  printf 'SKIP: neither user namespaces nor passwordless sudo is available; root-only SDDM apply remains an install-time acceptance gate.\n'
 fi
 
 printf '\nSDDM theme tests: PASS\n'
