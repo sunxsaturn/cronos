@@ -226,9 +226,9 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   fi
   [[ "$(cat "$APPROVED/state/sddm.service.enabled")" == enabled ]] || fail "SDDM was not enabled"
   [[ "$(cat "$APPROVED/default-target")" == graphical.target ]] || fail "graphical.target was not selected"
-  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 2 ]] || fail "the helper issued unexpected systemd commands"
-  grep -Fxq 'enable sddm.service' "$APPROVED/actions.log" || fail "SDDM was not enabled"
-  grep -Fxq 'set-default graphical.target' "$APPROVED/actions.log" || fail "graphical target was not set"
+  [[ "$(grep -Fxc 'enable sddm.service' "$APPROVED/actions.log")" -eq 1 ]] || fail "SDDM was not enabled exactly once"
+  [[ "$(grep -Fxc 'set-default graphical.target' "$APPROVED/actions.log")" -eq 1 ]] || fail "graphical target was not selected exactly once"
+  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 2 ]] || fail "unexpected systemd actions: $(cat "$APPROVED/actions.log")"
   ! grep -Fxq 'start sddm.service' "$APPROVED/actions.log" || fail "SDDM greeter was started before reboot"
   [[ "$(cat "$APPROVED/state/sddm.service.active")" == inactive ]] || fail "SDDM was unexpectedly started in the installer session"
   grep -Fq 'Reboot the computer to enter Cronos' "$TMP/success.log" || fail "reboot instruction was not shown"
@@ -240,12 +240,12 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
     fail "idempotent SDDM setup failed"
   fi
   [[ "$before" == "$(sha256sum "$APPROVED/default-target" | awk '{print $1}')" ]] || fail "repeat setup changed the default target"
-  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 2 ]] || fail "repeat setup performed additional systemd actions"
+  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 2 ]] || fail "repeat setup performed additional systemd actions: $(cat "$APPROVED/actions.log")"
   pass "repeat SDDM setup is idempotent"
 
   # An already-running SDDM service must be preserved without restart.
   GRAPHICAL="$(make_state existing-graphical)"
-  printf 'active\\n' > "$GRAPHICAL/state/sddm.service.active"
+  printf 'active\n' > "$GRAPHICAL/state/sddm.service.active"
   if ! unshare --user --map-root-user -- env \
       PATH="$BIN:$PATH" \
       MOCK_STATE_DIR="$GRAPHICAL/state" \
