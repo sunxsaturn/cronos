@@ -43,6 +43,7 @@ command -v realpath >/dev/null 2>&1 || fail "realpath is required."
 command -v install >/dev/null 2>&1 || fail "install (coreutils) is required."
 command -v flock >/dev/null 2>&1 || fail "flock (util-linux) is required."
 command -v stat >/dev/null 2>&1 || fail "stat (coreutils) is required."
+command -v sha1sum >/dev/null 2>&1 || fail "sha1sum is required for exact managed-file migration."
 
 HOME_REAL="$(realpath -e -- "$HOME")"
 declare -a sources=(
@@ -66,6 +67,8 @@ declare -a sources=(
   "$ROOT/config/autostart/cronos-thunar-volman.desktop"
   "$ROOT/config/systemd/user/hyprland-session.target.d/30-cronos-autostart.conf"
   "$ROOT/config/fastfetch/config.jsonc"
+  "$ROOT/scripts/configure-thunar.sh"
+  "$ROOT/scripts/accept-cronos.sh"
 )
 declare -a destinations=(
   ".config/hypr/dms/binds-user.lua"
@@ -88,13 +91,30 @@ declare -a destinations=(
   ".config/autostart/cronos-thunar-volman.desktop"
   ".config/systemd/user/hyprland-session.target.d/30-cronos-autostart.conf"
   ".config/fastfetch/config.jsonc"
+  ".local/libexec/cronos/configure-thunar.sh"
+  ".local/bin/cronos-acceptance"
 )
 declare -a modes=(
   "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0755"
-  "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644"
+  "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0644" "0755" "0755"
 )
 declare -a actions=()
 declare -a target_paths=()
+git_blob_sha() {
+  local file="$1" size
+  size="$(stat -c %s -- "$file")"
+  { printf 'blob %s\\0' "$size"; cat -- "$file"; } | sha1sum | awk '{print $1}'
+}
+
+legacy_managed_blob_sha() {
+  case "$1" in
+    .config/hypr/dms/binds-user.lua) printf '%s\\n' 'e5dfc4dccc296ec29fea7b3ef5e8473c119bd101' ;;
+    .config/hypr/dms/layout.lua) printf '%s\\n' 'eb53328703a9e2f3bbd3cb604908e0216122846b' ;;
+    .local/libexec/cronos/configure-thunar.sh) printf '%s\\n' '7db4ddfae0788a1f467c43f2759260c91d945124' ;;
+    .local/bin/cronos-acceptance) printf '%s\\n' 'ba36279fca05dd89cd411c11c22e4cc0cca54daa' ;;
+    *) return 1 ;;
+  esac
+}
 
 for i in "${!sources[@]}"; do
   src="${sources[i]}"
@@ -114,7 +134,17 @@ for i in "${!sources[@]}"; do
   elif [[ -e "$target" && ! -f "$target" ]]; then
     actions[i]="skip-nonfile"
   elif [[ -f "$target" && -s "$target" ]]; then
-    actions[i]="skip-nonempty"
+    if cmp -s -- "$src" "$target"; then
+      actions[i]="skip-current"
+    else
+      expected_legacy="$(legacy_managed_blob_sha "$rel" 2>/dev/null || true)"
+      current_blob="$(git_blob_sha "$target")"
+      if [[ -n "$expected_legacy" && "$current_blob" == "$expected_legacy" && "$(stat -c %h -- "$target")" == "1" ]]; then
+        actions[i]="upgrade-managed"
+      else
+        actions[i]="skip-nonempty"
+      fi
+    fi
   elif [[ -f "$target" ]]; then
     if [[ "$(stat -c %h -- "$target")" != "1" ]]; then
       actions[i]="skip-hardlink"
@@ -203,7 +233,7 @@ on_error() {
 trap on_error ERR
 for i in "${!sources[@]}"; do
   action="${actions[i]}"
-  [[ "$action" == "create" || "$action" == "backup-empty" ]] || continue
+  [[ "$action" == "create" || "$action" == "backup-empty" || "$action" == "upgrade-managed" ]] || continue
 
   target="${target_paths[i]}"
   rel="${destinations[i]}"
@@ -214,6 +244,12 @@ for i in "${!sources[@]}"; do
   if [[ -e "$target" || -L "$target" ]]; then
     if [[ "$action" == "backup-empty" && -f "$target" && ! -s "$target" && "$(stat -c %h -- "$target")" == "1" ]]; then
       :
+    elif [[ "$action" == "upgrade-managed" && -f "$target" && ! -L "$target" && "$(stat -c %h -- "$target")" == "1" ]]; then
+      expected_legacy="$(legacy_managed_blob_sha "$rel")"
+      [[ "$(git_blob_sha "$target")" == "$expected_legacy" ]] || {
+        printf 'SKIP (managed file changed since preview): %s\n' "$rel" >&2
+        continue
+      }
     else
       printf 'SKIP (changed since preview): %s\n' "$rel" >&2
       continue
@@ -221,7 +257,7 @@ for i in "${!sources[@]}"; do
   fi
 
   mkdir -p -- "$(dirname -- "$target")"
-  if [[ "$action" == "backup-empty" ]]; then
+  if [[ "$action" == "backup-empty" || "$action" == "upgrade-managed" ]]; then
     if [[ -z "$backup_dir" ]]; then
       backup_dir="$(mktemp -d "$state_root/config-backups-XXXXXXXX")"
       chmod 700 -- "$backup_dir"

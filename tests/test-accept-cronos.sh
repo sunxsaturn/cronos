@@ -115,4 +115,9 @@ grep -Fq 'fstab validation failed: ${fstab_report:-findmnt returned a failure wi
   fail "system acceptance discards the findmnt failure diagnostic"
 pass "system acceptance verifies fstab as root and preserves failure diagnostics"
 
+if grep -Eiq 'xfconf-query.*--get(-type)?' "$ROOT/scripts/accept-cronos.sh" "$ROOT/scripts/configure-thunar.sh"; then
+  fail "Thunar and graphical acceptance use unsupported xfconf-query read options"
+fi
+pass "Thunar and graphical acceptance use the supported xfconf-query property-read syntax"
+
 printf '\nCronos automatic acceptance tests: PASS\n'

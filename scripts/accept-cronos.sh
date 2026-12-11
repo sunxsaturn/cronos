@@ -209,10 +209,10 @@ PY
     grep -Fq "$key" <<< "$binds" || fail "media binding is not loaded: $key"
   done
   grep -Eiq 'PRINT|Print' <<< "$binds" || fail "region screenshot binding is not loaded."
-  view="$(xfconf-query --channel thunar --property /last-view --get 2>/dev/null)" ||
+  view="$(xfconf-query --channel thunar --property /last-view 2>/dev/null)" ||
     fail "Thunar Xfconf preferences are unavailable."
   [[ "$view" == ThunarDetailsView ]] || fail "Thunar detailed view preference is incorrect."
-  automount="$(xfconf-query --channel thunar-volman --property /automount-drives/enabled --get 2>/dev/null)" ||
+  automount="$(xfconf-query --channel thunar-volman --property /automount-drives/enabled 2>/dev/null)" ||
     fail "Thunar Volman settings are unavailable."
   [[ "$automount" == true ]] || fail "Thunar drive automount is not enabled."
 

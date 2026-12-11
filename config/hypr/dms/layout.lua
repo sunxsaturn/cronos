@@ -1,4 +1,4 @@
--- cronos starting values; DMS Settings can change these graphically.
+-- Cronos starting values; DMS Settings can change these graphically.
 -- DMS owns this module under ~/.config/hypr/dms/layout.lua.
 -- Matugen owns the dynamic palette; do not hard-code border colors here.
 
@@ -23,6 +23,14 @@ hl.config({
             passes = 2,
         },
     },
+})
+
+-- The AOC Q27G2SG4 supports 2560x1440 @ 155 Hz. highrr avoids its 59.95 Hz fallback.
+hl.monitor({
+    output = "",
+    mode = "highrr",
+    position = "auto",
+    scale = 1.25,
 })
 
 hl.layer_rule({

@@ -138,10 +138,11 @@ printf 'Thunar view preferences and Thunar Volman removable-media settings are c
 for i in "${!paths[@]}"; do
   path="${paths[i]}"
   expected="${values[i]}"
-  if current="$("$XFCONF_BIN" --channel "${channels[i]}" --property "$path" --get 2>/dev/null)"; then
+  # xfconf-query prints the property value when queried without an action flag.
+  # Its supported CLI has no --get or --get-type option.
+  if current="$("$XFCONF_BIN" --channel "${channels[i]}" --property "$path" 2>/dev/null)"; then
     was_present[i]=1
-    old_types[i]="$("$XFCONF_BIN" --channel "${channels[i]}" --property "$path" --get-type 2>/dev/null)" ||
-      fail "could not read the existing type for $path; no preferences were changed."
+    old_types[i]="preserve-existing-type"
     old_values[i]="$current"
     if [[ "$current" == "$expected" ]]; then
       needs_change[i]=0
@@ -231,7 +232,7 @@ for i in "${!paths[@]}"; do
     fi
   fi
 
-  current="$("$XFCONF_BIN" --channel "${channels[i]}" --property "$path" --get)" ||
+  current="$("$XFCONF_BIN" --channel "${channels[i]}" --property "$path")" ||
     {
       if rollback; then
         fail "could not verify $path; all changes were rolled back. Backup: $backup_dir"

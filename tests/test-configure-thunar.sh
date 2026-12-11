@@ -19,8 +19,6 @@ while (($#)); do
     --channel) channel="$2"; shift 2 ;;
     --property) property="$2"; shift 2 ;;
     --list) action=list; shift ;;
-    --get) action=get; shift ;;
-    --get-type) action=get-type; shift ;;
     --create) create=1; shift ;;
     --type) new_type="$2"; shift 2 ;;
     --set) new_value="$2"; action=set; shift 2 ;;
@@ -36,8 +34,7 @@ fi
 key="$(printf '%s' "$property" | tr -c 'A-Za-z0-9' '_')"
 value_file="$MOCK_DB/$key.value"; type_file="$MOCK_DB/$key.type"
 case "$action" in
-  get) [[ -f "$value_file" ]] || exit 1; cat "$value_file"; printf '\n' ;;
-  get-type) [[ -f "$type_file" ]] || exit 1; cat "$type_file"; printf '\n' ;;
+  "") [[ -f "$value_file" ]] || exit 1; cat "$value_file"; printf '\n' ;;
   set)
     if [[ -n "$MOCK_FAIL_PROPERTY" && "$property" == "$MOCK_FAIL_PROPERTY" && ! -e "$MOCK_FAIL_MARKER" ]]; then
       : >"$MOCK_FAIL_MARKER"; exit 17
@@ -63,6 +60,7 @@ seed() {
   key="$(printf '%s' "$1" | tr -c 'A-Za-z0-9' '_')"
   printf '%s' "$2" >"$DB/$key.value"; printf '%s' "$3" >"$DB/$key.type"
 }
+if grep -Eq -- '--get(-type)?' "$SCRIPT"; then fail "the Thunar helper uses unsupported xfconf-query read options"; fi
 reset_case
 "$SCRIPT" --dry-run >"$TMP/dry-run.log"
 grep -q 'Detailed list view' "$TMP/dry-run.log" || fail "dry-run omitted detailed view"
