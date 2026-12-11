@@ -107,12 +107,40 @@ lock_parent="$(dirname -- "$LOCK_FILE")"
 [[ ! -L "$LOCK_FILE" ]] || fail "the snapshot lock path is a symlink."
 exec {lock_fd}>"$LOCK_FILE"
 flock -n "$lock_fd" || fail "another Cronos snapshot transaction is running."
-before="$("$TIMESHIFT_BIN" --list-snapshots --rsync --scripted 2>&1)" ||
-  fail "Timeshift could not list existing RSYNC snapshots."
-"$TIMESHIFT_BIN" --create --rsync --comments "Before Cronos desktop configuration" --tags O --scripted --yes ||
+list_snapshots() {
+  LC_ALL=C "$TIMESHIFT_BIN" --list --rsync --snapshot-device "$root_uuid" --scripted 2>&1
+}
+
+# Timeshift exits with status 1 and prints "No snapshots found" for a valid,
+# brand-new destination. Treat only that precise state as an empty baseline.
+if before="$(list_snapshots)"; then
+  before_status=0
+else
+  before_status=$?
+fi
+if (( before_status != 0 )); then
+  if (( before_status == 1 )) && grep -Fq "No snapshots found" <<< "$before"; then
+    before="CRONOS_EMPTY_SNAPSHOT_LIST"
+    say "Timeshift reports no existing snapshots; the first verified snapshot will initialize the destination."
+  else
+    printf '%s\n' "$before" >&2
+    fail "Timeshift could not list existing RSYNC snapshots (exit $before_status)."
+  fi
+fi
+
+"$TIMESHIFT_BIN" --create --rsync --snapshot-device "$root_uuid" \
+  --comments "Before Cronos desktop configuration" --tags O --scripted --yes ||
   fail "Timeshift could not create the pre-desktop system snapshot; no service or desktop stage should proceed."
-after="$("$TIMESHIFT_BIN" --list-snapshots --rsync --scripted 2>&1)" ||
-  fail "Timeshift could not verify its snapshot list after creation."
+
+if after="$(list_snapshots)"; then
+  after_status=0
+else
+  after_status=$?
+fi
+if (( after_status != 0 )); then
+  printf '%s\n' "$after" >&2
+  fail "Timeshift could not verify its snapshot list after creation (exit $after_status)."
+fi
 [[ "$after" != "$before" ]] ||
   fail "Timeshift returned success but no new snapshot appeared in its snapshot list."
 say "pre-desktop Timeshift snapshot created and verified successfully."
