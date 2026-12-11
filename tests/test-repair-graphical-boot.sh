@@ -95,7 +95,7 @@ grep -Fq 'Reboot the computer to enter Cronos' "$TMP/fresh.log" || fail "reboot 
 pass "managed Qt 6 metadata and graphical boot are repaired while the installer remains in TTY until reboot"
 
 make_state existing-session
-printf 'active\\n' > "$TMP/existing-session/active"
+printf 'active\n' > "$TMP/existing-session/active"
 env PATH="$BIN:$PATH" MOCK_STATE="$TMP/existing-session" MOCK_LOG="$TMP/existing-session/actions.log" MOCK_UID="$(id -u)" \
   CRONOS_GRAPHICAL_BOOT_TEST_MODE=1 CRONOS_GRAPHICAL_BOOT_SYSTEMCTL="$BIN/systemctl" \
   CRONOS_GRAPHICAL_BOOT_THEME="$THEME" CRONOS_GRAPHICAL_BOOT_CONFIG="$CONFIG" CRONOS_GRAPHICAL_BOOT_METADATA="$ROOT/config/sddm/cronos/metadata.desktop" CRONOS_GRAPHICAL_BOOT_LOCK="$TMP/lock/existing-session.lock" \
