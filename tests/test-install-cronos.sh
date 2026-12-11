@@ -170,8 +170,8 @@ grep -Fq 'SKIP completed stage: storage' "$TMP/resume.log" || fail "resume did n
 grep -Fq 'CALL:accept-cronos.sh:--automated' "$LOG" || fail "automatic pre-deployment acceptance did not run"
 grep -Fq 'CALL:accept-cronos.sh:--install' "$LOG" || fail "automatic post-install acceptance did not run"
 hypr_reload_line="$(grep -n '^GRAPHICAL:hyprctl:reload$' "$LOG" | head -n 1 | cut -d: -f1)"
-thunar_start_line="$(grep -n '^GRAPHICAL:systemctl:--user start cronos-thunar-setup.service$' "$LOG" | head -n 1 | cut -d: -f1)"
-acceptance_start_line="$(grep -n '^GRAPHICAL:systemctl:--user start cronos-acceptance-session.service$' "$LOG" | head -n 1 | cut -d: -f1)"
+thunar_start_line="$(grep -n '^GRAPHICAL:systemctl:start cronos-thunar-setup.service$' "$LOG" | head -n 1 | cut -d: -f1)"
+acceptance_start_line="$(grep -n '^GRAPHICAL:systemctl:start cronos-acceptance-session.service$' "$LOG" | head -n 1 | cut -d: -f1)"
 [[ -n "$hypr_reload_line" && -n "$thunar_start_line" && -n "$acceptance_start_line" &&
    "$hypr_reload_line" -lt "$thunar_start_line" && "$thunar_start_line" -lt "$acceptance_start_line" ]] ||
   fail "live graphical recovery did not reload Hyprland, then run Thunar and acceptance in order"
@@ -253,7 +253,7 @@ after_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
 [[ "$after_count" -eq $((before_count + 3)) ]] || fail "completed installer did not run targeted user-config, runtime-package and graphical repairs"
 grep -Fq 'CALL:install-runtime-requirements.sh:--apply --yes' "$LOG" ||
   fail "completed installation did not verify runtime requirements" 
-grep -Fq 'GRAPHICAL:systemctl:--user start cronos-acceptance-session.service' "$LOG" ||
+grep -Fq 'GRAPHICAL:systemctl:start cronos-acceptance-session.service' "$LOG" ||
   fail "completed installation did not revalidate the live graphical session after user-config repair"
 grep -Fq 'complete-stage marker' "$TMP/repeat.log" ||
   fail "completed repeat did not report existing completion"
