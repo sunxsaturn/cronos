@@ -107,7 +107,12 @@ system_acceptance() {
   [[ "$(systemctl get-default)" == graphical.target ]] || fail "graphical.target is not the default."
   sudo /usr/bin/nft list table inet cronos_filter >/dev/null 2>&1 ||
     fail "the Cronos nftables table could not be verified with administrator privileges; it may be missing/inactive or administrator inspection was denied."
-  findmnt --verify --tab-file /etc/fstab >/dev/null 2>&1 || fail "fstab validation failed."
+  # Verify fstab with administrator access so device and mountpoint checks are complete.
+  # Preserve diagnostics: a real invalid entry must remain a hard failure and be actionable.
+  if ! fstab_report="$(sudo /usr/bin/findmnt --verify --verbose --tab-file /etc/fstab 2>&1)"; then
+    fail "fstab validation failed: ${fstab_report:-findmnt returned a failure without diagnostics.}"
+  fi
+  pass "fstab entries verified."
   STATE_BASE="$HOME/.local/state"
   if [[ -n "${XDG_STATE_HOME:-}" ]]; then STATE_BASE="$XDG_STATE_HOME"; fi
   [[ -f "$STATE_BASE/cronos/installer/completed/pre-desktop-snapshot.done" &&

@@ -107,4 +107,12 @@ grep -Fq 'sudo /usr/bin/nft list table inet cronos_filter' "$ROOT/scripts/accept
   fail "system acceptance tries to inspect nftables without administrator privileges"
 pass "system acceptance checks the Cronos nftables table through sudo"
 
+# fstab verification resolves real device UUIDs and checks target paths. Run it
+# with administrator access and retain its diagnostics rather than hiding errors.
+grep -Fq 'sudo /usr/bin/findmnt --verify --verbose --tab-file /etc/fstab' "$ROOT/scripts/accept-cronos.sh" ||
+  fail "system acceptance does not verify fstab with administrator privileges and verbose diagnostics"
+grep -Fq 'fstab validation failed: ${fstab_report:-findmnt returned a failure without diagnostics.}' "$ROOT/scripts/accept-cronos.sh" ||
+  fail "system acceptance discards the findmnt failure diagnostic"
+pass "system acceptance verifies fstab as root and preserves failure diagnostics"
+
 printf '\nCronos automatic acceptance tests: PASS\n'
