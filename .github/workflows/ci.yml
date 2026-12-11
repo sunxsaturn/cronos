@@ -62,6 +62,25 @@ jobs:
           grep -n -C 2 -E 'ESC' "$HOME/.config/hypr/dms/binds-user.lua" 2>/dev/null || true
           printf '%s\\n' '--- Last acceptance-service journal lines ---'
           journalctl --user -u cronos-acceptance-session.service --no-pager -n 30 2>/dev/null | tail -n 30
+          printf '%s\\n' '--- Thunar setup unit and Xfconf availability ---'
+          systemctl --user show cronos-thunar-setup.service --property=Result --property=ExecMainStatus --property=ActiveState --no-pager 2>&1
+          journalctl --user -u cronos-thunar-setup.service --no-pager -n 50 2>/dev/null | tail -n 35
+          if command -v xfconf-query >/dev/null 2>&1; then
+            for channel in thunar thunar-volman; do
+              if xfconf-query --channel "$channel" --list >/dev/null 2>&1; then
+                printf 'Xfconf channel %s: accessible\\n' "$channel"
+              else
+                printf 'Xfconf channel %s: inaccessible\\n' "$channel"
+                xfconf-query --channel "$channel" --list 2>&1 | tail -n 5
+              fi
+            done
+            xfconf-query --channel thunar --property /last-view 2>&1
+            printf 'Thunar /last-view query exit status: %s\\n' "$?"
+            xfconf-query --channel thunar-volman --property /automount-drives/enabled 2>&1
+            printf 'Thunar Volman automount query exit status: %s\\n' "$?"
+          else
+            printf '%s\\n' 'xfconf-query is not available in the runner PATH.'
+          fi
           printf '%s\\n' '--- DMS input include (focus migration) ---'
           if [[ -r "$HOME/.config/hypr/dms/input.lua" ]]; then
             sed -n '1,80p' "$HOME/.config/hypr/dms/input.lua"

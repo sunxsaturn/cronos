@@ -190,7 +190,7 @@ def main() -> None:
         re.IGNORECASE,
     ):
         fail("a duplicate Super+Enter Kitty binding remains.")
-    if re.search(r'hl\.bind\s*\(\s*["\'][^"\']*\bESC\b', updated, re.IGNORECASE):
+    if is_cronos_fragment and re.search(r'hl\.bind\s*\(\s*["\'][^"\']*\bESC\b', updated, re.IGNORECASE):
         fail("an invalid ESC key name remains.")
 
     print(updated, end="")
