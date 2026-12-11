@@ -290,6 +290,14 @@ run_root_maintenance() {
   fi
 }
 
+run_user_maintenance() {
+  local script="$1"
+  shift
+  say "Apply safe user maintenance: $script"
+  CRONOS_INSTALLER_APPROVED=1 bash "$ROOT/scripts/$script" "$@" ||
+    fail "user maintenance '$script' failed. Existing non-empty user configuration was preserved; review the reported path and rerun the same public installer."
+}
+
 run_user_stage() {
   local key="$1" script="$2"
   shift 2
@@ -319,7 +327,8 @@ if ! bash "$ROOT/scripts/accept-cronos.sh" --automated; then
 fi
 
 if is_done complete; then
-  say "The system already has a complete-stage marker. Running only the guarded graphical-boot repair; installed desktop and user configuration stages will not be replayed."
+  say "The system already has a complete-stage marker. Repairing missing Cronos user defaults and graphical boot without replaying completed installation stages."
+  run_user_maintenance deploy-user-config.sh --apply --yes
   run_root_maintenance repair-graphical-boot.sh --apply --yes
   say "The managed SDDM theme metadata, boot target and display-manager state were checked."
   exit 0
@@ -341,6 +350,10 @@ if ! is_done sddm-enable; then
 fi
 
 run_user_stage user-config deploy-user-config.sh --apply --yes
+# Recheck the essential user defaults even if a previous completion marker
+# exists; the deployment helper only fills missing/empty files and preserves
+# non-empty files and symlinks.
+run_user_maintenance deploy-user-config.sh --apply --yes
 run_user_stage dms-session configure-dms-session.sh
 run_user_stage flatpak install-flatpak-fallbacks.sh --apply --yes
 run_root_stage sddm-enable enable-sddm.sh --apply --yes
