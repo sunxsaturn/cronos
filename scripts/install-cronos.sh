@@ -376,6 +376,30 @@ run_user_stage() {
   mark_done "$key"
 }
 
+
+# Reapply the live desktop after safe managed-file migration. This runs only
+# inside an already-authenticated Hyprland session; it never restarts SDDM,
+# logs out, or reboots. Reset and start the one-shot units in dependency order
+# so a previous failed first-login attempt is retried immediately.
+run_graphical_session_recovery() {
+  if [[ -z "\${WAYLAND_DISPLAY:-}" || -z "\${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+    say "No live Hyprland session detected; graphical repairs remain queued for the next desktop login."
+    return 0
+  fi
+  command -v hyprctl >/dev/null 2>&1 || fail "hyprctl is missing from the live Hyprland session."
+  command -v systemctl >/dev/null 2>&1 || fail "systemctl is missing from the live Hyprland session."
+  say "Reloading Cronos user configuration in the active Hyprland session."
+  hyprctl reload || fail "Hyprland rejected the updated configuration; graphical services were not started."
+  systemctl --user daemon-reload || fail "could not reload the user systemd manager."
+  systemctl --user reset-failed cronos-thunar-setup.service cronos-acceptance-session.service ||
+    fail "could not clear the prior failed first-login service state."
+  systemctl --user start cronos-thunar-setup.service ||
+    fail "Thunar setup failed in the live session; see its user journal."
+  systemctl --user start cronos-acceptance-session.service ||
+    fail "graphical acceptance failed in the live session; see its user journal."
+  say "Thunar setup and graphical acceptance both completed in the active Hyprland session."
+}
+
 if ! is_done packages; then
   run_preview install-packages.sh --dry-run
   run_root_stage packages install-packages.sh --apply --yes
@@ -393,6 +417,7 @@ fi
 if is_done complete; then
   say "The system already has a complete-stage marker. Repairing missing Cronos user defaults and graphical boot without replaying completed installation stages."
   run_user_maintenance deploy-user-config.sh --apply --yes
+  run_graphical_session_recovery
   run_root_maintenance repair-graphical-boot.sh --apply --yes
   say "The managed SDDM theme metadata, boot target and display-manager state were checked."
   exit 0
@@ -421,6 +446,7 @@ run_user_stage user-config deploy-user-config.sh --apply --yes
 # non-empty files and symlinks.
 run_user_maintenance deploy-user-config.sh --apply --yes
 run_user_stage dms-session configure-dms-session.sh
+run_graphical_session_recovery
 run_user_stage flatpak install-flatpak-fallbacks.sh --apply --yes
 run_root_stage sddm-enable enable-sddm.sh --apply --yes
 run_root_stage sddm-repair repair-graphical-boot.sh --apply --yes

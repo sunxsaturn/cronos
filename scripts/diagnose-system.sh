@@ -64,6 +64,7 @@ run "Failed system units" systemctl --failed --no-pager --full
 run "SDDM unit status" systemctl status sddm.service --no-pager --full
 run "Logind sessions" loginctl list-sessions --no-legend --no-pager
 run_privileged "SDDM journal for this boot" journalctl -b -u sddm.service --no-pager -n 120 -o short-precise
+run_privileged "Qt6 greeter process journal for this boot" journalctl -b _COMM=sddm-greeter-qt6 --no-pager -n 100 -o short-precise
 run_privileged "System errors for this boot" journalctl -b -p err..alert --no-pager -n 100 -o short-precise
 
 section "Cronos greeter files and wallpaper"
@@ -72,8 +73,10 @@ run_privileged "Cronos SDDM drop-in" /usr/bin/sed -n '1,100p' /etc/sddm.conf.d/5
 run_privileged "Installed theme metadata" /usr/bin/sed -n '1,80p' /usr/share/sddm/themes/cronos/metadata.desktop
 run_privileged "Installed theme settings" /usr/bin/sed -n '1,80p' /usr/share/sddm/themes/cronos/theme.conf
 run_privileged "Theme asset permissions" /usr/bin/stat -c '%A %U:%G %n' /usr/share/sddm/themes /usr/share/sddm/themes/cronos /usr/share/sddm/themes/cronos/Main.qml /usr/share/sddm/themes/cronos/background.svg
+run_privileged "Vimix greeter cursor directory" /usr/bin/stat -c '%A %U:%G %n' /usr/share/icons/Vimix-cursors /usr/share/icons/Vimix-cursors/cursors
 run_privileged "SDDM wallpaper snapshot" /usr/bin/stat -c '%A %U:%G %s bytes %n' /var/lib/cronos/sddm /var/lib/cronos/sddm/background
 run_privileged "SDDM wallpaper file type" /usr/bin/file /var/lib/cronos/sddm/background
+run "Greeter cursor package" pacman -Q vimix-cursors
 run_privileged "Greeter fallback and palette references" /usr/bin/grep -nE 'defaultBackground|config\.background|cronos-sddm-palette|Image.Error|color:' /usr/share/sddm/themes/cronos/Main.qml /usr/share/sddm/themes/cronos/theme.conf
 if command -v qmllint >/dev/null 2>&1; then
   run_privileged "Qt QML static validation" qmllint -I /usr/lib/qt6/qml /usr/share/sddm/themes/cronos/Main.qml
@@ -95,10 +98,55 @@ else
   printf 'Not attached to a live Hyprland session. Open this command from the desktop terminal to collect compositor IPC checks.\n'
 fi
 
+
+section "Approved wallpaper library and DMS wallpaper state"
+WALLPAPER_UUID="17245c0f-83b2-4f51-ae23-fedac9c1c7c0"
+wallpaper_mount_json="$(findmnt --json --source "UUID=$WALLPAPER_UUID" --output TARGET 2>/dev/null || true)"
+wallpaper_root="$(python - "$wallpaper_mount_json" <<'PY'
+import json, sys
+try:
+    data = json.loads(sys.argv[1])
+    filesystems = data.get("filesystems", [])
+    targets = [item.get("target") for item in filesystems if isinstance(item, dict)]
+except (TypeError, json.JSONDecodeError):
+    targets = []
+if len(targets) == 1 and isinstance(targets[0], str) and targets[0].startswith("/"):
+    print(targets[0])
+PY
+)"
+if [[ -n "$wallpaper_root" && -d "$wallpaper_root" ]] && mountpoint -q -- "$wallpaper_root" &&
+   [[ "$(findmnt -rn -T "$wallpaper_root" -o UUID 2>/dev/null || true)" == "$WALLPAPER_UUID" ]]; then
+  printf 'Approved wallpaper SSD: mounted at %s (UUID verified)\n' "$wallpaper_root"
+  wallpaper_source="$wallpaper_root/Wallpapers Sun"
+  if [[ -d "$wallpaper_source" && ! -L "$wallpaper_source" ]]; then
+    wallpaper_count="$(find "$wallpaper_source" -xdev -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.bmp' -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.jxl' -o -iname '*.avif' -o -iname '*.heif' -o -iname '*.exr' -o -iname '*.svg' \) -printf '.' | wc -c)"
+    printf 'Approved Wallpapers Sun folder: present; %s supported images; filenames not listed\n' "$wallpaper_count"
+  else
+    printf 'Approved Wallpapers Sun folder: missing or unsafe\n'
+  fi
+else
+  printf 'Approved wallpaper SSD: not mounted at a UUID-verified target; no files inspected\n'
+fi
+dms_session="$HOME_REAL/.local/state/dms/session.json"
+if [[ -f "$dms_session" && ! -L "$dms_session" ]]; then
+  run "DMS wallpaper session state" python - "$dms_session" <<'PY'
+import json, sys
+try:
+    data = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, json.JSONDecodeError) as exc:
+    print(f"DMS wallpaper state unreadable: {exc}")
+    raise SystemExit(1)
+for key in ("wallpaperPath", "wallpaperCyclingEnabled", "wallpaperCyclingInterval", "wallpaperCyclingFolderPath"):
+    print(f"{key}={data.get(key, '<unset>')}")
+PY
+else
+  printf 'DMS wallpaper session state: missing\n'
+fi
+
 section "Graphics, packages and kernel messages"
 run "Detected graphics controllers" lspci -nnk
 run_privileged "AMD/DRM kernel messages" journalctl -b -k --no-pager -n 250 -o short-precise
-run "Installed desktop packages" pacman -Q sddm hyprland dux-shell qt6-declarative qt6-svg qt6-wayland xorg-xwayland mesa mesa-utils vulkan-radeon
+run "Installed desktop packages" bash -c 'for package in sddm hyprland dux-shell qt6-declarative qt6-svg qt6-wayland xorg-xwayland mesa vulkan-radeon rtkit lsp-plugins-lv2 wireless-regdb vimix-cursors; do pacman -Q "$package" 2>/dev/null || printf "%s: NOT INSTALLED\\n" "$package"; done'
 run "Available Wayland sessions" /usr/bin/ls -la /usr/share/wayland-sessions
 run "Recent core dumps" coredumpctl list --no-pager
 
