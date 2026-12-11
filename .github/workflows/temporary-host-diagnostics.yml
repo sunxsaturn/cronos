@@ -9,7 +9,6 @@ permissions:
 
 jobs:
   encrypted-diagnostics:
-    if: github.event.head_commit.message == 'chore: run one-time encrypted host diagnostics'
     name: Read-only diagnostics — owner Arch machine
     runs-on: [self-hosted, linux, x64, cronos-arch]
     timeout-minutes: 8
@@ -20,7 +19,7 @@ jobs:
           set -Eeuo pipefail
           umask 077
           command -v openssl >/dev/null 2>&1 || { echo 'OpenSSL is unavailable; diagnostics were not collected.'; exit 1; }
-          work="$(mktemp -d "${TMPDIR:-/tmp}/cronos-diagnostics.XXXXXXXX")"
+          work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cronos-diagnostics.XXXXXXXX")"
           trap 'rm -rf -- "$work"' EXIT
           out="$work/report"
           mkdir -m 0700 "$out"
@@ -83,6 +82,6 @@ PUBLIC_KEY
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: cronos-encrypted-host-diagnostics
-          path: ${{ runner.temp }}/cronos-diagnostics-*/artifact/*
+          path: ${{ runner.temp }}/cronos-diagnostics.*/artifact/*
           if-no-files-found: error
           retention-days: 1
