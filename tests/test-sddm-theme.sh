@@ -240,8 +240,15 @@ if [[ "$ROOT_TEST_MODE" != "none" ]]; then
       fail "managed theme recovery failed in isolated namespace"
   grep -Fqx '[Theme]' "$RECOVERY_DROPIN" || fail "recovery did not create the SDDM Theme section"
   grep -Fqx 'Current=cronos' "$RECOVERY_DROPIN" || fail "recovery did not select the Cronos theme"
-  cmp -s "$THEME/Main.qml" "$RECOVERY_TARGET/Main.qml" ||
-    fail "managed theme recovery modified the existing theme files"
+  # The public installer extracts source files under umask 077. Once this
+  # fixture is changed to root ownership, mode-0600 files are no longer
+  # readable by the test user. Compare them in the same privileged context
+  # that created the fixture so a permission denial cannot masquerade as a
+  # content change.
+  for file in Main.qml theme.conf metadata.desktop background.svg; do
+    run_root_test cmp -s "$THEME/$file" "$RECOVERY_TARGET/$file" ||
+      fail "managed theme recovery modified or replaced the existing theme file: $file"
+  done
   grep -Fq 'restored the missing SDDM configuration' "$TMP/namespace-recovery.log" ||
     fail "managed theme recovery did not report its limited repair"
   pass "verified existing Cronos theme recovery creates only the missing SDDM configuration"
