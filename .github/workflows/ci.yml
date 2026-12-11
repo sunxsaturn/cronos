@@ -57,6 +57,9 @@ jobs:
       - name: Validate graphical-boot recovery and Qt 6 metadata migration
         run: bash tests/test-repair-graphical-boot.sh
 
+      - name: Validate safe Zsh startup file deployment
+        run: bash tests/test-zsh-startup-deployment.sh
+
       - name: Reproduce and validate base-service approval gate
         run: bash tests/test-configure-base-services.sh
 
