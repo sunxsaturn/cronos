@@ -82,6 +82,22 @@ fi
 grep -Fq "production Timeshift paths and helper binaries are fixed" "$TMP/production-path.log" ||
   fail "production Timeshift path refusal was not reported"
 
+# The ordinary production defaults must satisfy the fixed-path policy even
+# when the caller has test or path overrides in its environment.
+if env -u CRONOS_TIMESHIFT_TEST_MODE \
+  -u CRONOS_TIMESHIFT_FINDMNT \
+  -u CRONOS_TIMESHIFT_PYTHON \
+  -u CRONOS_TIMESHIFT_CONFIG \
+  -u CRONOS_TIMESHIFT_DEFAULT_CONFIG \
+  -u CRONOS_TIMESHIFT_ROOT_PATH \
+  CRONOS_TIMESHIFT_TEST_MODE=0 bash "$SCRIPT" --dry-run > "$TMP/production-defaults.log" 2>&1; then
+  :
+fi
+if grep -Fq "production Timeshift paths and helper binaries are fixed" "$TMP/production-defaults.log"; then
+  fail "the default production helper paths do not satisfy the fixed-path policy"
+fi
+pass "default production helper paths satisfy the fixed-path policy"
+
 if MOCK_ROOT_FSTYPE=btrfs run_setup --dry-run >"$TMP/btrfs.log" 2>&1; then
   fail "Btrfs root was accepted"
 fi

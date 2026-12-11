@@ -40,7 +40,7 @@ if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != "1" && "${CRONOS_INSTALLER_APPROVE
 fi
 
 
-FINDMNT_BIN="${CRONOS_TIMESHIFT_FINDMNT:-findmnt}"
+FINDMNT_BIN="${CRONOS_TIMESHIFT_FINDMNT:-/usr/bin/findmnt}"
 PYTHON_BIN="${CRONOS_TIMESHIFT_PYTHON:-/usr/bin/python}"
 CONFIG_FILE="${CRONOS_TIMESHIFT_CONFIG:-/etc/timeshift/timeshift.json}"
 DEFAULT_FILE="${CRONOS_TIMESHIFT_DEFAULT_CONFIG:-/etc/timeshift/default.json}"

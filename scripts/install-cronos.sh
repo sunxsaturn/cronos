@@ -136,7 +136,18 @@ run_preview() {
   local script="$1"
   shift
   say "Preview: $script"
-  bash "$ROOT/scripts/$script" "$@"
+  if [[ "$script" == "configure-timeshift.sh" ]]; then
+    # Test fixtures and redirected paths must never leak into a real install preview.
+    env -u CRONOS_TIMESHIFT_TEST_MODE \
+      -u CRONOS_TIMESHIFT_FINDMNT \
+      -u CRONOS_TIMESHIFT_PYTHON \
+      -u CRONOS_TIMESHIFT_CONFIG \
+      -u CRONOS_TIMESHIFT_DEFAULT_CONFIG \
+      -u CRONOS_TIMESHIFT_ROOT_PATH \
+      bash "$ROOT/scripts/$script" "$@"
+  else
+    bash "$ROOT/scripts/$script" "$@"
+  fi
 }
 
 preview_remaining() {

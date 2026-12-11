@@ -23,6 +23,15 @@ for script in install-packages.sh configure-timeshift.sh create-install-snapshot
 set -Eeuo pipefail
 printf 'CALL:%s:%s\n' "$(basename "$0")" "$*" >> "${CRONOS_TEST_LOG:?}"
 printf 'IDENTITY:%s:%s:%s\n' "${SUDO_USER:-missing}" "${SUDO_UID:-missing}" "${SUDO_GID:-missing}" >> "${CRONOS_TEST_LOG:?}"
+if [[ "$(basename "$0")" == "configure-timeshift.sh" ]]; then
+  printf 'TIMESHIFT_ENV:%s:%s:%s:%s:%s:%s\n' \
+    "${CRONOS_TIMESHIFT_TEST_MODE-unset}" \
+    "${CRONOS_TIMESHIFT_FINDMNT-unset}" \
+    "${CRONOS_TIMESHIFT_PYTHON-unset}" \
+    "${CRONOS_TIMESHIFT_CONFIG-unset}" \
+    "${CRONOS_TIMESHIFT_DEFAULT_CONFIG-unset}" \
+    "${CRONOS_TIMESHIFT_ROOT_PATH-unset}" >> "${CRONOS_TEST_LOG:?}"
+fi
 if [[ "${CRONOS_TEST_FAIL_STAGE:-}" == "$(basename "$0")" && " $* " == *" --apply "* ]]; then
   exit 42
 fi
@@ -71,6 +80,19 @@ grep -Fq 'CALL:deploy-user-config.sh:--dry-run' "$LOG" || fail "user-config prev
 ! grep -Fq 'SUDO:' "$LOG" || fail "dry-run unexpectedly requested sudo"
 [[ ! -e "$HOME_DIR/.local/state/cronos/installer" ]] || fail "dry-run created installer state"
 pass "dry-run previews package/storage/user configuration without sudo or state changes"
+
+: > "$LOG"
+env "${BASE_ENV[@]}" \
+  CRONOS_TIMESHIFT_TEST_MODE=1 \
+  CRONOS_TIMESHIFT_FINDMNT=/tmp/untrusted-findmnt \
+  CRONOS_TIMESHIFT_PYTHON=/tmp/untrusted-python \
+  CRONOS_TIMESHIFT_CONFIG=/tmp/untrusted-timeshift.json \
+  CRONOS_TIMESHIFT_DEFAULT_CONFIG=/tmp/untrusted-default.json \
+  CRONOS_TIMESHIFT_ROOT_PATH=/tmp \
+  bash "$REPO/scripts/install-cronos.sh" --dry-run > "$TMP/clean-timeshift-preview.log"
+grep -Fqx 'TIMESHIFT_ENV:unset:unset:unset:unset:unset:unset' "$LOG" ||
+  fail "production Timeshift preview inherited test-mode or redirected-path overrides"
+pass "production Timeshift preview discards test-only environment overrides"
 
 if env "${BASE_ENV[@]}" bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/unapproved.log" 2>&1; then
   fail "unapproved unattended top-level apply unexpectedly succeeded"
