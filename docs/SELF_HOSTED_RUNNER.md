@@ -46,6 +46,12 @@ Official guidance: [GitHub Actions secure use — hardening self-hosted runners]
 - Lua 5.4 and ShellCheck checks run when those tools are already installed on the runner. CI does not install packages to add optional lint tools; a logged skip is not equivalent to a successful Lua/ShellCheck lint run.
 - PR workflows are intentionally disabled. Do not dispatch the workflow from a feature branch; the job condition rejects refs other than `main`.
 
+## Repository branch controls
+
+The GitHub API reported the default `main` branch as **unprotected** during the 2026-12-11 audit. This is a repository setting, not something controlled by the workflow file. Restrict repository write access to trusted maintainers and consider a branch-protection rule that prevents force pushes and deletion. GitHub documents these controls in [About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
+Do not require the current owner-machine workflow as a pull-request status check while PR workflows remain disabled: the check intentionally runs only after trusted pushes to `main`. Add PR status requirements only after a separate, appropriately isolated PR validation environment exists.
+
 ## Removal
 
 To remove it, stop the service, unregister the runner from **Repository Settings → Actions → Runners**, then remove the runner directory and user service file. Do not remove the directory while the runner remains registered.

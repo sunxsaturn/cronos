@@ -3,6 +3,7 @@
 ## 2026-12-11
 
 - Hardened owner-machine CI: ordinary pushes to `main` now run the complete automated test suite (all 43 `tests/test-*.sh` scripts), rather than a hand-picked subset. Live installer-state migration and desktop repair/acceptance now require a manual `workflow_dispatch` opt-in that defaults to disabled; workflow jobs are restricted to `main`.
+- Owner-machine CI run [#879](https://github.com/sunxsaturn/cronos/actions/runs/48896491522) passed Bash/Python syntax checks and all 43 automated regression-test scripts on commit `11f1e44`. Lua 5.4 and ShellCheck were skipped because those optional tools are not installed on the runner; one sudo-only fixture also reported its documented skip.
 - Corrected self-hosted runner documentation to reflect the successful owner-machine run #878 and to describe the persistent runner's security boundary and the explicit live-maintenance option.
 - The project remains pre-release pending clean minimal-Arch installation, repeat-install, full graphical workflow, and physical hardware acceptance.
 
