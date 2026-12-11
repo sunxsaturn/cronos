@@ -14,7 +14,7 @@ printf 'existing user Kitty configuration\n' > "$TEMP_ROOT/home/.config/kitty/ki
 : > "$TEMP_ROOT/home/.zshrc"
 cp "$TEMP_ROOT/home/.config/kitty/kitty.conf" "$TEMP_ROOT/kitty.original"
 cp "$ROOT/tests/fixtures/legacy-binds-user.lua" "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua"
-legacy_blob="$( { printf 'blob %s\\0' "$(stat -c %s "$ROOT/tests/fixtures/legacy-binds-user.lua")"; cat "$ROOT/tests/fixtures/legacy-binds-user.lua"; } | sha1sum | awk '{print $1}')"
+legacy_blob="$( { printf 'blob %s\0' "$(stat -c %s "$ROOT/tests/fixtures/legacy-binds-user.lua")"; cat "$ROOT/tests/fixtures/legacy-binds-user.lua"; } | sha1sum | awk '{print $1}')"
 [[ "$legacy_blob" == e5dfc4dccc296ec29fea7b3ef5e8473c119bd101 ]] ||
   fail "legacy bindings fixture does not match the exact previously shipped Cronos file"
 
@@ -91,7 +91,7 @@ backup_file="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-back
   fail "empty pre-existing .zshrc was not backed up"
 pass "empty configuration placeholders are backed up before replacement"
 
-printf '\n-- user's later custom bind edit --\n' >> "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua"
+printf '\n-- later custom bind edit --\n' >> "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua"
 bind_before="$(sha256sum "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua" | cut -d ' ' -f 1)"
 before="$(sha256sum "$TEMP_ROOT/home/.zshrc" | cut -d ' ' -f 1)"
 run_deployer --apply --yes > "$TEMP_ROOT/repeat.log"
