@@ -162,10 +162,10 @@ grep -Fq "production SDDM theme paths and greeter are fixed" "$TMP/production-pa
 # namespace when the host allows unprivileged user namespaces. All destinations
 # remain beneath this test's temporary directory.
 ROOT_TEST_MODE="none"
-if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/dev/null 2>&1; then
-  ROOT_TEST_MODE="unshare"
-elif command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1; then
+if command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1; then
   ROOT_TEST_MODE="sudo"
+elif command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/dev/null 2>&1; then
+  ROOT_TEST_MODE="unshare"
 fi
 
 run_root_test() {
@@ -243,6 +243,51 @@ if [[ "$ROOT_TEST_MODE" != "none" ]]; then
   grep -Fq 'restored the missing SDDM configuration' "$TMP/namespace-recovery.log" ||
     fail "managed theme recovery did not report its limited repair"
   pass "verified existing Cronos theme recovery creates only the missing SDDM configuration"
+
+  # Reproduce the current host failure: a canonical Cronos drop-in is
+  # root-owned beneath a 0700 directory and therefore invisible to preview.
+  HIDDEN_ROOT="$TMP/hidden-config"
+  HIDDEN_THEMES="$HIDDEN_ROOT/themes"
+  HIDDEN_CONFIG="$HIDDEN_ROOT/etc/sddm.conf.d"
+  HIDDEN_TARGET="$HIDDEN_THEMES/cronos"
+  HIDDEN_DROPIN="$HIDDEN_CONFIG/50-cronos-theme.conf"
+  mkdir -p "$HIDDEN_TARGET" "$HIDDEN_CONFIG"
+  cp -R "$THEME/." "$HIDDEN_TARGET/"
+  printf '%s\\n' 'cronos-sddm-theme-v1' > "$HIDDEN_TARGET/.cronos-managed"
+  printf '[Theme]\\nCurrent=cronos\\nCursorTheme=Vimix-cursors\\nCursorSize=24\\n' > "$HIDDEN_DROPIN"
+  if [[ "$ROOT_TEST_MODE" == "sudo" ]]; then
+    sudo -n chown -R root:root "$HIDDEN_ROOT"
+    sudo -n chmod 0700 "$HIDDEN_CONFIG"
+    sudo -n chmod 0600 "$HIDDEN_DROPIN"
+  fi
+  hidden_preview="$(run_theme --dry-run)" ||
+    fail "unprivileged preview failed when the SDDM drop-in directory was root-only"
+  grep -Fq 'New SDDM drop-in:' <<< "$hidden_preview" ||
+    fail "root-only config preview omitted the expected drop-in path"
+  if [[ "$ROOT_TEST_MODE" == "sudo" ]]; then
+    run_root_test env \\
+      CRONOS_SDDM_THEME_TEST_MODE=1 \\
+      CRONOS_SDDM_THEME_SOURCE="$THEME" \\
+      CRONOS_SDDM_THEME_PARENT="$HIDDEN_THEMES" \\
+      CRONOS_SDDM_THEME_DIR="$HIDDEN_TARGET" \\
+      CRONOS_SDDM_MAIN_CONFIG="$HIDDEN_ROOT/etc/sddm.conf" \\
+      CRONOS_SDDM_CONFIG_DIR="$HIDDEN_CONFIG" \\
+      CRONOS_SDDM_CONFIG_FILE="$HIDDEN_DROPIN" \\
+      CRONOS_SDDM_GREETER="$GREETER" \\
+      CRONOS_SDDM_COMPONENTS="$QML/qmldir" \\
+      bash "$SCRIPT" --apply --yes > "$TMP/hidden-config-apply.log" ||
+        fail "root apply rejected the exact existing Cronos drop-in hidden from preview"
+    grep -Fq 'verified the existing Cronos SDDM theme and drop-in' "$TMP/hidden-config-apply.log" ||
+      fail "root apply did not recognize and preserve the canonical existing drop-in"
+    grep -Fqx '[Theme]' "$HIDDEN_DROPIN" || fail "existing Cronos drop-in was altered"
+    grep -Fqx 'Current=cronos' "$HIDDEN_DROPIN" || fail "existing Cronos theme selection was altered"
+    [[ "$(sudo -n stat -c %a "$HIDDEN_CONFIG")" == 700 &&
+       "$(sudo -n stat -c %a "$HIDDEN_DROPIN")" == 600 ]] ||
+      fail "theme setup modified inaccessible SDDM permissions instead of deferring to access repair"
+    pass "root apply preserves a canonical Cronos drop-in hidden by root-only directory permissions"
+  else
+    printf 'SKIP: passwordless sudo is unavailable; inaccessible-config apply case deferred.\\n'
+  fi
 else
   printf 'SKIP: neither user namespaces nor passwordless sudo is available; root-only SDDM apply remains an install-time acceptance gate.\n'
 fi

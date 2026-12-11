@@ -58,7 +58,7 @@ if [[ "$TEST_MODE" != "1" ]]; then
     fail "production SDDM theme paths and greeter are fixed."
 fi
 
-for command_name in realpath grep find mktemp cp chown chmod install ln rm mkdir mv sha256sum stat; do
+for command_name in realpath grep find mktemp cp chown chmod install ln rm mkdir mv sha256sum stat cmp; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
 done
 [[ -d "$THEME_SOURCE" && ! -L "$THEME_SOURCE" ]] || fail "the Cronos theme source directory is missing or is a symlink."
@@ -111,7 +111,18 @@ if [[ -e "$THEME_DIR" || -L "$THEME_DIR" ]]; then
     fail "the Cronos SDDM theme path already exists but is not an intact, verified Cronos-managed theme; it was preserved."
   fi
 fi
-[[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || fail "the Cronos SDDM configuration already exists; it was preserved."
+config_already_installed=0
+verify_managed_config() {
+  [[ -f "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || return 1
+  [[ "$(stat -c '%u' -- "$CONFIG_FILE")" == "0" ]] || return 1
+  cmp -s "$CONFIG_FILE" <(printf '[Theme]\\nCurrent=cronos\\nCursorTheme=Vimix-cursors\\nCursorSize=24\\n')
+}
+
+if [[ -e "$CONFIG_FILE" || -L "$CONFIG_FILE" ]]; then
+  verify_managed_config ||
+    fail "the Cronos SDDM configuration path already exists but is not an intact, root-owned Cronos drop-in; it was preserved."
+  config_already_installed=1
+fi
 
 if [[ -f "$MAIN_CONFIG" ]]; then
   grep -Eiq '^[[:space:]]*Current[[:space:]]*=' "$MAIN_CONFIG" &&
@@ -120,6 +131,9 @@ fi
 shopt -s nullglob
 for config in "$CONFIG_DIR"/*.conf; do
   [[ -f "$config" && ! -L "$config" ]] || continue
+  if [[ "$config" == "$CONFIG_FILE" && "$config_already_installed" -eq 1 ]]; then
+    continue
+  fi
   if grep -Eiq '^[[:space:]]*Current[[:space:]]*=' "$config"; then
     fail "an existing SDDM Current= selection was found in $config; it was preserved."
   fi
@@ -131,9 +145,14 @@ printf '  Theme destination: %s\n' "$THEME_DIR"
 printf '  New SDDM drop-in: %s\n' "$CONFIG_FILE"
 printf '  Wallpaper snapshot: /var/lib/cronos/sddm/background\n'
 if [[ "$theme_already_installed" -eq 1 ]]; then
-  say "Existing managed Cronos theme: verified; only the missing configuration drop-in will be created."
+  say "Existing managed Cronos theme: verified; theme files will be preserved."
 else
   say "Theme directory: new installation."
+fi
+if [[ "$config_already_installed" -eq 1 ]]; then
+  say "Existing Cronos configuration: exact managed drop-in verified; it will be preserved."
+else
+  say "Cronos configuration drop-in: will be created if still absent during apply."
 fi
 printf '  Existing theme selections: none detected\n'
 printf '  Existing files: preserved\n'
@@ -168,6 +187,12 @@ stage=""
 config_temp=""
 theme_created=0
 config_created=0
+if [[ "$config_already_installed" -eq 1 ]]; then
+  verify_managed_config || fail "the existing Cronos SDDM configuration changed during setup; it was preserved."
+else
+  [[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] ||
+    fail "the configuration destination appeared during setup; it was preserved."
+fi
 cleanup() {
   local status=$?
   if [[ -n "$config_temp" && -e "$config_temp" ]]; then rm -f -- "$config_temp"; fi
@@ -208,11 +233,15 @@ else
   find "$stage" -type f -exec chmod 0644 {} +
 fi
 
-config_temp="$(mktemp "$CONFIG_DIR/.50-cronos-theme.XXXXXXXX")" ||
-  fail "could not create an SDDM configuration staging file."
-printf '[Theme]\nCurrent=cronos\nCursorTheme=Vimix-cursors\nCursorSize=24\n' > "$config_temp"
-chown root:root "$config_temp"
-chmod 0644 "$config_temp"
+if [[ "$config_already_installed" -eq 0 ]]; then
+  config_temp="$(mktemp "$CONFIG_DIR/.50-cronos-theme.XXXXXXXX")" ||
+    fail "could not create an SDDM configuration staging file."
+  printf '[Theme]\\nCurrent=cronos\\nCursorTheme=Vimix-cursors\\nCursorSize=24\\n' > "$config_temp"
+  chown root:root "$config_temp"
+  chmod 0644 "$config_temp"
+else
+  say "The existing root-owned Cronos SDDM drop-in is valid; preserving it unchanged."
+fi
 
 if [[ "$theme_already_installed" -eq 0 ]]; then
   [[ ! -e "$THEME_DIR" && ! -L "$THEME_DIR" ]] ||
@@ -221,15 +250,19 @@ if [[ "$theme_already_installed" -eq 0 ]]; then
   stage=""
   theme_created=1
 fi
-[[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] ||
-  fail "the configuration destination changed during installation; it was preserved."
-ln -- "$config_temp" "$CONFIG_FILE"
-config_created=1
-rm -f -- "$config_temp"
-config_temp=""
+if [[ "$config_already_installed" -eq 0 ]]; then
+  [[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] ||
+    fail "the configuration destination changed during installation; it was preserved."
+  ln -- "$config_temp" "$CONFIG_FILE"
+  config_created=1
+  rm -f -- "$config_temp"
+  config_temp=""
+fi
 
-if [[ "$theme_already_installed" -eq 1 ]]; then
+if [[ "$theme_already_installed" -eq 1 && "$config_already_installed" -eq 0 ]]; then
   say "restored the missing SDDM configuration for the verified existing Cronos Qt6 theme."
+elif [[ "$theme_already_installed" -eq 1 && "$config_already_installed" -eq 1 ]]; then
+  say "verified the existing Cronos SDDM theme and drop-in; both were preserved."
 else
   say "installed the original Cronos Qt6 SDDM theme and selected it with a new drop-in."
 fi
