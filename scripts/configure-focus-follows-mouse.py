@@ -213,12 +213,24 @@ def main() -> None:
     except (OSError, UnicodeError) as exc:
         fail(f"cannot read the trusted DMS input template: {exc}")
 
-    marker_exists = inspect_file(marker, "focus preference marker", uid) is not None
+    marker_text, marker_info = read_text(marker, "focus preference marker", uid)
+    marker_version = marker_text.strip() if marker_text is not None else None
+    known_markers = {
+        "focus-follows-mouse-default-v1",
+        "focus-follows-mouse-default-v2",
+    }
+    if marker_version is not None and marker_version not in known_markers:
+        fail("the focus preference marker has an unknown version; it was preserved.")
+    # v1 recorded only a mouse-focus default. Upgrade it once to also apply
+    # the requested US-International dead-key keyboard layout. v2 protects
+    # later choices made through DMS Settings across maintenance installs.
+    apply_defaults = marker_version != "focus-follows-mouse-default-v2"
+
     old_input, input_info = read_text(input_config, "DMS input configuration", uid)
     if old_input is None or not old_input.strip():
         input_base, repair_only = template_text, False
     else:
-        input_base, repair_only = old_input, marker_exists
+        input_base, repair_only = old_input, not apply_defaults
 
     migrator = Path(__file__).resolve().parent / "migrate-focus-follows-mouse.py"
     if migrator.is_symlink() or not migrator.is_file():
@@ -252,6 +264,13 @@ def main() -> None:
     if new_main != main_text:
         changes.append((main_config, new_main.encode("utf-8"),
                         stat.S_IMODE(main_info.st_mode), main_text.encode("utf-8")))
+    if apply_defaults:
+        changes.append((
+            marker,
+            b"focus-follows-mouse-default-v2\n",
+            0o600,
+            marker_text.encode("utf-8") if marker_text is not None else None,
+        ))
 
     backup_dir: Path | None = None
     if changes:
@@ -276,14 +295,13 @@ def main() -> None:
 
     changed_paths: list[Path] = []
     try:
+        if apply_defaults:
+            current_marker, _current_info = read_text(marker, "focus preference marker", uid)
+            if current_marker != marker_text:
+                fail("the focus marker changed during migration; it was preserved.")
         for path, content, mode, _original in changes:
             atomic_write(path, content, mode)
             changed_paths.append(path)
-        if not marker_exists:
-            secure_directory(state_root, uid, "Cronos state directory")
-            if marker.is_symlink() or marker.exists():
-                fail("the focus marker appeared during migration; it was preserved.")
-            atomic_write(marker, b"focus-follows-mouse-default-v1\n", 0o600)
     except Exception as exc:
         rollback_errors: list[str] = []
         for path in reversed(changed_paths):
@@ -301,13 +319,15 @@ def main() -> None:
 
     if old_input is None or not old_input.strip():
         print("Installed the managed DMS input defaults.")
+    elif new_input != old_input and apply_defaults:
+        print("Applied the Cronos focus and US-International keyboard defaults.")
     elif new_input != old_input:
-        print("Enabled or safely migrated input.follow_mouse in the DMS input module.")
+        print("Repaired DMS input formatting without changing later GUI preferences.")
     else:
-        print("Preserved the existing DMS focus preference.")
+        print("Preserved the existing DMS input preferences.")
     print('Verified exactly one active require("dms.input") and require("dms.windowrules") in hyprland.lua.')
-    if not marker_exists:
-        print("Recorded the one-time default; later DMS GUI choices will be preserved.")
+    if apply_defaults:
+        print("Recorded input-default migration v2; later DMS GUI choices will be preserved.")
     if backup_dir is not None:
         print(f"Private rollback copies: {backup_dir}")
 
