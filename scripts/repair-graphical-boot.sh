@@ -15,21 +15,20 @@ say() { printf 'cronos graphical boot repair: %s\n' "$*"; }
   fail "this repair is reserved for the CI-verified public Cronos installer."
 
 SYSTEMCTL_BIN="${CRONOS_GRAPHICAL_BOOT_SYSTEMCTL:-/usr/bin/systemctl}"
-LOGINCTL_BIN="${CRONOS_GRAPHICAL_BOOT_LOGINCTL:-/usr/bin/loginctl}"
 THEME_DIR="${CRONOS_GRAPHICAL_BOOT_THEME:-/usr/share/sddm/themes/cronos}"
 THEME_CONFIG="${CRONOS_GRAPHICAL_BOOT_CONFIG:-/etc/sddm.conf.d/50-cronos-theme.conf}"
 SOURCE_METADATA="${CRONOS_GRAPHICAL_BOOT_METADATA:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../config/sddm/cronos" && pwd)/metadata.desktop}"
 LOCK_FILE="${CRONOS_GRAPHICAL_BOOT_LOCK:-/run/lock/cronos-graphical-boot.lock}"
 
 if [[ "$TEST_MODE" != 1 ]]; then
-  [[ "$SYSTEMCTL_BIN" == /usr/bin/systemctl && "$LOGINCTL_BIN" == /usr/bin/loginctl &&
+  [[ "$SYSTEMCTL_BIN" == /usr/bin/systemctl &&
      "$THEME_DIR" == /usr/share/sddm/themes/cronos &&
      "$THEME_CONFIG" == /etc/sddm.conf.d/50-cronos-theme.conf &&
      "$LOCK_FILE" == /run/lock/cronos-graphical-boot.lock ]] ||
     fail "production system paths and commands are fixed."
 fi
 
-for command_name in "$SYSTEMCTL_BIN" "$LOGINCTL_BIN" install mktemp mv rm grep flock dirname; do
+for command_name in "$SYSTEMCTL_BIN" install mktemp mv rm grep flock dirname; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
 done
 
@@ -89,44 +88,18 @@ esac
 [[ "$("$SYSTEMCTL_BIN" get-default)" == graphical.target ]] || fail "graphical.target did not become the default."
 [[ "$("$SYSTEMCTL_BIN" show sddm.service --property=UnitFileState --value)" == enabled ]] || fail "SDDM is not persistently enabled."
 
-graphical_session_status() {
-  [[ "${SUDO_UID:-}" =~ ^[0-9]+$ ]] || return 2
-  local sessions session_id session_uid session_type session_active
-  sessions="$("$LOGINCTL_BIN" list-sessions --no-legend --no-pager 2>/dev/null)" || return 2
-  while read -r session_id session_uid _; do
-    [[ -n "$session_id" && "$session_uid" == "$SUDO_UID" ]] || continue
-    session_type="$("$LOGINCTL_BIN" show-session "$session_id" --property=Type --value 2>/dev/null)" || return 2
-    session_active="$("$LOGINCTL_BIN" show-session "$session_id" --property=Active --value 2>/dev/null)" || return 2
-    if [[ "$session_active" == yes && ( "$session_type" == wayland || "$session_type" == x11 ) ]]; then return 0; fi
-  done <<< "$sessions"
-  return 1
-}
-
 active="$("$SYSTEMCTL_BIN" show sddm.service --property=ActiveState --value 2>/dev/null)" || fail "cannot inspect SDDM activity."
 case "$active" in
-  active) say "SDDM is already active; no restart was attempted." ;;
-  inactive|failed)
-    if graphical_session_status; then
-      say "An active graphical session already exists; SDDM was not started or restarted."
-    else
-      session_status=$?
-      [[ "$session_status" -eq 1 ]] || fail "logind could not safely verify the desktop session; SDDM was enabled for boot but not started."
-      "$SYSTEMCTL_BIN" reset-failed sddm.service >/dev/null 2>&1 || true
-      say "No active graphical session exists; starting the SDDM greeter now."
-      if ! "$SYSTEMCTL_BIN" start sddm.service; then
-        "$SYSTEMCTL_BIN" status sddm.service --no-pager --full || true
-        if command -v journalctl >/dev/null 2>&1; then journalctl -b -u sddm.service --no-pager -n 80 || true; fi
-        fail "SDDM failed to start. The service status and recent journal are shown above."
-      fi
-      active="$("$SYSTEMCTL_BIN" show sddm.service --property=ActiveState --value 2>/dev/null)" || fail "cannot verify SDDM after startup."
-      [[ "$active" == active ]] || {
-        "$SYSTEMCTL_BIN" status sddm.service --no-pager --full || true
-        if command -v journalctl >/dev/null 2>&1; then journalctl -b -u sddm.service --no-pager -n 80 || true; fi
-        fail "SDDM did not remain active after startup."
-      }
-    fi
+  active)
+    say "SDDM was already active; it was left untouched."
     ;;
-  *) fail "SDDM is in unsupported activity state '$active'; it was preserved." ;;
+  inactive|failed)
+    say "SDDM remains inactive in this TTY session and will start on the next normal boot."
+    ;;
+  *)
+    fail "SDDM is in unsupported activity state '$active'; it was preserved."
+    ;;
 esac
 
-say "SDDM is enabled and graphical.target is selected. No reboot or existing-session restart was performed."
+say "SDDM is enabled and graphical.target is selected. Reboot the computer to enter Cronos."
+
