@@ -17,7 +17,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 cp "$SOURCE_INSTALLER" "$REPO/scripts/install-cronos.sh"
 for script in install-packages.sh configure-timeshift.sh create-install-snapshot.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh repair-sddm-access.sh; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh repair-sddm-access.sh install-runtime-requirements.sh; do
   cat > "$REPO/scripts/$script" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -136,7 +136,7 @@ if env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 CRONOS_TEST_FAIL_STAGE=confi
   fail "mock firewall failure was not propagated"
 fi
 STATE="$HOME_DIR/.local/state/cronos/installer/completed"
-for stage in packages timeshift-config pre-desktop-snapshot base-services storage; do
+for stage in packages timeshift-config pre-desktop-snapshot runtime-packages base-services storage; do
   [[ -f "$STATE/$stage.done" && ! -L "$STATE/$stage.done" ]] ||
     fail "successful stage '$stage' was not recorded"
 done
@@ -240,7 +240,9 @@ before_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
 env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
   bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/repeat.log"
 after_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
-[[ "$after_count" -eq $((before_count + 2)) ]] || fail "completed installer did not run exactly the targeted user-config and graphical repairs"
+[[ "$after_count" -eq $((before_count + 3)) ]] || fail "completed installer did not run targeted user-config, runtime-package and graphical repairs"
+grep -Fq 'CALL:install-runtime-requirements.sh:--apply --yes' "$LOG" ||
+  fail "completed installation did not verify runtime requirements" 
 grep -Fq 'GRAPHICAL:systemctl:start cronos-acceptance-session.service' "$LOG" ||
   fail "completed installation did not revalidate the live graphical session after user-config repair"
 grep -Fq 'complete-stage marker' "$TMP/repeat.log" ||

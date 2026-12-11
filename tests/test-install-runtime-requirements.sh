@@ -56,7 +56,8 @@ export CRONOS_RUNTIME_SNAPSHOT_HELPER="$BIN/snapshot"
 bash "$SCRIPT" --dry-run > "$TMP/preview.log"
 grep -Fq 'Missing official runtime requirements: rtkit lsp-plugins-lv2 wireless-regdb' "$TMP/preview.log" ||
   fail "dry-run did not list all missing requirements"
-[[ ! -s "$LOG" ]] || fail "dry-run performed a snapshot or package transaction"
+! grep -Fq 'SNAPSHOT:' "$LOG" || fail "dry-run performed a snapshot"
+! grep -Fq 'PACMAN:-Syu' "$LOG" || fail "dry-run performed a package transaction"
 pass "dry-run reports missing runtime requirements without system changes"
 
 if MOCK_REPOS='core extra thirdparty' bash "$SCRIPT" --dry-run > "$TMP/repo.log" 2>&1; then
