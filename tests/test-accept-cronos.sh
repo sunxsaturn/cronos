@@ -57,9 +57,18 @@ printf 'PipeWire mock status\n'
 MOCK
 cat > "$BIN/xfconf-query" <<'MOCK'
 #!/usr/bin/env bash
+set -Eeuo pipefail
 case "$*" in
-  *"/last-view"*) printf 'ThunarDetailsView\n' ;;
-  *"/automount-drives/enabled"*) printf 'true\n' ;;
+  *"/last-view"*)
+    count=0
+    [[ -f "$MOCK_XFCONF_COUNTER" ]] && count="$(<"$MOCK_XFCONF_COUNTER")"
+    if (( count < 2 )); then
+      printf '%s\\n' "$((count + 1))" > "$MOCK_XFCONF_COUNTER"
+      exit 93
+    fi
+    printf 'ThunarDetailsView\\n'
+    ;;
+  *"/automount-drives/enabled"*) printf 'true\\n' ;;
   *) exit 93 ;;
 esac
 MOCK
@@ -70,6 +79,12 @@ export PATH="$BIN:$PATH"
 export WAYLAND_DISPLAY=wayland-test
 export HYPRLAND_INSTANCE_SIGNATURE=test-instance
 export MOCK_HYPR_ERRORS=0
+export MOCK_XFCONF_COUNTER="$TMP/xfconf-counter"
+cat > "$BIN/sleep" <<'MOCK'
+#!/usr/bin/env bash
+exit 0
+MOCK
+chmod +x "$BIN/sleep"
 bash "$ROOT/scripts/accept-cronos.sh" --session > "$TMP/pass.log" 2>&1 ||
   { cat "$TMP/pass.log" >&2; fail "a valid mocked graphical session was rejected"; }
 grep -Fq 'automatic first-login graphical acceptance passed' "$TMP/pass.log" ||

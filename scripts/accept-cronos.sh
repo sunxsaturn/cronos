@@ -159,7 +159,7 @@ session_acceptance() {
   wayland="$(printenv WAYLAND_DISPLAY 2>/dev/null || true)"
   instance="$(printenv HYPRLAND_INSTANCE_SIGNATURE 2>/dev/null || true)"
   [[ -n "$wayland" && -n "$instance" ]] || fail "not running inside a live Hyprland session."
-  for cmd in hyprctl dms systemctl pgrep wpctl xfconf-query python powerprofilesctl; do
+  for cmd in hyprctl dms systemctl pgrep wpctl xfconf-query python powerprofilesctl sleep; do
     command -v "$cmd" >/dev/null 2>&1 || fail "session command missing: $cmd"
   done
   errors="$(hyprctl configerrors 2>&1)" || fail "hyprctl configerrors failed: $errors"
@@ -211,11 +211,25 @@ PY
     grep -Fq "$key" <<< "$binds" || fail "media binding is not loaded: $key"
   done
   grep -Eiq 'PRINT|Print' <<< "$binds" || fail "region screenshot binding is not loaded."
-  view="$(xfconf-query --channel thunar --property /last-view 2>/dev/null)" ||
-    fail "Thunar Xfconf preferences are unavailable."
+  read_xfconf_property() {
+    local channel="$1" property="$2" value attempt
+    # Xfconf's D-Bus activation can lag the Thunar setup oneshot briefly.
+    # Retry property reads for up to ten seconds before failing acceptance.
+    for ((attempt = 1; attempt <= 10; attempt++)); do
+      if value="$(xfconf-query --channel "$channel" --property "$property" 2>/dev/null)" &&
+         [[ -n "$value" ]]; then
+        printf '%s' "$value"
+        return 0
+      fi
+      sleep 1
+    done
+    return 1
+  }
+  view="$(read_xfconf_property thunar /last-view)" ||
+    fail "Thunar Xfconf preferences remained unavailable after waiting for the user D-Bus service."
   [[ "$view" == ThunarDetailsView ]] || fail "Thunar detailed view preference is incorrect."
-  automount="$(xfconf-query --channel thunar-volman --property /automount-drives/enabled 2>/dev/null)" ||
-    fail "Thunar Volman settings are unavailable."
+  automount="$(read_xfconf_property thunar-volman /automount-drives/enabled)" ||
+    fail "Thunar Volman settings remained unavailable after waiting for the user D-Bus service."
   [[ "$automount" == true ]] || fail "Thunar drive automount is not enabled."
 
   mkdir -p -- "$MARKER_DIR"
