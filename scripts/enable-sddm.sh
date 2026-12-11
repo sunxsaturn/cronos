@@ -12,9 +12,9 @@ usage() {
   cat <<'USAGE'
 Usage: scripts/enable-sddm.sh [--dry-run | --apply [--yes]]
 
-Preview is the default. --apply enables SDDM for the next graphical boot and
-sets graphical.target as the default only when multi-user.target is currently
-selected. It does not start/restart SDDM or interrupt the current session.
+Preview is the default. --apply enables SDDM and selects graphical.target.
+When no active graphical session exists for the invoking desktop user, it also
+starts the SDDM greeter immediately. An existing graphical session is preserved.
 
 The Cronos SDDM theme must already be installed and selected. Existing display
 managers and custom default targets are preserved and cause a safe refusal.
@@ -41,6 +41,7 @@ if [[ "$CONFIRM_YES" -eq 1 && "$TEST_MODE" != "1" && "${CRONOS_INSTALLER_APPROVE
 fi
 
 SYSTEMCTL_BIN="${CRONOS_SDDM_ENABLE_SYSTEMCTL:-/usr/bin/systemctl}"
+LOGINCTL_BIN="${CRONOS_SDDM_ENABLE_LOGINCTL:-/usr/bin/loginctl}"
 SDDM_CONFIG="${CRONOS_SDDM_ENABLE_CONFIG:-/etc/sddm.conf.d/50-cronos-theme.conf}"
 SDDM_THEME="${CRONOS_SDDM_ENABLE_THEME:-/usr/share/sddm/themes/cronos}"
 DISPLAY_ALIAS="${CRONOS_SDDM_ENABLE_DISPLAY_ALIAS:-/etc/systemd/system/display-manager.service}"
@@ -49,6 +50,7 @@ DEFAULT_TARGET_PATH="${CRONOS_SDDM_ENABLE_DEFAULT_TARGET:-/etc/systemd/system/de
 
 if [[ "$TEST_MODE" != "1" ]]; then
   [[ "$SYSTEMCTL_BIN" == "/usr/bin/systemctl" &&
+     "$LOGINCTL_BIN" == "/usr/bin/loginctl" &&
      "$SDDM_CONFIG" == "/etc/sddm.conf.d/50-cronos-theme.conf" &&
      "$SDDM_THEME" == "/usr/share/sddm/themes/cronos" &&
      "$DISPLAY_ALIAS" == "/etc/systemd/system/display-manager.service" &&
@@ -60,7 +62,7 @@ fi
 for path in "$SDDM_CONFIG" "$SDDM_THEME" "$DISPLAY_ALIAS" "$LOCK_FILE" "$DEFAULT_TARGET_PATH"; do
   [[ "$path" == /* ]] || fail "system paths must be absolute."
 done
-for command_name in "$SYSTEMCTL_BIN" realpath grep flock dirname; do
+for command_name in "$SYSTEMCTL_BIN" "$LOGINCTL_BIN" realpath grep flock dirname; do
   command -v "$command_name" >/dev/null 2>&1 ||
     fail "required command '$command_name' is missing."
 done
@@ -196,7 +198,8 @@ if [[ "$default_target" == "multi-user.target" ]]; then
   changed_target=1
 fi
 
-# Verify the next-boot selection without starting or restarting the greeter.
+# Verify SDDM and graphical.target before deciding whether a greeter can be
+# started without replacing an existing graphical session.
 verified_default="$("$SYSTEMCTL_BIN" get-default)" ||
   { rollback || true; fail "could not verify the default systemd target."; }
 verified_enabled="$("$SYSTEMCTL_BIN" show sddm.service --property=UnitFileState --value)" ||
@@ -209,6 +212,26 @@ if [[ "$verified_default" != "graphical.target" || "$verified_enabled" != "enabl
   fi
 fi
 
-say "SDDM is enabled for the next graphical boot."
-say "The default target is graphical.target. The current session was not interrupted."
-say "No SDDM restart, logout, reboot or display-manager switch was initiated."
+if [[ "$active" == "inactive" ]]; then
+  if active_graphical_session_status; then
+    say "An active graphical session already exists; it was preserved without starting or restarting SDDM."
+  else
+    session_status=$?
+    if [[ "$session_status" -eq 1 ]]; then
+      say "No active graphical session exists for the invoking desktop user; starting the SDDM greeter."
+      "$SYSTEMCTL_BIN" start sddm.service ||
+        fail "SDDM is enabled and graphical.target is selected, but the greeter failed to start. Inspect: journalctl -b -u sddm.service"
+      active_after="$("$SYSTEMCTL_BIN" show sddm.service --property=ActiveState --value 2>/dev/null)" ||
+        fail "SDDM start was requested, but its activity could not be verified."
+      [[ "$active_after" == "active" ]] ||
+        fail "SDDM start was requested, but the service is not active. Inspect: journalctl -b -u sddm.service"
+      say "SDDM greeter is active; the next login can start Hyprland normally."
+    else
+      say "logind could not safely verify the current graphical session; SDDM remains enabled for the next boot and was not started."
+    fi
+  fi
+else
+  say "SDDM is already active; no display-manager restart was needed."
+fi
+
+say "The default target is graphical.target."
