@@ -267,16 +267,16 @@ if [[ "$ROOT_TEST_MODE" != "none" ]]; then
   grep -Fq 'New SDDM drop-in:' <<< "$hidden_preview" ||
     fail "root-only config preview omitted the expected drop-in path"
   if [[ "$ROOT_TEST_MODE" == "sudo" ]]; then
-    run_root_test env \\
-      CRONOS_SDDM_THEME_TEST_MODE=1 \\
-      CRONOS_SDDM_THEME_SOURCE="$THEME" \\
-      CRONOS_SDDM_THEME_PARENT="$HIDDEN_THEMES" \\
-      CRONOS_SDDM_THEME_DIR="$HIDDEN_TARGET" \\
-      CRONOS_SDDM_MAIN_CONFIG="$HIDDEN_ROOT/etc/sddm.conf" \\
-      CRONOS_SDDM_CONFIG_DIR="$HIDDEN_CONFIG" \\
-      CRONOS_SDDM_CONFIG_FILE="$HIDDEN_DROPIN" \\
-      CRONOS_SDDM_GREETER="$GREETER" \\
-      CRONOS_SDDM_COMPONENTS="$QML/qmldir" \\
+    run_root_test env \
+      CRONOS_SDDM_THEME_TEST_MODE=1 \
+      CRONOS_SDDM_THEME_SOURCE="$THEME" \
+      CRONOS_SDDM_THEME_PARENT="$HIDDEN_THEMES" \
+      CRONOS_SDDM_THEME_DIR="$HIDDEN_TARGET" \
+      CRONOS_SDDM_MAIN_CONFIG="$HIDDEN_ROOT/etc/sddm.conf" \
+      CRONOS_SDDM_CONFIG_DIR="$HIDDEN_CONFIG" \
+      CRONOS_SDDM_CONFIG_FILE="$HIDDEN_DROPIN" \
+      CRONOS_SDDM_GREETER="$GREETER" \
+      CRONOS_SDDM_COMPONENTS="$QML/qmldir" \
       bash "$SCRIPT" --apply --yes > "$TMP/hidden-config-apply.log" ||
         fail "root apply rejected the exact existing Cronos drop-in hidden from preview"
     grep -Fq 'verified the existing Cronos SDDM theme and drop-in' "$TMP/hidden-config-apply.log" ||
