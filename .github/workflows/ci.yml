@@ -91,6 +91,9 @@ jobs:
       - name: Validate monitor and theme defaults
         run: bash tests/test-theme-config.sh
 
+      - name: Validate Kitty and desktop window behavior
+        run: bash tests/test-window-behavior.sh
+
       - name: Reproduce and validate base-service approval gate
         run: bash tests/test-configure-base-services.sh
 
