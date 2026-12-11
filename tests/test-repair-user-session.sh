@@ -70,7 +70,7 @@ run_repair > "$TMP/first.log"
 # An upstream-generated user file need not contain a Cronos header. Correct
 # invalid keysyms there without deleting personal Super+Enter actions.
 cat > "$TMP/dms-generated-binds.lua" <<'GENERIC'
--- DMS-generated user bindings. No Cronos marker is present here.
+-- DMS-generated user bindings; no project header is present here.
 hl.bind("CTRL + ALT + ESC", hl.dsp.exec_cmd("true"), {
     description = "personal shortcut with invalid keysym spelling",
 })
