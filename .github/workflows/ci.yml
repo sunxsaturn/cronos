@@ -112,18 +112,45 @@ jobs:
             printf '%s\\n' 'The one-time live acceptance-helper recovery is already complete.'
             exit 0
           fi
-          while IFS='=' read -r key value; do
-            case "$key" in
-              WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
-                printf -v "$key" '%s' "$value"
-                export "$key"
-                ;;
-            esac
-          done < <(systemctl --user show-environment 2>/dev/null)
-          [[ -n "${WAYLAND_DISPLAY:-}" && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || {
-            printf '%s\\n' 'A live Hyprland session is not available; recovery stays queued for installation.' >&2
-            exit 1
+          import_session_environment() {
+            local entry key value pid
+            while IFS='=' read -r key value; do
+              case "$key" in
+                WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
+                  printf -v "$key" '%s' "$value"
+                  export "$key"
+                  ;;
+              esac
+            done < <(systemctl --user show-environment 2>/dev/null || true)
+
+            # A manually launched Hyprland session (for example, during a
+            # first-boot recovery from a TTY) may not have imported its
+            # environment into the lingering user manager. Recover only the
+            # four required session variables from the user's own compositor.
+            if [[ -z "${WAYLAND_DISPLAY:-}" || -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+              while read -r pid; do
+                [[ -r "/proc/$pid/environ" ]] || continue
+                while IFS= read -r -d '' entry; do
+                  key="${entry%%=*}"
+                  value="${entry#*=}"
+                  case "$key" in
+                    WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
+                      if [[ -z "${!key:-}" ]]; then
+                        printf -v "$key" '%s' "$value"
+                        export "$key"
+                      fi
+                      ;;
+                  esac
+                done < "/proc/$pid/environ"
+                [[ -n "${WAYLAND_DISPLAY:-}" && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && return 0
+              done < <(pgrep -u "$(id -u)" -x Hyprland 2>/dev/null || true)
+            fi
           }
+          import_session_environment
+          if [[ -z "${WAYLAND_DISPLAY:-}" || -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+            printf '%s\\n' 'No live Hyprland compositor is running; graphical recovery and acceptance remain queued for the first desktop login.'
+            exit 0
+          fi
           export CRONOS_INSTALLER_APPROVED=1
           bash scripts/repair-user-session.sh --apply --yes
           hyprctl reload
