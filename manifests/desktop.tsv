@@ -1,4 +1,5 @@
 package	repository	status	purpose
+nftables	extra	required	Kernel firewall rules manager used by the Cronos default-deny firewall
 matugen	extra	required	Wallpaper-derived color generation
 cava	extra	required	DMS native audio visualization
 papirus-icon-theme	extra	required	Base image icon theme; upstream assets remain untouched
