@@ -163,7 +163,9 @@ sddm_theme_line="$(grep -n 'CALL:install-sddm-theme.sh:--apply --yes' "$LOG" | t
 sddm_enable_line="$(grep -n 'CALL:enable-sddm.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
 [[ -n "$sddm_access_line" && "$sddm_theme_line" -lt "$sddm_access_line" && "$sddm_access_line" -lt "$sddm_enable_line" ]] ||
   fail "SDDM path-access repair did not run after theme installation and before SDDM enablement"
-pass "SDDM directory accessibility is repaired before the enablement preview and stage"
+[[ "$((sddm_enable_line - sddm_access_line))" -le 2 ]] ||
+  fail "SDDM permission repair was not immediately before the enablement preview"
+pass "SDDM directory and drop-in accessibility is repaired immediately before enablement"
 
 repair_line="$(grep -n 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
 [[ -n "$repair_line" && "$repair_line" == "$last_apply" ]] ||

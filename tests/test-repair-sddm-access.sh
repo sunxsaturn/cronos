@@ -19,7 +19,8 @@ make_fixture() {
   printf '[Theme]\nCurrent=cronos\n' > "$root/etc/sddm.conf.d/50-cronos-theme.conf"
   chmod 0700 "$root/usr/share/sddm" "$root/usr/share/sddm/themes" "$root/etc/sddm.conf.d"
   chmod 0755 "$root/usr/share/sddm/themes/cronos"
-  chmod 0644 "$root/usr/share/sddm/themes/cronos/.cronos-managed" "$root/etc/sddm.conf.d/50-cronos-theme.conf"
+  chmod 0644 "$root/usr/share/sddm/themes/cronos/.cronos-managed"
+  chmod 0600 "$root/etc/sddm.conf.d/50-cronos-theme.conf"
 }
 run() {
   local root="$1"; shift
@@ -45,6 +46,8 @@ run "$FRESH" --apply --yes > "$TMP/apply.log" || fail "approved SDDM directory r
 for dir in "$FRESH/usr/share/sddm" "$FRESH/usr/share/sddm/themes" "$FRESH/etc/sddm.conf.d"; do
   [[ "$(stat -c %a "$dir")" == 755 ]] || fail "directory was not repaired to 0755: $dir"
 done
+[[ "$(stat -c %a "$FRESH/etc/sddm.conf.d/50-cronos-theme.conf")" == 644 ]] ||
+  fail "Cronos SDDM drop-in was not repaired to 0644"
 grep -Fq 'SDDM theme and configuration access checks completed' "$TMP/apply.log" || fail "successful repair was not reported"
 pass "only verified root-owned Cronos SDDM directories are repaired to 0755"
 

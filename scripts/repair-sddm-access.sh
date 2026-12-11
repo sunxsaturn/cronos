@@ -44,17 +44,19 @@ for path in "$SDDM_ROOT" "$THEME_PARENT" "$THEME_DIR" "$CONFIG_DIR" "$CONFIG_FIL
 done
 [[ -d "$SDDM_ROOT" && -d "$THEME_PARENT" && -d "$THEME_DIR" && -d "$CONFIG_DIR" ]] ||
   fail "the managed SDDM directories are incomplete; no permissions were changed."
-[[ -f "$THEME_DIR/.cronos-managed" ]] ||
+[[ -f "$THEME_DIR/.cronos-managed" && ! -L "$THEME_DIR/.cronos-managed" ]] ||
   fail "the installed SDDM theme is not marked as Cronos-managed; it was preserved."
 grep -Fqx 'cronos-sddm-theme-v1' "$THEME_DIR/.cronos-managed" ||
   fail "the installed SDDM management marker is not recognized; it was preserved."
-[[ -f "$CONFIG_FILE" && -r "$CONFIG_FILE" ]] ||
-  fail "the Cronos SDDM drop-in is missing or unreadable; it was preserved."
+[[ -f "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] ||
+  fail "the Cronos SDDM drop-in is missing or unsafe; it was preserved."
 grep -Fqx '[Theme]' "$CONFIG_FILE" && grep -Fqx 'Current=cronos' "$CONFIG_FILE" ||
   fail "the SDDM drop-in does not explicitly select the managed Cronos theme; it was preserved."
 
 repair_directory() {
   local directory="$1" owner mode permissions
+  [[ -d "$directory" && ! -L "$directory" ]] ||
+    fail "an SDDM parent directory is missing or unsafe: $directory"
   owner="$(stat -c '%u' -- "$directory")" || fail "cannot inspect directory ownership: $directory"
   mode="$(stat -c '%a' -- "$directory")" || fail "cannot inspect directory permissions: $directory"
   [[ "$owner" == 0 ]] || fail "SDDM directory is not root-owned; it was preserved: $directory"
@@ -75,10 +77,42 @@ repair_directory() {
   fi
 }
 
-# The previous theme installer used umask 077 while creating these standard
-# directories. Repair only root-owned 0700 directories after verifying both
-# Cronos-owned theme and drop-in markers; never chmod arbitrary user paths.
+repair_file() {
+  local file="$1" owner mode permissions
+  [[ -f "$file" && ! -L "$file" ]] || fail "managed SDDM file is missing or unsafe: $file"
+  owner="$(stat -c '%u' -- "$file")" || fail "cannot inspect file ownership: $file"
+  mode="$(stat -c '%a' -- "$file")" || fail "cannot inspect file permissions: $file"
+  [[ "$owner" == 0 ]] || fail "managed SDDM file is not root-owned; it was preserved: $file"
+  permissions=$((8#$mode))
+  if (( (permissions & 0004) == 0004 )); then
+    say "OK: $file is readable by the SDDM greeter (mode $mode)."
+  elif [[ "$mode" =~ ^[0-7]{3,4}$ ]]; then
+    if [[ "$MODE" == dry-run ]]; then
+      say "REPAIR NEEDED: $file lacks other-read permission; Cronos will set 0644."
+    else
+      chmod 0644 -- "$file" || fail "could not make the managed SDDM file greeter-readable: $file"
+      [[ "$(stat -c '%a' -- "$file")" == 644 ]] ||
+        fail "SDDM file permission verification failed: $file"
+      say "FIXED: $file is now 0644."
+    fi
+  else
+    fail "managed SDDM file has an invalid mode; it was preserved: $file"
+  fi
+}
+
+# SDDM reads these files as its unprivileged greeter user. Repair only root-owned
+# 0700 directories and root-owned Cronos-managed files after validating markers.
+repair_directory "$(dirname -- "$(dirname -- "$SDDM_ROOT")")"
+repair_directory "$(dirname -- "$SDDM_ROOT")"
 repair_directory "$SDDM_ROOT"
 repair_directory "$THEME_PARENT"
+repair_directory "$THEME_DIR"
+repair_directory "$(dirname -- "$CONFIG_DIR")"
 repair_directory "$CONFIG_DIR"
+repair_file "$THEME_DIR/.cronos-managed"
+repair_file "$THEME_DIR/Main.qml"
+repair_file "$THEME_DIR/theme.conf"
+repair_file "$THEME_DIR/metadata.desktop"
+repair_file "$THEME_DIR/background.svg"
+repair_file "$CONFIG_FILE"
 say "SDDM theme and configuration access checks completed."

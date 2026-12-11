@@ -355,10 +355,10 @@ run_root_stage base-services configure-base-services.sh --apply --yes
 run_root_stage storage configure-storage-mounts.sh --apply --yes
 run_root_stage firewall configure-firewall.sh --apply --yes
 run_root_stage sddm-theme install-sddm-theme.sh --apply --yes
-# Repair only verified Cronos-owned root-only SDDM directories, including on resume.
-run_root_maintenance repair-sddm-access.sh --apply --yes
-
 if ! is_done sddm-enable; then
+  # Repair immediately before the unprivileged validation so it cannot inspect
+  # the SDDM drop-in before root-only path permissions are corrected.
+  run_root_maintenance repair-sddm-access.sh --apply --yes
   run_preview enable-sddm.sh --dry-run
 fi
 
