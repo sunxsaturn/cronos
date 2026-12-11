@@ -281,8 +281,8 @@ if [[ "$ROOT_TEST_MODE" != "none" ]]; then
         fail "root apply rejected the exact existing Cronos drop-in hidden from preview"
     grep -Fq 'verified the existing Cronos SDDM theme and drop-in' "$TMP/hidden-config-apply.log" ||
       fail "root apply did not recognize and preserve the canonical existing drop-in"
-    grep -Fqx '[Theme]' "$HIDDEN_DROPIN" || fail "existing Cronos drop-in was altered"
-    grep -Fqx 'Current=cronos' "$HIDDEN_DROPIN" || fail "existing Cronos theme selection was altered"
+    sudo -n grep -Fqx '[Theme]' "$HIDDEN_DROPIN" || fail "existing Cronos drop-in was altered"
+    sudo -n grep -Fqx 'Current=cronos' "$HIDDEN_DROPIN" || fail "existing Cronos theme selection was altered"
     [[ "$(sudo -n stat -c %a "$HIDDEN_CONFIG")" == 700 &&
        "$(sudo -n stat -c %a "$HIDDEN_DROPIN")" == 600 ]] ||
       fail "theme setup modified inaccessible SDDM permissions instead of deferring to access repair"
