@@ -129,7 +129,7 @@ python "$ROOT/scripts/seed-dms-settings.py"
 # Systemd remains enabled by default; the explicit unit integration below is
 # intentionally retained as an idempotent verification/reconciliation step.
 printf 'Using approved DMS setup: Hyprland, Kitty and systemd (non-interactive).\\n'
-dms setup headless --compositor hyprland --terminal kitty --skip-existing
+dms setup headless --compositor hyprland --terminal kitty --skip-existing --no-systemd
 
 # Thunar/Xfconf needs the graphical user bus. A session one-shot applies
 # these settings after Hyprland and DMS have started, not from this TTY setup.
@@ -143,10 +143,13 @@ bash "$ROOT/scripts/configure-dms-wallpapers.sh"
 # This is idempotent. On Hyprland 0.57+, DMS adds a Wants link from
 # hyprland-session.target to dms.service; do not enable dms.service globally.
 
-# Reload and enable safety, deferred Thunar setup and automatic acceptance
-# only within Hyprland's native graphical session target.
+# DMS setup is intentionally run with --no-systemd because the public
+# installer runs from a TTY, before Hyprland exists. Hyprland 0.57+ ships its
+# native session target, so create DMS's documented Wants link explicitly;
+# this is a static unit relationship and does not require a live compositor.
+# Then enable Cronos first-login helpers on the same compositor target.
 systemctl --user daemon-reload
-dms systemd enable --compositor hyprland
+systemctl --user add-wants hyprland-session.target dms.service
 systemctl --user enable cronos-dms-safety-defaults.service cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
 systemctl --user daemon-reload
 
