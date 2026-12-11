@@ -11,6 +11,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 grep -Fq 'fullscreen = false' "$RULES" || fail "Kitty must not start fullscreen"
 grep -Fq 'maximize = false' "$RULES" || fail "Kitty must not start maximized"
 grep -Fq 'tile = true' "$RULES" || fail "Kitty must start as a tiled window"
+grep -Fq 'suppress_event = "fullscreen maximize"' "$RULES" || fail "Kitty fullscreen/maximize requests must be suppressed on new windows"
 grep -Fq 'workspace = "1 silent"' "$RULES" || fail "workspace 1 must open silently"
 grep -Fq 'workspace = "2 silent"' "$RULES" || fail "workspace 2 must open silently"
 grep -Fq 'class = "^(firefox)$"' "$RULES" || fail "Firefox workspace rule is missing"
