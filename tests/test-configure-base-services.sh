@@ -103,7 +103,7 @@ grep -Fq 'bluetooth.service' <<< "$preview" || fail "Bluetooth plan was not repo
 [[ ! -e "$DUMMY/lock/services.lock" ]] || fail "dry-run created a lock file"
 pass "dry-run reports NetworkManager and Bluetooth without changing service state"
 
-if env -u CRONOS_BASE_SERVICES_TEST_MODE bash "$SCRIPT" --apply --yes > "$TMP/unapproved-yes.log" 2>&1; then
+if env -u CRONOS_BASE_SERVICES_TEST_MODE -u CRONOS_INSTALLER_APPROVED bash "$SCRIPT" --apply --yes > "$TMP/unapproved-yes.log" 2>&1; then
   fail "--yes bypassed the explicit installer approval gate"
 fi
 grep -Fq -- "--yes is reserved for the top-level installer" "$TMP/unapproved-yes.log" ||
