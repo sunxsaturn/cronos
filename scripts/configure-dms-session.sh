@@ -31,6 +31,9 @@ printf 'Configuring DMS for Hyprland %s...\n' "$version"
 printf 'DMS setup creates missing starter files and preserves non-empty user files.\n'
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+
+[[ -f "$ROOT/scripts/configure-focus-follows-mouse.py" && ! -L "$ROOT/scripts/configure-focus-follows-mouse.py" ]] ||
+  fail "the trusted DMS focus setup helper is missing or unsafe."
 HOME_REAL="$(realpath -e -- "$HOME")"
 CONFIG_BASE="${XDG_CONFIG_HOME:-$HOME_REAL/.config}"
 CONFIG_REAL="$(realpath -m -- "$CONFIG_BASE")"
@@ -243,6 +246,9 @@ fi
 if grep -Fq 'hl.exec_cmd("dms run")' "$HYPRLAND_CONFIG"; then
   fail "DMS is still configured to launch standalone alongside its systemd service."
 fi
+
+printf 'Configuring and verifying focus-follows-mouse in the active DMS Lua configuration...\n'
+python3 "$ROOT/scripts/configure-focus-follows-mouse.py" --apply --yes
 
 # Thunar/Xfconf needs the graphical user bus. A session one-shot applies
 # these settings after Hyprland and DMS have started, not from this TTY setup.
