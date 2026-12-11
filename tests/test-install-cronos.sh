@@ -254,9 +254,13 @@ install -d -m 0700 "$STATE"
 install -m 0600 /dev/null "$STATE/complete.done"
 
 before_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
-env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
+env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 CRONOS_SOURCE_REVISION=next-fixture \
   bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/repeat.log"
 after_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
+[[ "$(<"$HOME_DIR/.local/state/cronos/installer/source-revision")" == next-fixture ]] ||
+  fail "a fully deployed installation did not advance its managed source revision"
+grep -Fq 'advanced the managed source revision' "$TMP/repeat.log" ||
+  fail "the safe maintenance source-revision advance was not reported"
 [[ "$after_count" -eq $((before_count + 4)) ]] || fail "completed installer did not run its four approved file/package/graphical repair stages"
 grep -Fq 'CALL:configure-dms-session.sh:' "$LOG" ||
   fail "completed installation did not repair the DMS Hyprland startup hook in TTY mode"
