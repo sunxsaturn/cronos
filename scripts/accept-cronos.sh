@@ -136,8 +136,18 @@ system_acceptance() {
   done
   systemctl --user show dms.service --property=LoadState --value 2>/dev/null | grep -Fxq loaded ||
     fail "DMS user service is not loaded."
-  [[ -f "$USER_CONFIG/hypr/hyprland.lua" && -f "$USER_CONFIG/hypr/dms/binds-user.lua" ]] ||
-    fail "DMS/Hyprland configuration is incomplete."
+  HYPRLAND_LUA="$USER_CONFIG/hypr/hyprland.lua"
+  [[ -f "$HYPRLAND_LUA" && ! -L "$HYPRLAND_LUA" ]] ||
+    fail "the DMS-managed Hyprland Lua configuration is missing or unsafe."
+  grep -Fq 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")' "$HYPRLAND_LUA" ||
+    fail "Hyprland does not import its graphical environment into the systemd user manager."
+  grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_LUA" ||
+    fail "Hyprland does not activate its native systemd session target."
+  if grep -Fq 'hl.exec_cmd("dms run")' "$HYPRLAND_LUA"; then
+    fail "the obsolete standalone DMS launch hook remains alongside dms.service."
+  fi
+  [[ -f "$USER_CONFIG/hypr/dms/binds-user.lua" ]] ||
+    fail "DMS/Hyprland user configuration is incomplete."
   [[ -x "$HOME/.local/bin/cronos-screenshot" && -x "$HOME/.local/bin/cronos-acceptance" && -x "$HOME/.local/bin/cronos-display-setup" ]] ||
     fail "required Cronos user helpers are missing."
   [[ -x "$HOME/.local/libexec/cronos/configure-thunar.sh" ]] || fail "Thunar first-session helper is missing."
@@ -177,6 +187,12 @@ for item in monitors:
         raise SystemExit("Hyprland returned an invalid active monitor.")
 PY
   systemctl --user is-active --quiet dms.service || fail "DMS is not active."
+  imported_environment="$(systemctl --user show-environment 2>&1)" ||
+    fail "could not inspect the systemd user-session environment."
+  grep -Fqx "WAYLAND_DISPLAY=$wayland" <<< "$imported_environment" ||
+    fail "WAYLAND_DISPLAY was not imported into the systemd user manager."
+  grep -Fqx "HYPRLAND_INSTANCE_SIGNATURE=$instance" <<< "$imported_environment" ||
+    fail "HYPRLAND_INSTANCE_SIGNATURE was not imported into the systemd user manager."
   systemctl --user show cronos-dms-safety-defaults.service --property=Result --value 2>/dev/null |
     grep -Fxq success || fail "DMS no-idle safety configuration failed."
   systemctl --user show cronos-display-setup.service --property=Result --value 2>/dev/null |
