@@ -31,10 +31,18 @@ cat > "$BIN/hyprctl" <<'MOCK'
 set -Eeuo pipefail
 printf '%s\n' "$*" >> "$MOCK_HYPRCTL_LOG"
 if [[ "$1" == "-j" && "$2" == "monitors" ]]; then
-  cat "$MOCK_MONITORS"
+  if [[ "${MOCK_DELAY_MODES:-0}" == "1" && -f "$MOCK_PENDING" ]]; then
+    cat "$MOCK_STALE_MONITORS"
+    rm -f -- "$MOCK_PENDING"
+  else
+    cat "$MOCK_MONITORS"
+  fi
   exit 0
 fi
 if [[ "$1" == "eval" ]]; then
+  if [[ "${MOCK_DELAY_MODES:-0}" == "1" ]]; then
+    cp "$MOCK_MONITORS" "$MOCK_STALE_MONITORS"
+  fi
   python3 - "$MOCK_MONITORS" "$2" <<'PY'
 import json
 import re
@@ -60,6 +68,9 @@ for monitor in data:
 with open(path, "w", encoding="utf-8") as stream:
     json.dump(data, stream)
 PY
+  if [[ "${MOCK_DELAY_MODES:-0}" == "1" ]]; then
+    : > "$MOCK_PENDING"
+  fi
   printf 'ok\n'
   exit 0
 fi
@@ -74,6 +85,9 @@ run_display() {
     HYPRLAND_INSTANCE_SIGNATURE=cronos-test \
     MOCK_MONITORS="$JSON" \
     MOCK_HYPRCTL_LOG="$LOG" \
+    MOCK_DELAY_MODES="${MOCK_DELAY_MODES:-0}" \
+    MOCK_PENDING="$TMP/mode-pending" \
+    MOCK_STALE_MONITORS="$TMP/stale-monitors.json" \
     PATH="$BIN:/usr/bin:/bin" \
     bash "$SCRIPT"
 }
@@ -99,4 +113,17 @@ calls_after="$(wc -l < "$LOG")"
 grep -Fq 'already applied; later DMS GUI changes are left untouched' "$TMP/repeat.log" ||
   fail "the one-time display marker was not respected"
 pass "repeat login preserves later DMS GUI display choices"
+
+# A real DRM modeset can finish after hyprctl eval returns. Confirm that the
+# configurator waits through one stale monitor read and verifies the final mode.
+cp "$TMP/monitors.json" "$TMP/initial-monitors.json"
+cp "$TMP/initial-monitors.json" "$JSON"
+rm -f -- "$HOME_DIR/.local/state/cronos/display-configured.done"
+: > "$LOG"
+MOCK_DELAY_MODES=1 run_display > "$TMP/delayed.log"
+grep -Fq 'Verified all selected monitor modes after the compositor modeset.' "$TMP/delayed.log" ||
+  fail "the display helper did not wait for and verify an asynchronous modeset"
+grep -Fq 'DP-1 -> 2560x1440@155.0' "$TMP/delayed.log" ||
+  fail "the asynchronous display mode was not applied"
+pass "asynchronous monitor modesets are allowed to settle before verification"
 printf '\nDisplay setup tests: PASS\n'
