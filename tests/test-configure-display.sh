@@ -62,7 +62,8 @@ with open(path, "w", encoding="utf-8") as stream:
 PY
   printf 'ok\n'
   exit 0
-fiexit 2
+fi
+exit 2
 MOCK
 chmod +x "$BIN/hyprctl"
 
