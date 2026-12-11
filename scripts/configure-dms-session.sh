@@ -68,7 +68,6 @@ assert_home_destination "$LOCAL_BIN/cronos-dms-safety-defaults"
 assert_home_destination "$LOCAL_BIN/cronos-update"
 assert_home_destination "$LOCAL_BIN/cronos-timeshift-setup"
 assert_home_destination "$LOCAL_BIN/cronos-sddm-wallpaper"
-assert_home_destination "$LOCAL_BIN/cronos-acceptance"
 assert_home_destination "$LOCAL_BIN/cronos-display-setup"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-thunar.sh"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-timeshift.sh"
@@ -82,7 +81,6 @@ assert_home_destination "$USER_UNITS/cronos-thunar-setup.service"
 assert_home_destination "$USER_UNITS/cronos-acceptance-session.service"
 assert_home_destination "$USER_UNITS/cronos-display-setup.service"
 install_managed_file "$ROOT/scripts/configure-dms-safety-defaults.sh" "$LOCAL_BIN/cronos-dms-safety-defaults" 0755
-install_managed_file "$ROOT/scripts/accept-cronos.sh" "$LOCAL_BIN/cronos-acceptance" 0755
 install_managed_file "$ROOT/scripts/configure-display.sh" "$LOCAL_BIN/cronos-display-setup" 0755
 install_managed_file "$ROOT/scripts/configure-thunar.sh" "$HOME_REAL/.local/libexec/cronos/configure-thunar.sh" 0755
 install_managed_file "$ROOT/scripts/cronos-update.sh" "$LOCAL_BIN/cronos-update" 0755
