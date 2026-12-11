@@ -187,6 +187,13 @@ sddm_enable_line="$(grep -n 'CALL:enable-sddm.sh:--apply --yes' "$LOG" | tail -n
   fail "SDDM permission repair was not immediately before the enablement preview"
 pass "SDDM directory and drop-in accessibility is repaired immediately before enablement preview"
 
+
+
+repair_line="$(grep -n 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
+[[ -n "$repair_line" && "$repair_line" == "$last_apply" ]] ||
+  fail "graphical boot repair was not the final applied component"
+pass "resume enables SDDM, then repairs and verifies graphical boot as the final stage"
+
 # A user-home completion marker may survive an Arch reinstall while the
 # system-owned SDDM files are lost. The installer must detect and restore them.
 [[ -f "$SDDM_FIXTURE_CONFIG" && -f "$SDDM_FIXTURE_THEME/.cronos-managed" ]] ||
@@ -206,13 +213,6 @@ grep -Fq 'CALL:enable-sddm.sh:--dry-run' "$LOG" ||
 [[ -f "$SDDM_FIXTURE_CONFIG" && -f "$SDDM_FIXTURE_THEME/.cronos-managed" ]] ||
   fail "the SDDM theme/configuration was not restored"
 pass "stale SDDM completion markers are detected and the missing theme is safely reinstalled"
-
-
-
-repair_line="$(grep -n 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
-[[ -n "$repair_line" && "$repair_line" == "$last_apply" ]] ||
-  fail "graphical boot repair was not the final applied component"
-pass "resume enables SDDM, then repairs and verifies graphical boot as the final stage"
 
 # Simulate the separate first-login acceptance service: only that service may
 # create the final marker, after the live graphical checks pass.
