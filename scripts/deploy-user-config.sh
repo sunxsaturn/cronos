@@ -112,7 +112,11 @@ legacy_managed_blob_sha() {
     .config/hypr/dms/layout.lua) printf '%s\\n' 'eb53328703a9e2f3bbd3cb604908e0216122846b' ;;
     .local/libexec/cronos/configure-thunar.sh) printf '%s\\n' '7db4ddfae0788a1f467c43f2759260c91d945124' ;;
     .local/bin/cronos-acceptance) printf '%s\\n' 'ba36279fca05dd89cd411c11c22e4cc0cca54daa' ;;
-    .config/hypr/dms/windowrules.lua) printf '%s\n' '146fe1eea20ac0ea5bc7ea9b5b72527d20e6abdb' ;;
+    .config/hypr/dms/windowrules.lua)
+      printf '%s\n' \
+        '146fe1eea20ac0ea5bc7ea9b5b72527d20e6abdb' \
+        '5298fbfe1f3f79da792b129db3dad8c3c7ce9c11'
+      ;;
     *) return 1 ;;
   esac
 }
@@ -140,7 +144,7 @@ for i in "${!sources[@]}"; do
     else
       expected_legacy="$(legacy_managed_blob_sha "$rel" 2>/dev/null || true)"
       current_blob="$(git_blob_sha "$target")"
-      if [[ -n "$expected_legacy" && "$current_blob" == "$expected_legacy" && "$(stat -c %h -- "$target")" == "1" ]]; then
+      if [[ -n "$expected_legacy" ]] && grep -Fxq "$current_blob" <<< "$expected_legacy" && [[ "$(stat -c %h -- "$target")" == "1" ]]; then
         actions[i]="upgrade-managed"
       else
         actions[i]="skip-nonempty"
@@ -247,7 +251,8 @@ for i in "${!sources[@]}"; do
       :
     elif [[ "$action" == "upgrade-managed" && -f "$target" && ! -L "$target" && "$(stat -c %h -- "$target")" == "1" ]]; then
       expected_legacy="$(legacy_managed_blob_sha "$rel")"
-      [[ "$(git_blob_sha "$target")" == "$expected_legacy" ]] || {
+      current_blob="$(git_blob_sha "$target")"
+      grep -Fxq "$current_blob" <<< "$expected_legacy" || {
         printf 'SKIP (managed file changed since preview): %s\n' "$rel" >&2
         continue
       }
