@@ -153,7 +153,7 @@ run_preview() {
 preview_remaining() {
   local key script
   if ! is_done timeshift-config; then
-    if [[ -e /etc/timeshift/timeshift.json && ! -r /etc/timeshift/timeshift.json ]]; then
+    if [[ "$TEST_MODE" != "1" && -e /etc/timeshift/timeshift.json && ! -r /etc/timeshift/timeshift.json ]]; then
       say "An existing root-only Timeshift configuration cannot be inspected as the desktop user; its full safety validation will run in the approved root stage."
     else
       run_preview configure-timeshift.sh --dry-run
