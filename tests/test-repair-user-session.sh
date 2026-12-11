@@ -167,6 +167,17 @@ pass "the stale Thunar Xfconf helper is replaced only after its backup"
 pass "the stale graphical acceptance helper is replaced only after its backup"
 # A different real historical release must also be recognized by its exact
 # Git blob, not by loose filename/content heuristics.
+fixture_blob="$(python3 - "$ROOT/tests/fixtures/legacy-acceptance-helper.sh" <<'PY'
+import hashlib
+import pathlib
+import sys
+
+data = pathlib.Path(sys.argv[1]).read_bytes()
+print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest())
+PY
+)"
+[[ "$fixture_blob" == e3c73db6c771f94bac965ca74cd65af0e1789268 ]] ||
+  fail "historical acceptance fixture no longer matches its exact repository blob"
 cp "$ROOT/tests/fixtures/legacy-acceptance-helper.sh" "$HOME_DIR/.local/bin/cronos-acceptance"
 cp "$HOME_DIR/.local/bin/cronos-acceptance" "$TMP/acceptance.historical.original"
 run_repair > "$TMP/historical.log"

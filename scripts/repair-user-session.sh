@@ -111,7 +111,7 @@ import pathlib
 import sys
 
 data = pathlib.Path(sys.argv[1]).read_bytes()
-header = b"blob " + str(len(data)).encode("ascii") + b"\\0"
+header = b"blob " + str(len(data)).encode("ascii") + b"\0"
 print(hashlib.sha1(header + data).hexdigest())
 PY
 )" || fail "could not identify the installed acceptance helper safely."
