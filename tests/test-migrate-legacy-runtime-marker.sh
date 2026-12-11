@@ -4,15 +4,15 @@ ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 SCRIPT="$ROOT/scripts/migrate-legacy-runtime-marker.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-legacy-marker-test.XXXXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
-fail() { printf 'Legacy marker migration test: FAIL: %s\\n' "$*" >&2; exit 1; }
-pass() { printf 'PASS: %s\\n' "$*"; }
+fail() { printf 'Legacy marker migration test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass() { printf 'PASS: %s\n' "$*"; }
 [[ "$EUID" -ne 0 ]] || fail "run as an unprivileged desktop user."
 LEGACY_REVISION="fd2fd6ad96dc80d827812478976728e5b91b1dd0"
 
 make_home() {
   local home="$1"
   mkdir -p "$home/.local/state/cronos/installer/completed"
-  printf '%s\\n' "$LEGACY_REVISION" > "$home/.local/state/cronos/installer/source-revision"
+  printf '%s\n' "$LEGACY_REVISION" > "$home/.local/state/cronos/installer/source-revision"
 }
 
 HOME_ONE="$TMP/home-one"
@@ -37,7 +37,7 @@ pass "repeat migration is idempotent"
 HOME_TWO="$TMP/home-two"
 make_home "$HOME_TWO"
 install -m 0600 /dev/null "$HOME_TWO/.local/state/cronos/installer/completed/runtime-packages.done"
-printf '%s\\n' aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa > "$HOME_TWO/.local/state/cronos/installer/source-revision"
+printf '%s\n' aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa > "$HOME_TWO/.local/state/cronos/installer/source-revision"
 HOME="$HOME_TWO" bash "$SCRIPT" > "$TMP/unrelated.log"
 [[ -f "$HOME_TWO/.local/state/cronos/installer/completed/runtime-packages.done" ]] ||
   fail "a marker for an unrelated revision was touched."
@@ -47,7 +47,7 @@ pass "unrelated source revisions and markers are left untouched"
 
 HOME_THREE="$TMP/home-three"
 make_home "$HOME_THREE"
-printf 'do-not-move\\n' > "$TMP/outside-marker"
+printf 'do-not-move\n' > "$TMP/outside-marker"
 ln -s "$TMP/outside-marker" "$HOME_THREE/.local/state/cronos/installer/completed/runtime-packages.done"
 if HOME="$HOME_THREE" bash "$SCRIPT" > "$TMP/symlink.log" 2>&1; then
   fail "a symlinked marker was accepted."
@@ -69,4 +69,4 @@ fi
   fail "the unsafe hard-linked marker was changed."
 pass "hard-linked markers fail closed"
 
-printf '\\nLegacy marker migration tests: PASS\\n'
+printf '\nLegacy marker migration tests: PASS\n'

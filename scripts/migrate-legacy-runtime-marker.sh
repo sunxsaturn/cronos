@@ -2,8 +2,8 @@
 set -Eeuo pipefail
 umask 077
 
-fail() { printf 'cronos legacy installer-state migration: ERROR: %s\\n' "$*" >&2; exit 1; }
-say() { printf 'cronos legacy installer-state migration: %s\\n' "$*"; }
+fail() { printf 'cronos legacy installer-state migration: ERROR: %s\n' "$*" >&2; exit 1; }
+say() { printf 'cronos legacy installer-state migration: %s\n' "$*"; }
 
 [[ "$EUID" -ne 0 ]] || fail "run as the desktop user, not root."
 [[ -n "${HOME:-}" && -d "$HOME" && ! -L "$HOME" ]] || fail "HOME is missing or unsafe."
