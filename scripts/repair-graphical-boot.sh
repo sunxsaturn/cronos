@@ -3,6 +3,9 @@ set -Eeuo pipefail
 umask 077
 
 TEST_MODE="${CRONOS_GRAPHICAL_BOOT_TEST_MODE:-0}"
+MODE="apply"
+[[ "$#" -eq 2 && "$1" == "--apply" && "$2" == "--yes" ]] ||
+  fail "invoke with --apply --yes through the verified Cronos installer."
 fail() { printf 'cronos graphical boot repair: ERROR: %s\\n' "$*" >&2; exit 1; }
 say() { printf 'cronos graphical boot repair: %s\\n' "$*"; }
 
