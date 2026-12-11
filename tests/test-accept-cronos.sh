@@ -101,4 +101,10 @@ grep -Fq 'completion marker exists but is not a regular file' "$TMP/marker-type.
   fail "an invalid marker still produced a success report"
 pass "invalid completion marker types are rejected without a false success report"
 
+# System acceptance must inspect the kernel nftables state with administrator
+# privileges; the installer invokes it as the desktop user.
+grep -Fq 'sudo /usr/bin/nft list table inet cronos_filter' "$ROOT/scripts/accept-cronos.sh" ||
+  fail "system acceptance tries to inspect nftables without administrator privileges"
+pass "system acceptance checks the Cronos nftables table through sudo"
+
 printf '\nCronos automatic acceptance tests: PASS\n'
