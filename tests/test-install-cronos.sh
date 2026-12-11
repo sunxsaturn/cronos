@@ -158,8 +158,11 @@ grep -Fq "refusing to resume" "$TMP/revision-mismatch.log" ||
   fail "source revision mismatch was not reported"
 pass "partial installations are bound to their original source revision"
 
-env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
-  bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/resume.log"
+if ! env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
+  bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/resume.log" 2>&1; then
+  cat "$TMP/resume.log" >&2
+  fail "installer failed while resuming the approved partial installation"
+fi
 grep -Fq 'SKIP completed stage: packages' "$TMP/resume.log" || fail "resume did not skip the package stage"
 grep -Fq 'SKIP completed stage: base-services' "$TMP/resume.log" || fail "resume did not skip base services"
 grep -Fq 'SKIP completed stage: storage' "$TMP/resume.log" || fail "resume did not skip storage"
