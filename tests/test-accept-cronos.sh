@@ -12,6 +12,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd --all")
 end)
 -- DMS_STARTUP_END
+require("dms.input")
+require("dms.windowrules")
 LUA
 fail(){ printf 'Cronos acceptance test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass(){ printf 'PASS: %s\n' "$*"; }
@@ -22,6 +24,7 @@ case "$*" in
   configerrors)
     if [[ "$MOCK_HYPR_ERRORS" == 1 ]]; then printf 'Config parse error in test fixture\n'; else printf 'No config errors found.\n'; fi
     ;;
+  "getoption input:follow_mouse") printf 'int: 1\nset: true\n' ;;
   "-j monitors") printf '[{"name":"TEST-0","width":2560,"height":1440,"refreshRate":155}]\n' ;;
   binds) printf '%s\n' XF86AudioPrev XF86AudioPlay XF86AudioNext XF86AudioMute XF86AudioLowerVolume XF86AudioRaiseVolume PRINT ;;
   *) exit 90 ;;
