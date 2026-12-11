@@ -9,61 +9,41 @@ permissions:
 
 jobs:
   collect:
-    name: Read-only host diagnostics — physical Arch machine
+    name: Read-only host diagnostics
     runs-on: [self-hosted, linux, x64, cronos-arch]
     timeout-minutes: 8
     steps:
-      - name: Collect selected local diagnostics and encrypt privately
+      - name: Collect and encrypt private diagnostics
         shell: bash
         run: |
           set -Eeuo pipefail
           umask 077
           work="$RUNNER_TEMP/cronos-private-diagnostics-$GITHUB_RUN_ID"
-          mkdir -m 0700 "$work"
-          out="$work/report"
-          mkdir -m 0700 "$out"
-          capture() {
-            local name="$1"
-            shift
-            {
-              printf 'Command:'
-              printf ' %q' "$@"
-              printf '\n'
-              "$@" 2>&1 || printf '\n[exit status: %s]\n' "$?"
-            } >"$out/$name.txt"
-          }
+          report="$work/report"
+          mkdir -m 0700 -p "$report"
 
-          capture system-summary bash -c 'date --iso-8601=seconds; uname -a; cat /etc/os-release; printf "\nInstalled key package versions:\n"; pacman -Q hyprland dank-material-shell pipewire wireplumber networkmanager bluez wireless-regdb 2>&1 || true'
-          capture system-failed systemctl --failed --no-legend --plain
-          capture user-failed systemctl --user --failed --no-legend --plain
-          capture user-services systemctl --user list-units --all --type=service --no-legend --plain
-          capture runner-status systemctl --user status cronos-actions-runner.service --no-pager --full
-          capture acceptance-status systemctl --user status cronos-acceptance-session.service --no-pager --full
-          capture acceptance-properties systemctl --user show cronos-acceptance-session.service --property=Result --property=ExecMainCode --property=ExecMainStatus --property=ExecMainStartTimestamp --property=ExecMainExitTimestamp
-          capture acceptance-journal journalctl --user --boot --unit=cronos-acceptance-session.service --no-pager --lines=200
-          capture acceptance-log bash -c 'log="${XDG_STATE_HOME:-$HOME/.local/state}/cronos/acceptance/acceptance.log"; if [[ -f "$log" && ! -L "$log" ]]; then tail -n 250 "$log"; else echo "No regular acceptance.log"; fi'
-          capture dms-status systemctl --user status dms.service --no-pager --full
-          capture dms-journal journalctl --user --boot --unit=dms.service --no-pager --lines=150
-          capture display-status systemctl --user status cronos-display-setup.service --no-pager --full
-          capture thunar-status systemctl --user status cronos-thunar-setup.service --no-pager --full
-          capture safety-status systemctl --user status cronos-dms-safety-defaults.service --no-pager --full
-          capture runner-journal journalctl --user --boot --unit=cronos-actions-runner.service --no-pager --lines=100
-          capture user-errors journalctl --user --boot --priority=err --no-pager --lines=200
-          capture user-warnings journalctl --user --boot --priority=warning --no-pager --lines=400
-          capture system-errors journalctl --boot --priority=err --no-pager --lines=150
-          capture system-warnings journalctl --boot --priority=warning --no-pager --lines=250
-          capture wifi-regulatory bash -c 'command -v iw >/dev/null 2>&1 && iw reg get || echo "iw unavailable"; command -v rfkill >/dev/null 2>&1 && rfkill list || true'
-          capture bluetooth-status systemctl status bluetooth.service --no-pager --full
-          capture audio-status bash -c 'systemctl --user status pipewire.service wireplumber.service --no-pager --full; wpctl status 2>&1 || true'
-          capture portal-status bash -c 'systemctl --user status xdg-desktop-portal.service xdg-desktop-portal-hyprland.service --no-pager --full 2>&1 || true'
-          capture sddm-status systemctl status sddm.service --no-pager --full
-          capture sddm-snapshot bash -c 'for p in "$HOME/.local/state/cronos/sddm-wallpaper" "$HOME/.local/share/cronos/sddm" "/var/lib/cronos/sddm"; do [[ -e "$p" ]] && stat -c "%A %U:%G %n" "$p" || printf "missing: %s\\n" "$p"; done'
+          systemctl --failed --no-legend --plain >"$report/system-failed.txt" 2>&1 || true
+          systemctl --user --failed --no-legend --plain >"$report/user-failed.txt" 2>&1 || true
+          systemctl --user list-units --all --type=service --no-legend --plain >"$report/user-services.txt" 2>&1 || true
+          systemctl --user status cronos-actions-runner.service cronos-acceptance-session.service dms.service cronos-display-setup.service cronos-thunar-setup.service cronos-dms-safety-defaults.service --no-pager --full >"$report/key-services.txt" 2>&1 || true
+          journalctl --user --boot --unit=cronos-acceptance-session.service --no-pager --lines=200 >"$report/acceptance-journal.txt" 2>&1 || true
+          journalctl --user --boot --unit=dms.service --no-pager --lines=150 >"$report/dms-journal.txt" 2>&1 || true
+          journalctl --user --boot --priority=err --no-pager --lines=200 >"$report/user-errors.txt" 2>&1 || true
+          journalctl --user --boot --priority=warning --no-pager --lines=400 >"$report/user-warnings.txt" 2>&1 || true
+          journalctl --boot --priority=err --no-pager --lines=150 >"$report/system-errors.txt" 2>&1 || true
+          journalctl --boot --priority=warning --no-pager --lines=250 >"$report/system-warnings.txt" 2>&1 || true
 
-          capture hyprland-focus bash -c 'if command -v hyprctl >/dev/null 2>&1; then hyprctl getoption input:follow_mouse; hyprctl configerrors; hyprctl monitors; else echo "hyprctl unavailable"; fi'
-          capture hyprland-input-config bash -c 'cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dms/input.lua"; [[ -f "$cfg" && ! -L "$cfg" ]] && grep -nE "follow_mouse|mouse_refocus|kb_layout|kb_variant|hl\\.config|input[[:space:]]*=" "$cfg" || echo "DMS input fragment missing"; main="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"; if [[ -f "$main" && ! -L "$main" ]]; then echo "---- hyprland.lua relevant directives ----"; grep -nE "hl\\.config|require[[:space:]]*\\([[:space:]]*[\"'\''']dms\\.(colors|outputs|layout|cursor|input|binds|binds-user|windowrules)" "$main" || true; fi'
-          capture hyprland-session-env systemctl --user show-environment
+          hyprctl getoption input:follow_mouse >"$report/focus-option.txt" 2>&1 || true
+          hyprctl configerrors >"$report/hyprland-config-errors.txt" 2>&1 || true
+          hyprctl monitors >"$report/monitors.txt" 2>&1 || true
+          grep -nE 'follow_mouse|mouse_refocus|kb_layout|kb_variant|hl[.]config|require.*dms[.](colors|outputs|layout|cursor|input|binds|binds-user|windowrules)' "$HOME/.config/hypr/dms/input.lua" "$HOME/.config/hypr/hyprland.lua" >"$report/hyprland-input-and-order.txt" 2>&1 || true
+          iw reg get >"$report/wifi-regulatory.txt" 2>&1 || true
+          systemctl status bluetooth.service sddm.service --no-pager --full >"$report/bluetooth-and-sddm.txt" 2>&1 || true
+          systemctl --user status pipewire.service wireplumber.service xdg-desktop-portal.service xdg-desktop-portal-hyprland.service --no-pager --full >"$report/audio-and-portals.txt" 2>&1 || true
+          stat -c '%A %a %U:%G %n' /var/lib/bluetooth /var/lib/NetworkManager /var/lib/cronos /var/tmp/cronos-sddm-palette.json >"$report/system-path-permissions.txt" 2>&1 || true
+          pacman -Q hyprland dank-material-shell pipewire wireplumber networkmanager bluez wireless-regdb >"$report/package-versions.txt" 2>&1 || true
 
-          tar -czf "$work/report.tar.gz" -C "$out" .
+          tar -czf "$work/report.tar.gz" -C "$report" .
           enc_key="$(openssl rand -hex 32)"
           mac_key="$(openssl rand -hex 32)"
           printf '%s\n%s\n' "$enc_key" "$mac_key" >"$work/keys.txt"
@@ -85,7 +65,7 @@ PUBLIC_KEY
           openssl pkeyutl -encrypt -pubin -inkey "$work/public.pem" -in "$work/keys.txt" -out "$work/keys.enc" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
           mkdir -m 0700 "$work/artifact"
           cp "$work/report.enc" "$work/report.hmac" "$work/keys.enc" "$work/artifact/"
-          echo "Encrypted private diagnostics collected."
+          echo "Private diagnostics collected and encrypted."
       - name: Upload encrypted diagnostics
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
