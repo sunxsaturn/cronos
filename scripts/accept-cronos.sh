@@ -132,6 +132,7 @@ system_acceptance() {
   [[ -x "$HOME/.local/libexec/cronos/configure-thunar.sh" ]] || fail "Thunar first-session helper is missing."
   login_shell="$(getent passwd "$(id -un)" | awk -F: '{print $7}')"
   [[ "$login_shell" == /usr/bin/zsh ]] || fail "desktop user's login shell is not Zsh."
+  [[ -s "$HOME/.zshrc" ]] || fail "Cronos Zsh startup configuration is missing; the desktop shell would launch the first-run setup prompt."
 
   apps="$(flatpak list --user --app --columns=application)" || fail "cannot inspect per-user Flatpak apps."
   while IFS=$'\t' read -r app_id remote status purpose || [[ -n "$app_id" ]]; do
