@@ -170,7 +170,6 @@ if [[ "$CONFIRM_YES" -eq 0 ]]; then
   [[ "$answer" == "yes" ]] || { say "cancelled; no files were changed."; exit 0; }
 fi
 
-[[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || fail "the configuration destination appeared during setup; it was preserved."
 [[ ! -L "$THEME_PARENT" && ! -L "$CONFIG_DIR" ]] || fail "an SDDM destination directory became a symlink."
 
 for destination_dir in "$THEME_PARENT" "$CONFIG_DIR"; do
