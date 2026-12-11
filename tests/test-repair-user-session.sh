@@ -12,7 +12,7 @@ HOME_DIR="$TMP/home"
 STATE="$HOME_DIR/.local/state"
 CONFIG="$HOME_DIR/.config"
 LOG="$TMP/systemctl.log"
-mkdir -p "$BIN" "$HOME_DIR/.config/hypr/dms" "$HOME_DIR/.local/libexec/cronos"
+mkdir -p "$BIN" "$HOME_DIR/.config/hypr/dms" "$HOME_DIR/.local/libexec/cronos" "$HOME_DIR/.local/bin"
 cat > "$BIN/systemctl" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
