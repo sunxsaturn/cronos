@@ -17,7 +17,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 cp "$SOURCE_INSTALLER" "$REPO/scripts/install-cronos.sh"
 for script in install-packages.sh configure-timeshift.sh create-install-snapshot.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh repair-sddm-access.sh; do
   cat > "$REPO/scripts/$script" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -158,6 +158,13 @@ pass "su fallback preserves the invoking user's UID/GID for FAT/exFAT/NTFS mount
 
 apply_lines="$(grep -n 'CALL:.*:.*--apply' "$LOG" | tail -n 12 | cut -d: -f1)"
 last_apply="$(printf '%s\n' "$apply_lines" | tail -n 1)"
+sddm_access_line="$(grep -n 'CALL:repair-sddm-access.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
+sddm_theme_line="$(grep -n 'CALL:install-sddm-theme.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
+sddm_enable_line="$(grep -n 'CALL:enable-sddm.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
+[[ -n "$sddm_access_line" && "$sddm_theme_line" -lt "$sddm_access_line" && "$sddm_access_line" -lt "$sddm_enable_line" ]] ||
+  fail "SDDM path-access repair did not run after theme installation and before SDDM enablement"
+pass "SDDM directory accessibility is repaired before the enablement preview and stage"
+
 repair_line="$(grep -n 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
 [[ -n "$repair_line" && "$repair_line" == "$last_apply" ]] ||
   fail "graphical boot repair was not the final applied component"
