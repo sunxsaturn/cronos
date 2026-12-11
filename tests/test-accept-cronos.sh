@@ -5,7 +5,14 @@ TMP="$(mktemp -d /tmp/cronos-acceptance-test.XXXXXXXX)"
 trap 'rm -rf -- "$TMP"' EXIT
 BIN="$TMP/bin"
 HOME_DIR="$TMP/home"
-mkdir -p "$BIN" "$HOME_DIR"
+mkdir -p "$BIN" "$HOME_DIR/.config/hypr"
+cat > "$HOME_DIR/.config/hypr/hyprland.lua" <<'LUA'
+-- DMS_STARTUP_BEGIN
+hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd --all")
+end)
+-- DMS_STARTUP_END
+LUA
 fail(){ printf 'Cronos acceptance test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass(){ printf 'PASS: %s\n' "$*"; }
 cat > "$BIN/hyprctl" <<'MOCK'
@@ -122,6 +129,8 @@ pass "invalid completion marker types are rejected without a false success repor
 
 # The system acceptance stage runs as the desktop user, so nftables state
 # must be inspected using the administrator path rather than unprivileged nft.
+grep -Fq 'HYPRLAND_SESSION_ENTRY="/usr/share/wayland-sessions/hyprland.desktop"' "$ROOT/scripts/accept-cronos.sh" ||
+  fail "system acceptance does not verify the Hyprland Wayland session entry used by SDDM"
 grep -Fq 'sudo /usr/bin/nft list table inet cronos_filter' "$ROOT/scripts/accept-cronos.sh" ||
   fail "system acceptance tries to inspect nftables without administrator privileges"
 pass "system acceptance checks the Cronos nftables table through sudo"
