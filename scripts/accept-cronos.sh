@@ -18,6 +18,9 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 
 automated() {
+  # The parent installer carries this capability only for approved stages.
+  # Never leak it into regression tests that verify unapproved actions fail closed.
+  unset CRONOS_INSTALLER_APPROVED
   command -v python >/dev/null 2>&1 || fail "Python is not installed."
   bash -n "$ROOT/install.sh" "$ROOT/scripts/"*.sh "$ROOT/tests/"*.sh
   python - "$ROOT/scripts/configure-storage-mounts.py" <<'PY'
