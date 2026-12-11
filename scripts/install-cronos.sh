@@ -132,7 +132,7 @@ if [[ -e "$REVISION_FILE" || -L "$REVISION_FILE" ]]; then
 
     revision_temp="$(mktemp "$STATE_DIR/.source-revision.XXXXXXXX")" ||
       fail "could not stage the verified source-revision update."
-    printf '%s\\n' "$SOURCE_REVISION" > "$revision_temp"
+    printf '%s\n' "$SOURCE_REVISION" > "$revision_temp"
     chmod 0600 -- "$revision_temp"
     if ! mv -fT -- "$revision_temp" "$REVISION_FILE"; then
       rm -f -- "$revision_temp"
