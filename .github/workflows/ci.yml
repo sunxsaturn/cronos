@@ -122,18 +122,18 @@ jobs:
           openssl enc -aes-256-cbc -salt -pbkdf2 -iter 250000 -md sha256 -pass "pass:$enc_key" -in "$work/diagnostics.tar.gz" -out "$work/diagnostics.enc"
           openssl dgst -sha256 -mac HMAC -macopt "hexkey:$mac_key" -binary "$work/diagnostics.enc" >"$work/diagnostics.hmac"
           cat >"$work/diagnostics-public.pem" <<'PUBLIC_KEY'
------BEGIN PUBLIC KEY-----
-MIIBojANBgkqhkiG9w0BAQEFAAOCAYEAxTmGf6gGcMBkr5mF511EKxWr67L47d+GZ
-6SWs4s8KlJ6JxqgbZa8BCtuqu+LDRYHCYOcf2ksqlRLNhzqSqhSpASq9TY49bwpAS
-hbwg6fCxl76o+ilCOaaqQVeFM5a1rDmWTSfqZ2fz91+qZYmWZu9v7/YErgZpvdQD/
-rsuuo97eWAtU21sTBN/NKLZN7X1kcCaKs6FfOvUl6YDbHAXTE5tLk1Kh38FXu3m6a
-apQsSscRgKSU3xdG3ZAly7dfxGXJkm2ZLPbUVdvNQ1tKVxYAt1lUwzPKgJe2DiJX
-LBzTLX5ETNT+RsINjgeDqSijnOU7kTX0S0Ef1AtFU6KmMz/rkjZXOTxpPRhdoPJBS
-NicAaMR4UnZbyCigUsLbPjdjKPYwMANdphPObZpwI5g/GmnbqpzQszS1tNKz8Rr
-mt/maKlbyJNoBXh9plyVrkn5R3/lZUIXffC4/SJ1R8P7MaTWcEEsKrBcIWzygFpt
-OoZ0Uo5iORB71DumZESRoT21h2CVAgMBAAE=
------END PUBLIC KEY-----
-PUBLIC_KEY
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAYEAxTmGf6gGcMBkr5mF511EKxWr67L47d+GZ
+          6SWs4s8KlJ6JxqgbZa8BCtuqu+LDRYHCYOcf2ksqlRLNhzqSqhSpASq9TY49bwpAS
+          hbwg6fCxl76o+ilCOaaqQVeFM5a1rDmWTSfqZ2fz91+qZYmWZu9v7/YErgZpvdQD/
+          rsuuo97eWAtU21sTBN/NKLZN7X1kcCaKs6FfOvUl6YDbHAXTE5tLk1Kh38FXu3m6a
+          apQsSscRgKSU3xdG3ZAly7dfxGXJkm2ZLPbUVdvNQ1tKVxYAt1lUwzPKgJe2DiJX
+          LBzTLX5ETNT+RsINjgeDqSijnOU7kTX0S0Ef1AtFU6KmMz/rkjZXOTxpPRhdoPJBS
+          NicAaMR4UnZbyCigUsLbPjdjKPYwMANdphPObZpwI5g/GmnbqpzQszS1tNKz8Rr
+          mt/maKlbyJNoBXh9plyVrkn5R3/lZUIXffC4/SJ1R8P7MaTWcEEsKrBcIWzygFpt
+          OoZ0Uo5iORB71DumZESRoT21h2CVAgMBAAE=
+          -----END PUBLIC KEY-----
+          PUBLIC_KEY
           openssl pkeyutl -encrypt -pubin -inkey "$work/diagnostics-public.pem" -in "$work/keys.txt" -out "$work/keys.enc" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
           mkdir -m 0700 "$work/artifact"
           cp "$work/diagnostics.enc" "$work/diagnostics.hmac" "$work/keys.enc" "$work/artifact/"
