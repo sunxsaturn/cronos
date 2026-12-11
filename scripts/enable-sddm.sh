@@ -8,6 +8,23 @@ TEST_MODE="${CRONOS_SDDM_ENABLE_TEST_MODE:-0}"
 fail() { printf 'cronos SDDM enable: ERROR: %s\n' "$*" >&2; exit 1; }
 say() { printf 'cronos SDDM enable: %s\n' "$*"; }
 
+# Return 0 when the invoking desktop user has an active graphical session,
+# 1 when none exists, and 2 when logind cannot be inspected safely.
+active_graphical_session_status() {
+  [[ "${SUDO_UID:-}" =~ ^[0-9]+$ ]] || return 2
+  local sessions session_id session_uid session_type session_active
+  sessions="$("$LOGINCTL_BIN" list-sessions --no-legend --no-pager 2>/dev/null)" || return 2
+  while read -r session_id session_uid _; do
+    [[ -n "$session_id" && "$session_uid" == "$SUDO_UID" ]] || continue
+    session_type="$("$LOGINCTL_BIN" show-session "$session_id" --property=Type --value 2>/dev/null)" || return 2
+    session_active="$("$LOGINCTL_BIN" show-session "$session_id" --property=Active --value 2>/dev/null)" || return 2
+    if [[ "$session_active" == "yes" && ( "$session_type" == "wayland" || "$session_type" == "x11" ) ]]; then
+      return 0
+    fi
+  done <<< "$sessions"
+  return 1
+}
+
 usage() {
   cat <<'USAGE'
 Usage: scripts/enable-sddm.sh [--dry-run | --apply [--yes]]
