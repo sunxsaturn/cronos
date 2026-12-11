@@ -16,6 +16,13 @@ make_fixture() {
   local root="$1"
   mkdir -p "$root/usr/share/sddm/themes/cronos" "$root/etc/sddm.conf.d"
   printf 'cronos-sddm-theme-v1\n' > "$root/usr/share/sddm/themes/cronos/.cronos-managed"
+  # Mirror the required files installed by install-sddm-theme.sh. Their real
+  # contents are covered by the dedicated SDDM theme test; this fixture is
+  # specifically for path and read-permission recovery.
+  printf 'import QtQuick 2.15\n' > "$root/usr/share/sddm/themes/cronos/Main.qml"
+  printf '[General]\n' > "$root/usr/share/sddm/themes/cronos/theme.conf"
+  printf 'QtVersion=6\n' > "$root/usr/share/sddm/themes/cronos/metadata.desktop"
+  printf '<svg/>\n' > "$root/usr/share/sddm/themes/cronos/background.svg"
   printf '[Theme]\nCurrent=cronos\n' > "$root/etc/sddm.conf.d/50-cronos-theme.conf"
   chmod 0700 "$root/usr/share/sddm" "$root/usr/share/sddm/themes" "$root/etc/sddm.conf.d"
   chmod 0755 "$root/usr/share/sddm/themes/cronos"
