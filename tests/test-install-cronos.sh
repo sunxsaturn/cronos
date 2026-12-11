@@ -17,7 +17,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 cp "$SOURCE_INSTALLER" "$REPO/scripts/install-cronos.sh"
 for script in install-packages.sh configure-timeshift.sh create-install-snapshot.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh; do
   cat > "$REPO/scripts/$script" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -134,12 +134,12 @@ grep -Fq "CALL:configure-storage-mounts.sh:--apply --yes" "$TMP/su-calls.log" ||
 pass "su fallback preserves the invoking user's UID/GID for FAT/exFAT/NTFS mount planning"
 
 
-apply_lines="$(grep -n 'CALL:.*:.*--apply' "$LOG" | tail -n 11 | cut -d: -f1)"
-last_apply="$(printf '%s\n' "$apply_lines" | tail -n 1)"
-enable_line="$(grep -n 'CALL:enable-sddm.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
-[[ -n "$enable_line" && "$enable_line" == "$last_apply" ]] ||
-  fail "SDDM enablement was not the final applied component"
-pass "resume continues at the failed stage and enables SDDM only at the end"
+apply_lines="$(grep -n 'CALL:.*:.*--apply' "$LOG" | tail -n 12 | cut -d: -f1)"
+last_apply="$(printf '%s\\n' "$apply_lines" | tail -n 1)"
+repair_line="$(grep -n 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
+[[ -n "$repair_line" && "$repair_line" == "$last_apply" ]] ||
+  fail "graphical boot repair was not the final applied component"
+pass "resume enables SDDM, then repairs and verifies graphical boot as the final stage"
 
 # Simulate the separate first-login acceptance service: only that service may
 # create the final marker, after the live graphical checks pass.
@@ -150,9 +150,11 @@ before_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
 env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
   bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/repeat.log"
 after_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
-[[ "$before_count" == "$after_count" ]] || fail "completed installer re-applied components"
-grep -Fq 'already has a complete-stage marker' "$TMP/repeat.log" ||
-  fail "completed repeat did not exit safely"
-pass "completed installation is idempotent and does not repeat applied stages"
+[[ "$after_count" -eq $((before_count + 1)) ]] || fail "completed installer did not run exactly one targeted graphical repair"
+grep -Fq 'complete-stage marker' "$TMP/repeat.log" ||
+  fail "completed repeat did not report existing completion"
+grep -Fq 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" ||
+  fail "completed installation did not run the safe graphical repair"
+pass "completed installations run only the targeted SDDM/graphical-boot repair"
 
 printf '\nCronos installer orchestration tests: PASS\n'
