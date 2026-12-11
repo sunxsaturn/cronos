@@ -192,7 +192,8 @@ SU_FIXTURE="$SU_HOME/sddm"
 SU_FIXTURE_THEME="$SU_FIXTURE/themes/cronos"
 SU_FIXTURE_CONFIG="$SU_FIXTURE/etc/sddm.conf.d/50-cronos-theme.conf"
 mkdir -p "$SU_HOME"
-env "HOME=$SU_HOME" "XDG_STATE_HOME=$SU_HOME/.local/state" "PATH=$BIN:$PATH" \
+env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
+  "HOME=$SU_HOME" "XDG_STATE_HOME=$SU_HOME/.local/state" "PATH=$BIN:$PATH" \
   "CRONOS_INSTALLER_TEST_MODE=1" "CRONOS_TEST_LOG=$TMP/su-calls.log" \
   "CRONOS_INSTALLER_SDDM_THEME=$SU_FIXTURE_THEME" \
   "CRONOS_INSTALLER_SDDM_CONFIG=$SU_FIXTURE_CONFIG" \
@@ -205,6 +206,12 @@ grep -Fqx "IDENTITY:$desktop_user:$desktop_uid:$desktop_gid" "$TMP/su-calls.log"
   fail "su fallback did not pass the desktop user's UID/GID to root stages"
 grep -Fq "CALL:configure-storage-mounts.sh:--apply --yes" "$TMP/su-calls.log" ||
   fail "the storage stage did not execute through su fallback"
+grep -Fq 'No live Hyprland session detected' "$TMP/su-resume.log" ||
+  fail "the TTY installer did not defer graphical recovery when no compositor environment exists"
+if grep -Fq 'GRAPHICAL:' "$TMP/su-calls.log"; then
+  fail "the TTY installer invoked Hyprland or graphical user services without a live session"
+fi
+pass "TTY installs defer Hyprland recovery until a real Wayland session exists"
 pass "su fallback preserves the invoking user's UID/GID for FAT/exFAT/NTFS mount planning"
 
 
