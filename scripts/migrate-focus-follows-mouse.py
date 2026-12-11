@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Safely enable focus-follows-mouse in the DMS-owned Hyprland input include.
+"""Safely apply Cronos pointer-focus and US-International keyboard defaults.
 
-Normal mode enables the preference. --repair-only fixes a previous literal
-line-break escape without changing the user's current focus setting.
+Normal mode applies the one-time focus and keyboard defaults. --repair-only fixes a
+previous literal line-break escape without changing current input preferences.
 The caller owns backups and atomic replacement.
 """
 from __future__ import annotations
@@ -285,11 +285,11 @@ def main() -> None:
     updated, changed = migrate(source, ensure_enabled)
     if changed:
         if ensure_enabled:
-            print("Enabled input.follow_mouse = 1 and repaired legacy formatting.", file=sys.stderr)
+            print("Applied focus-follows-mouse and US-International dead-key defaults.", file=sys.stderr)
         else:
-            print("Repaired legacy DMS input formatting without changing the focus preference.", file=sys.stderr)
+            print("Repaired legacy DMS input formatting without changing input preferences.", file=sys.stderr)
     elif ensure_enabled:
-        print("input.follow_mouse is already 1.", file=sys.stderr)
+        print("Cronos pointer-focus and US-International keyboard defaults are already set.", file=sys.stderr)
     else:
         print("DMS input formatting is already valid; focus preference preserved.", file=sys.stderr)
     sys.stdout.write(updated)
