@@ -26,6 +26,7 @@ cat > "$JSON" <<'JSON'
   ]
 }]
 JSON
+cp "$JSON" "$TMP/initial-monitors.json"
 cat > "$BIN/hyprctl" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -116,7 +117,6 @@ pass "repeat login preserves later DMS GUI display choices"
 
 # A real DRM modeset can finish after hyprctl eval returns. Confirm that the
 # configurator waits through one stale monitor read and verifies the final mode.
-cp "$TMP/monitors.json" "$TMP/initial-monitors.json"
 cp "$TMP/initial-monitors.json" "$JSON"
 rm -f -- "$HOME_DIR/.local/state/cronos/display-configured.done"
 : > "$LOG"
