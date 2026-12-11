@@ -180,6 +180,10 @@ session_acceptance() {
   if [[ -n "$errors" ]] && ! grep -Eiq 'no config errors|no errors' <<< "$errors"; then
     fail "Hyprland reported configuration errors: $errors"
   fi
+  focus_option="$(hyprctl getoption input:follow_mouse 2>&1)" ||
+    fail "could not inspect the active focus-follows-mouse setting: $focus_option"
+  grep -Eq '(^|[[:space:]])int:[[:space:]]*1([[:space:]]|$)' <<< "$focus_option" ||
+    fail "focus-follows-mouse is not active (input:follow_mouse must be 1; got: $focus_option)."
   monitors="$(hyprctl -j monitors 2>&1)" || fail "could not inspect monitors: $monitors"
   python - "$monitors" <<'PY'
 import json, sys
@@ -193,6 +197,10 @@ PY
   HYPRLAND_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
   [[ -f "$HYPRLAND_CONFIG" && ! -L "$HYPRLAND_CONFIG" ]] ||
     fail "the DMS-managed Hyprland Lua configuration is missing or unsafe."
+  grep -Fq 'require("dms.input")' "$HYPRLAND_CONFIG" ||
+    fail "the active Hyprland config does not load the DMS input module."
+  grep -Fq 'require("dms.windowrules")' "$HYPRLAND_CONFIG" ||
+    fail "the active Hyprland config does not load the DMS window-rules module."
   grep -Fq 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")' "$HYPRLAND_CONFIG" ||
     fail "Hyprland does not import its graphical environment into the systemd user manager."
   if grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_CONFIG" ||
