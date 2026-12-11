@@ -52,7 +52,7 @@ while IFS= read -r repo; do
     core|extra|multilib) enabled_repo["${repo,,}"]=1 ;;
     *) fail "unapproved pacman repository '$repo' is enabled; no package transaction was started." ;;
   esac
-done <<< "$repo_list"
+done < <(awk '{ for (i = 1; i <= NF; i++) print $i }' <<< "$repo_list")
 [[ -n "${enabled_repo[core]+x}" && -n "${enabled_repo[extra]+x}" ]] ||
   fail "official core and extra repositories must both be enabled."
 
