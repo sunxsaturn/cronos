@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="$ROOT/scripts/install-runtime-requirements.sh"
-TMP="$(mktemp -d "\${TMPDIR:-/tmp}/cronos-runtime-packages-test.XXXXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-runtime-packages-test.XXXXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
 fail(){ printf 'Runtime requirements test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass(){ printf 'PASS: %s\n' "$*"; }
@@ -12,7 +12,7 @@ cat > "$BIN/pacman-conf" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 [[ "$*" == "--repo-list" ]] || exit 2
-printf '%s\n' "\${MOCK_REPOS:-core extra multilib}"
+printf '%s\n' "${MOCK_REPOS:-core extra multilib}"
 MOCK
 cat > "$BIN/pacman" <<'MOCK'
 #!/usr/bin/env bash
@@ -32,7 +32,7 @@ case "$1" in
     printf '%s 1.0-1\n' "$2"
     ;;
   -Syu)
-    [[ "\${MOCK_FAIL_INSTALL:-0}" != 1 ]] || exit 42
+    [[ "${MOCK_FAIL_INSTALL:-0}" != 1 ]] || exit 42
     for arg in "$@"; do
       case "$arg" in rtkit|lsp-plugins-lv2|wireless-regdb) : > "$MOCK_DB/$arg" ;; esac
     done
@@ -44,7 +44,7 @@ cat > "$BIN/snapshot" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf 'SNAPSHOT:%s\n' "$*" >> "$MOCK_LOG"
-[[ "\${MOCK_FAIL_SNAPSHOT:-0}" != 1 ]]
+[[ "${MOCK_FAIL_SNAPSHOT:-0}" != 1 ]]
 MOCK
 chmod +x "$BIN/pacman" "$BIN/pacman-conf" "$BIN/snapshot"
 export MOCK_DB="$DB" MOCK_LOG="$LOG" PATH="$BIN:/usr/bin:/bin"
