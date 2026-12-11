@@ -109,8 +109,37 @@ if [[ -e "$REVISION_FILE" || -L "$REVISION_FILE" ]]; then
   [[ -f "$REVISION_FILE" && ! -L "$REVISION_FILE" ]] ||
     fail "the stored installer source revision is not a regular file; it was preserved."
   stored_revision="$(<"$REVISION_FILE")"
-  [[ "$stored_revision" == "$SOURCE_REVISION" ]] ||
-    fail "this installation was started from source revision '$stored_revision'; refusing to resume with '$SOURCE_REVISION'."
+  if [[ "$stored_revision" != "$SOURCE_REVISION" ]]; then
+    # A source revision may advance only after every system/user deployment
+    # stage has a regular completion marker. This permits the public one-line
+    # installer to deliver safe maintenance fixes after installation, while
+    # still refusing to resume a genuinely partial transaction with new code.
+    required_completed_stages=(
+      packages timeshift-config pre-desktop-snapshot runtime-packages
+      base-services storage firewall sddm-theme user-config dms-session
+      flatpak sddm-enable sddm-repair
+    )
+    fully_deployed=1
+    for stage in "${required_completed_stages[@]}"; do
+      marker="$MARKER_DIR/$stage.done"
+      if [[ ! -f "$marker" || -L "$marker" ]]; then
+        fully_deployed=0
+        break
+      fi
+    done
+    [[ "$fully_deployed" -eq 1 ]] ||
+      fail "this installation was started from source revision '$stored_revision' and has incomplete stages; refusing to resume with '$SOURCE_REVISION'."
+
+    revision_temp="$(mktemp "$STATE_DIR/.source-revision.XXXXXXXX")" ||
+      fail "could not stage the verified source-revision update."
+    printf '%s\\n' "$SOURCE_REVISION" > "$revision_temp"
+    chmod 0600 -- "$revision_temp"
+    if ! mv -fT -- "$revision_temp" "$REVISION_FILE"; then
+      rm -f -- "$revision_temp"
+      fail "could not atomically advance the source revision; the previous revision was preserved."
+    fi
+    say "All installation stages are complete; advanced the managed source revision from '$stored_revision' to '$SOURCE_REVISION' for safe maintenance."
+  fi
 else
   shopt -s nullglob
   existing_markers=("$MARKER_DIR"/*.done)
