@@ -93,25 +93,60 @@ def strip_lua_comments(source: str) -> list[str]:
         result.append("".join(output))
     return result
 
-def ensure_input_include(source: str) -> tuple[str, bool]:
-    pattern = re.compile(r"""require\s*\(\s*(['"])dms\.input\1\s*\)\s*;?""")
-    found: list[int] = []
-    for index, code in enumerate(strip_lua_comments(source)):
-        if pattern.search(code):
-            if not pattern.fullmatch(code.strip()):
-                fail("dms.input is imported through an unsupported inline Lua expression; hyprland.lua was preserved.")
-            found.append(index)
-    if len(found) > 1:
-        fail("hyprland.lua has multiple active dms.input imports; it was preserved.")
-    if found:
-        # Keep DMS's own module ordering when its active import already exists.
-        return source, False
-    updated = source
-    if updated and not updated.endswith("\n"):
-        updated += "\n"
-    updated += 'require("dms.input")\n'
-    return updated, updated != source
+def ensure_dms_imports(source: str) -> tuple[str, bool]:
+    modules = ("dms.input", "dms.windowrules")
+    patterns = {
+        module: re.compile(
+            r"""require\s*\(\s*(['"])"""
+            + re.escape(module)
+            + r"""\1\s*\)\s*;?"""
+        )
+        for module in modules
+    }
+    code_lines = strip_lua_comments(source)
+    import_lines: dict[str, list[int]] = {module: [] for module in modules}
+    binds_pattern = re.compile(r"""require\s*\(\s*(['"])dms\.binds\1\s*\)\s*;?""")
+    binds_lines: list[int] = []
 
+    for index, code in enumerate(code_lines):
+        for module, pattern in patterns.items():
+            if pattern.search(code):
+                if not pattern.fullmatch(code.strip()):
+                    fail(
+                        f"{module} is imported through an unsupported inline Lua expression; "
+                        "hyprland.lua was preserved."
+                    )
+                import_lines[module].append(index)
+        if binds_pattern.fullmatch(code.strip()):
+            binds_lines.append(index)
+
+    for module, found in import_lines.items():
+        if len(found) > 1:
+            fail(f"hyprland.lua has multiple active {module} imports; it was preserved.")
+
+    lines = source.splitlines(keepends=True)
+    changed = False
+
+    # DMS's documented module order loads input before keybinds and window rules.
+    # Insert before dms.binds where possible; otherwise keep it before windowrules.
+    if not import_lines["dms.input"]:
+        anchors = binds_lines or import_lines["dms.windowrules"]
+        if anchors:
+            lines.insert(anchors[0], 'require("dms.input")\n')
+        else:
+            if lines and not lines[-1].endswith("\n"):
+                lines[-1] += "\n"
+            lines.append('require("dms.input")\n')
+        changed = True
+
+    if not import_lines["dms.windowrules"]:
+        if lines and not lines[-1].endswith("\n"):
+            lines[-1] += "\n"
+        lines.append('require("dms.windowrules")\n')
+        changed = True
+
+    updated = "".join(lines)
+    return updated, changed
 def atomic_write(path: Path, content: bytes, mode: int) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.cronos-", dir=path.parent)
@@ -208,7 +243,7 @@ def main() -> None:
              (result.stderr.strip() or str(result.returncode)))
 
     new_input = result.stdout
-    new_main, _ = ensure_input_include(main_text)
+    new_main, _ = ensure_dms_imports(main_text)
     changes: list[tuple[Path, bytes, int, bytes | None]] = []
     if new_input != old_input:
         changes.append((input_config, new_input.encode("utf-8"),
@@ -270,7 +305,7 @@ def main() -> None:
         print("Enabled or safely migrated input.follow_mouse in the DMS input module.")
     else:
         print("Preserved the existing DMS focus preference.")
-    print('Verified exactly one active require("dms.input") in hyprland.lua.')
+    print('Verified exactly one active require("dms.input") and require("dms.windowrules") in hyprland.lua.')
     if not marker_exists:
         print("Recorded the one-time default; later DMS GUI choices will be preserved.")
     if backup_dir is not None:
