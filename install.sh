@@ -181,7 +181,7 @@ if [[ "$MIGRATE_INSTALL_STATE" -eq 1 ]]; then
   MARKER_DIR="$STATE_DIR/completed"
   revision_temp="$(mktemp "$STATE_DIR/.source-revision.XXXXXXXX")" ||
     fail "could not stage the verified revision migration."
-  printf '%s\\n' "$SOURCE_REVISION" > "$revision_temp"
+  printf '%s\n' "$SOURCE_REVISION" > "$revision_temp"
   chmod 0600 "$revision_temp"
   mv -fT -- "$revision_temp" "$REVISION_FILE" ||
     { rm -f -- "$revision_temp"; fail "could not atomically update the installer revision."; }
