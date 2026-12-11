@@ -129,7 +129,101 @@ python "$ROOT/scripts/seed-dms-settings.py"
 # Systemd remains enabled by default; the explicit unit integration below is
 # intentionally retained as an idempotent verification/reconciliation step.
 printf 'Using approved DMS setup: Hyprland, Kitty and systemd (non-interactive).\\n'
-dms setup headless --compositor hyprland --terminal kitty --skip-existing --no-systemd
+dms setup headless --compositor hyprland --terminal kitty --skip-existing
+
+# DMS's --no-systemd mode rewrites its startup hook to launch "dms run"
+# directly and omits the systemd/DBus environment setup. Cronos uses the
+# native Hyprland 0.57+ systemd session target, so retain DMS's systemd mode.
+# Repair only the known DMS-managed legacy startup hook; all other user
+# settings in hyprland.lua remain byte-for-byte unchanged.
+HYPRLAND_CONFIG="$CONFIG_REAL/hypr/hyprland.lua"
+[[ -f "$HYPRLAND_CONFIG" && ! -L "$HYPRLAND_CONFIG" ]] ||
+  fail "DMS did not create a regular Hyprland Lua config at $HYPRLAND_CONFIG."
+[[ "$(stat -c '%u' -- "$HYPRLAND_CONFIG")" == "$(id -u)" ]] ||
+  fail "the Hyprland Lua config is not owned by the desktop user; it was preserved."
+[[ "$(stat -c '%h' -- "$HYPRLAND_CONFIG")" == 1 ]] ||
+  fail "the Hyprland Lua config has multiple hard links; it was preserved."
+python - "$HYPRLAND_CONFIG" <<'PY'
+import os
+import re
+import shutil
+import stat
+import sys
+import tempfile
+from datetime import datetime
+
+path = os.path.abspath(sys.argv[1])
+with open(path, "r", encoding="utf-8") as stream:
+    original = stream.read()
+
+begin = "-- DMS_STARTUP_BEGIN"
+end = "-- DMS_STARTUP_END"
+if original.count(begin) != 1 or original.count(end) != 1:
+    raise SystemExit("Expected exactly one DMS startup marker pair; Hyprland config was preserved.")
+start = original.index(begin)
+finish = original.index(end)
+if finish <= start:
+    raise SystemExit("DMS startup markers are out of order; Hyprland config was preserved.")
+block = original[start:finish]
+
+dbus_hook = 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")'
+target_hook = 'hl.exec_cmd("systemctl --user start hyprland-session.target")'
+if dbus_hook in block and target_hook in block:
+    if 'hl.exec_cmd("dms run")' in block:
+        raise SystemExit("DMS startup block contains both systemd and standalone launch hooks; config was preserved.")
+    print("DMS Hyprland startup already uses the native systemd session.")
+    raise SystemExit(0)
+
+legacy = re.compile(
+    r'hl\.on\(\s*"hyprland\.start"\s*,\s*function\(\)\s*'
+    r'hl\.exec_cmd\(\s*"dms run"\s*\)\s*end\s*\)'
+)
+if len(legacy.findall(block)) != 1 or dbus_hook in block or target_hook in block:
+    raise SystemExit(
+        "DMS startup block is not the recognized standalone --no-systemd form; "
+        "the existing Hyprland config was preserved."
+    )
+
+replacement = (
+    'hl.on("hyprland.start", function()\n'
+    '    hl.exec_cmd("dbus-update-activation-environment --systemd --all")\n'
+    '    hl.exec_cmd("systemctl --user start hyprland-session.target")\n'
+    'end)'
+)
+updated_block, count = legacy.subn(lambda _: replacement, block)
+if count != 1:
+    raise SystemExit("Could not safely update the DMS startup hook; Hyprland config was preserved.")
+updated = original[:start] + updated_block + original[finish:]
+
+info = os.stat(path, follow_symlinks=False)
+if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:
+    raise SystemExit("Hyprland config changed during validation; it was preserved.")
+
+stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+backup = f"{path}.cronos-backup-{stamp}"
+shutil.copy2(path, backup, follow_symlinks=False)
+
+fd, temporary = tempfile.mkstemp(prefix=f".{os.path.basename(path)}.", dir=os.path.dirname(path))
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        stream.write(updated)
+        stream.flush()
+        os.fsync(stream.fileno())
+        os.fchmod(stream.fileno(), stat.S_IMODE(info.st_mode))
+    os.replace(temporary, path)
+except Exception:
+    try:
+        os.unlink(temporary)
+    except FileNotFoundError:
+        pass
+    raise
+
+print(f"Migrated DMS startup to native systemd session; original config backed up to {backup}")
+PY
+grep -Fq 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")' "$HYPRLAND_CONFIG" ||
+  fail "the Hyprland startup config does not import its Wayland environment into systemd."
+grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_CONFIG" ||
+  fail "the Hyprland startup config does not activate its native systemd session target."
 
 # Thunar/Xfconf needs the graphical user bus. A session one-shot applies
 # these settings after Hyprland and DMS have started, not from this TTY setup.
