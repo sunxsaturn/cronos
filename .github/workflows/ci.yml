@@ -48,6 +48,15 @@ jobs:
       - name: Validate firewall setup and rollback safety
         run: bash tests/test-configure-firewall.sh
 
+      - name: Validate SDDM theme metadata and safe login configuration
+        run: bash tests/test-sddm-theme.sh
+
+      - name: Validate SDDM enablement and existing-session preservation
+        run: bash tests/test-enable-sddm.sh
+
+      - name: Validate graphical-boot recovery and Qt 6 metadata migration
+        run: bash tests/test-repair-graphical-boot.sh
+
       - name: Reproduce and validate base-service approval gate
         run: bash tests/test-configure-base-services.sh
 
