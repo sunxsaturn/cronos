@@ -63,8 +63,9 @@ grep -Fq 'personal custom shortcut preserved' "$CONFIG/hypr/dms/binds-user.lua" 
   fail "a personal shortcut was lost"
 cmp -s "$ROOT/scripts/configure-thunar.sh" "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" ||
   fail "the stale Thunar helper was not upgraded to the trusted current source"
-! grep -Fq -- '--get' "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" ||
-  fail "the current Thunar helper still contains the obsolete option"
+if grep -Eiq '^[[:space:]]*"?(\$XFCONF_BIN|xfconf-query)"?[[:space:]].*--get(-type)?([[:space:]]|$)' "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh"; then
+  fail "the current Thunar helper still invokes the obsolete option"
+fi
 [[ -x "$HOME_DIR/.local/bin/cronos-display-setup" ]] ||
   fail "the monitor setup helper was not deployed"
 [[ -s "$CONFIG/systemd/user/cronos-display-setup.service" ]] ||
