@@ -56,7 +56,7 @@ The Control Center's idle-inhibitor toggle is a user-invoked DMS feature; it doe
 
 ## Mouse focus behavior
 
-Cronos enables Hyprland's `input.follow_mouse = 1` by default, so moving the pointer over a window focuses it and keyboard input follows that window. This overrides DMS's embedded upstream default of `0`. The setting is written in the DMS-owned `~/.config/hypr/dms/input.lua` include and is visible in **DMS Settings → Input → Mouse & touchpad → Mouse → Focus follows mouse**. DMS can change it graphically. The installer also verifies that the active `~/.config/hypr/hyprland.lua` imports `require("dms.input")` exactly once, after the DMS defaults; without that include, Hyprland's earlier `follow_mouse = 0` would remain active. Cronos applies the default only once and records a private marker, so a later choice to turn it off is not overwritten by future installer runs.
+Cronos enables Hyprland's `input.follow_mouse = 1` by default, so moving the pointer over a window focuses it and keyboard input follows that window. This overrides DMS's embedded upstream default of `0`. The setting is written in the DMS-owned `~/.config/hypr/dms/input.lua` include and is visible in **DMS Settings → Input → Mouse & touchpad → Mouse → Focus follows mouse**. DMS can change it graphically. The installer also verifies that the active `~/.config/hypr/hyprland.lua` imports `require("dms.input")` exactly once; if the include is missing, Cronos adds it so the DMS input settings actually override Hyprland's earlier `follow_mouse = 0` default. Cronos applies the default only once and records a private marker, so a later choice to turn it off is not overwritten by future installer runs.
 
 ## Keyboard shortcuts
 
