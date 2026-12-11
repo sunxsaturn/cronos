@@ -135,7 +135,7 @@ pass "su fallback preserves the invoking user's UID/GID for FAT/exFAT/NTFS mount
 
 
 apply_lines="$(grep -n 'CALL:.*:.*--apply' "$LOG" | tail -n 12 | cut -d: -f1)"
-last_apply="$(printf '%s\\n' "$apply_lines" | tail -n 1)"
+last_apply="$(printf '%s\n' "$apply_lines" | tail -n 1)"
 repair_line="$(grep -n 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
 [[ -n "$repair_line" && "$repair_line" == "$last_apply" ]] ||
   fail "graphical boot repair was not the final applied component"
