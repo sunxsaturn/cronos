@@ -44,10 +44,19 @@ run_configure() {
 run_configure > "$TMP/first.log"
 grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$CONFIG/hypr/dms/input.lua" ||
   fail "first-run setup did not enable focus-follows-mouse"
-grep -Fqx 'require("dms.input")' <(tail -n 1 "$CONFIG/hypr/hyprland.lua") ||
-  fail "the DMS input module was not loaded after the other DMS modules"
+grep -Fqx 'require("dms.input")' "$CONFIG/hypr/hyprland.lua" ||
+  fail "the DMS input module was not loaded"
+grep -Fqx 'require("dms.windowrules")' "$CONFIG/hypr/hyprland.lua" ||
+  fail "the DMS window-rules module was not loaded"
 [[ "$(grep -Fxc 'require("dms.input")' "$CONFIG/hypr/hyprland.lua")" -eq 1 ]] ||
   fail "hyprland.lua does not contain exactly one active DMS input include"
+[[ "$(grep -Fxc 'require("dms.windowrules")' "$CONFIG/hypr/hyprland.lua")" -eq 1 ]] ||
+  fail "hyprland.lua does not contain exactly one active DMS window-rules include"
+input_line="$(grep -nFx 'require("dms.input")' "$CONFIG/hypr/hyprland.lua" | cut -d: -f1)"
+binds_line="$(grep -nFx 'require("dms.binds")' "$CONFIG/hypr/hyprland.lua" | cut -d: -f1)"
+rules_line="$(grep -nFx 'require("dms.windowrules")' "$CONFIG/hypr/hyprland.lua" | cut -d: -f1)"
+[[ "$input_line" -lt "$binds_line" && "$binds_line" -lt "$rules_line" ]] ||
+  fail "DMS fragments were not inserted in the documented module order"
 grep -Fq 'sensitivity = 0.25' "$CONFIG/hypr/dms/input.lua" ||
   fail "the user's other input settings were not preserved"
 [[ -f "$STATE/cronos/focus-follows-mouse-default.done" ]] ||
@@ -58,7 +67,7 @@ cmp -s "$TMP/hyprland.original" "$backup_dir/hyprland.lua" ||
   fail "the original main Hyprland config was not backed up byte-for-byte"
 cmp -s "$TMP/input.original" "$backup_dir/input.lua" ||
   fail "the original DMS input config was not backed up byte-for-byte"
-pass "first-run focus default is enabled and DMS input loads after the DMS defaults"
+pass "first-run focus default is enabled and DMS input/window rules load in the documented order"
 # Simulate a later choice in DMS Settings, then remove the include.
 sed -i 's/follow_mouse = 1/follow_mouse = 0/' "$CONFIG/hypr/dms/input.lua"
 sed -i '/require("dms.input")/d' "$CONFIG/hypr/hyprland.lua"
@@ -66,10 +75,14 @@ cp "$CONFIG/hypr/dms/input.lua" "$TMP/input.user-choice"
 run_configure > "$TMP/second.log"
 cmp -s "$TMP/input.user-choice" "$CONFIG/hypr/dms/input.lua" ||
   fail "a later user choice to disable focus-follow was overwritten"
-grep -Fqx 'require("dms.input")' <(tail -n 1 "$CONFIG/hypr/hyprland.lua") ||
+grep -Fqx 'require("dms.input")' "$CONFIG/hypr/hyprland.lua" ||
   fail "a missing DMS input module include was not restored"
+grep -Fqx 'require("dms.windowrules")' "$CONFIG/hypr/hyprland.lua" ||
+  fail "the DMS window-rules module include disappeared"
 [[ "$(grep -Fxc 'require("dms.input")' "$CONFIG/hypr/hyprland.lua")" -eq 1 ]] ||
   fail "repair introduced duplicate DMS input includes"
+[[ "$(grep -Fxc 'require("dms.windowrules")' "$CONFIG/hypr/hyprland.lua")" -eq 1 ]] ||
+  fail "repair introduced duplicate DMS window-rules includes"
 cp "$CONFIG/hypr/hyprland.lua" "$TMP/hyprland.after-repair"
 cp "$CONFIG/hypr/dms/input.lua" "$TMP/input.after-repair"
 run_configure > "$TMP/repeat.log"
