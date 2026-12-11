@@ -152,8 +152,9 @@ fi
 HYPRLAND_CONFIG="$TEMP_ROOT/home/.config/hypr/hyprland.lua"
 grep -Fq 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")' "$HYPRLAND_CONFIG" ||
   fail "the DMS startup hook does not import the Wayland environment into systemd"
-grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_CONFIG" ||
-  fail "the DMS startup hook does not start the native Hyprland session target"
+if grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_CONFIG"; then
+  fail "the redundant explicit session-target start remains on Hyprland 0.57+"
+fi
 if grep -Fq 'hl.exec_cmd("dms run")' "$HYPRLAND_CONFIG"; then
   fail "the standalone DMS process hook remains and would conflict with dms.service"
 fi
@@ -161,6 +162,47 @@ backup_count="$(find "$TEMP_ROOT/home/.config/hypr" -maxdepth 1 -name 'hyprland.
 [[ "$backup_count" -eq 1 ]] || fail "the legacy Hyprland config was not backed up before migration"
 grep -Fq 'require("dms.colors")' "$HYPRLAND_CONFIG" ||
   fail "migration unexpectedly removed user Hyprland config outside the DMS startup block"
+
+# Also migrate the DMS 2.1 systemd template, which still adds an explicit
+# target start even though Arch Hyprland 0.57+ now starts that target itself.
+python - "$HYPRLAND_CONFIG" <<'PY'
+import sys
+path = sys.argv[1]
+data = open(path, encoding="utf-8").read()
+start = data.index("-- DMS_STARTUP_BEGIN")
+end = data.index("-- DMS_STARTUP_END", start) + len("-- DMS_STARTUP_END")
+block = '''-- DMS_STARTUP_BEGIN
+hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd --all")
+    if not os.getenv("HYPRLAND_NO_SD_TARGET") then
+        hl.exec_cmd("systemctl --user start hyprland-session.target")
+    end
+end)
+-- DMS_STARTUP_END'''
+open(path, "w", encoding="utf-8").write(data[:start] + block + data[end:])
+PY
+HOME="$TEMP_ROOT/home" \
+XDG_CONFIG_HOME="$TEMP_ROOT/home/.config" \
+XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
+CRONOS_WALLPAPER_LIBRARY_ROOT="$TEMP_ROOT/not-mounted" \
+CRONOS_WALLPAPER_SOURCE="$TEMP_ROOT/not-mounted/Wallpapers Sun" \
+CRONOS_TEST_LOG="$TEMP_ROOT/commands-second.log" \
+CRONOS_XFCONF_QUERY="$TEMP_ROOT/bin/xfconf-query" \
+MOCK_XFCONF_DIR="$TEMP_ROOT/home/.local/state/mock-xfconf" \
+CRONOS_CURSOR_TEST_MODE=1 \
+CRONOS_CURSOR_TEST_PALETTE_PATH="$TEMP_ROOT/sddm-palette.json" \
+WAYLAND_DISPLAY="" \
+HYPRLAND_INSTANCE_SIGNATURE="" \
+PATH="$TEMP_ROOT/bin:$PATH" \
+  bash "$SCRIPT" > "$TEMP_ROOT/output-second.log"
+if grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_CONFIG"; then
+  fail "the redundant DMS 2.1 target-start hook was not removed"
+fi
+grep -Fq 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")' "$HYPRLAND_CONFIG" ||
+  fail "native DMS systemd startup lost the Wayland environment import"
+backup_count="$(find "$TEMP_ROOT/home/.config/hypr" -maxdepth 1 -name 'hyprland.lua.cronos-backup-*' -type f | wc -l)"
+[[ "$backup_count" -eq 2 ]] || fail "the DMS systemd startup migration did not preserve a second backup"
+pass "DMS 2.1 redundant session-target startup is removed on Hyprland 0.57+"
 setup_line="$(grep -nFx 'dms setup headless --compositor hyprland --terminal kitty --skip-existing' "$TEMP_ROOT/commands.log" | cut -d: -f1)"
 link_line="$(grep -nFx 'systemctl --user add-wants hyprland-session.target dms.service' "$TEMP_ROOT/commands.log" | cut -d: -f1)"
 [[ "$setup_line" -lt "$link_line" ]] || fail "DMS config generation must complete before its session-target link is created"
