@@ -13,7 +13,8 @@ Usage: scripts/install-sddm-theme.sh [--dry-run | --apply [--yes]]
 
 Preview is the default. --apply installs the Cronos Qt6 SDDM theme and creates
 one configuration drop-in only when no existing Current= theme choice is
-present. It never replaces an existing theme directory or SDDM configuration.
+present. A complete, byte-for-byte verified Cronos-managed theme may have its
+missing drop-in restored; unmanaged or modified theme directories are preserved.
 
 --yes is reserved for a previously approved installer transaction.
 USAGE
@@ -57,7 +58,7 @@ if [[ "$TEST_MODE" != "1" ]]; then
     fail "production SDDM theme paths and greeter are fixed."
 fi
 
-for command_name in realpath grep find mktemp cp chown chmod install ln rm mkdir mv; do
+for command_name in realpath grep find mktemp cp chown chmod install ln rm mkdir mv sha256sum stat; do
   command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
 done
 [[ -d "$THEME_SOURCE" && ! -L "$THEME_SOURCE" ]] || fail "the Cronos theme source directory is missing or is a symlink."
@@ -90,7 +91,26 @@ fi
 if [[ -e "$CONFIG_DIR" ]]; then
   [[ -d "$CONFIG_DIR" ]] || fail "the SDDM configuration path is not a directory."
 fi
-[[ ! -e "$THEME_DIR" && ! -L "$THEME_DIR" ]] || fail "the Cronos SDDM theme path already exists; it was preserved."
+
+theme_already_installed=0
+verify_managed_theme() {
+  local file
+  [[ -d "$THEME_DIR" && ! -L "$THEME_DIR" ]] || return 1
+  [[ -f "$THEME_DIR/.cronos-managed" && ! -L "$THEME_DIR/.cronos-managed" ]] || return 1
+  grep -Fqx 'cronos-sddm-theme-v1' "$THEME_DIR/.cronos-managed" || return 1
+  for file in Main.qml theme.conf metadata.desktop background.svg; do
+    [[ -f "$THEME_DIR/$file" && ! -L "$THEME_DIR/$file" ]] || return 1
+    [[ "$(sha256sum < "$THEME_SOURCE/$file")" == "$(sha256sum < "$THEME_DIR/$file")" ]] || return 1
+  done
+}
+
+if [[ -e "$THEME_DIR" || -L "$THEME_DIR" ]]; then
+  if verify_managed_theme; then
+    theme_already_installed=1
+  else
+    fail "the Cronos SDDM theme path already exists but is not an intact, verified Cronos-managed theme; it was preserved."
+  fi
+fi
 [[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || fail "the Cronos SDDM configuration already exists; it was preserved."
 
 if [[ -f "$MAIN_CONFIG" ]]; then
@@ -105,11 +125,16 @@ for config in "$CONFIG_DIR"/*.conf; do
   fi
 done
 
-say "planned Qt6 SDDM theme installation:"
+say "planned Qt6 SDDM theme setup:"
 printf '  Theme source: %s\n' "$THEME_SOURCE"
 printf '  Theme destination: %s\n' "$THEME_DIR"
 printf '  New SDDM drop-in: %s\n' "$CONFIG_FILE"
 printf '  Wallpaper snapshot: /var/lib/cronos/sddm/background\n'
+if [[ "$theme_already_installed" -eq 1 ]]; then
+  say "Existing managed Cronos theme: verified; only the missing configuration drop-in will be created."
+else
+  say "Theme directory: new installation."
+fi
 printf '  Existing theme selections: none detected\n'
 printf '  Existing files: preserved\n'
 
@@ -126,7 +151,6 @@ if [[ "$CONFIRM_YES" -eq 0 ]]; then
   [[ "$answer" == "yes" ]] || { say "cancelled; no files were changed."; exit 0; }
 fi
 
-[[ ! -e "$THEME_DIR" && ! -L "$THEME_DIR" ]] || fail "the theme destination appeared during setup; it was preserved."
 [[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || fail "the configuration destination appeared during setup; it was preserved."
 [[ ! -L "$THEME_PARENT" && ! -L "$CONFIG_DIR" ]] || fail "an SDDM destination directory became a symlink."
 
@@ -139,36 +163,50 @@ for destination_dir in "$THEME_PARENT" "$CONFIG_DIR"; do
       fail "an existing SDDM destination directory is not a real directory; it was preserved: $destination_dir"
   fi
 done
-stage="$(mktemp -d "$THEME_PARENT/.cronos-theme.XXXXXXXX")" || fail "could not create a theme staging directory."
+
+stage=""
 config_temp=""
 theme_created=0
 config_created=0
 cleanup() {
   local status=$?
   if [[ -n "$config_temp" && -e "$config_temp" ]]; then rm -f -- "$config_temp"; fi
-  if (( status == 0 )); then
-    [[ ! -d "$stage" ]] || rm -rf -- "$stage"
-    return 0
+  if (( status != 0 )); then
+    if [[ "$config_created" -eq 1 && -f "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] &&
+       grep -Fqx '[Theme]' "$CONFIG_FILE" && grep -Fqx 'Current=cronos' "$CONFIG_FILE"; then
+      rm -f -- "$CONFIG_FILE"
+    fi
+    if [[ "$theme_created" -eq 1 && -d "$THEME_DIR" && ! -L "$THEME_DIR" ]] &&
+       [[ -f "$THEME_DIR/.cronos-managed" && ! -L "$THEME_DIR/.cronos-managed" ]] &&
+       grep -Fqx 'cronos-sddm-theme-v1' "$THEME_DIR/.cronos-managed"; then
+      rm -rf -- "$THEME_DIR"
+    fi
   fi
-  if [[ "$config_created" -eq 1 && -f "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] &&
-     grep -Fqx '[Theme]' "$CONFIG_FILE" && grep -Fqx 'Current=cronos' "$CONFIG_FILE"; then
-    rm -f -- "$CONFIG_FILE"
-  fi
-  if [[ "$theme_created" -eq 1 && -d "$THEME_DIR" && ! -L "$THEME_DIR" ]] &&
-     [[ -f "$THEME_DIR/.cronos-managed" ]] &&
-     grep -Fqx 'cronos-sddm-theme-v1' "$THEME_DIR/.cronos-managed"; then
-    rm -rf -- "$THEME_DIR"
-  fi
-  [[ ! -d "$stage" ]] || rm -rf -- "$stage"
+  if [[ -n "$stage" && -d "$stage" ]]; then rm -rf -- "$stage"; fi
   return "$status"
 }
 trap cleanup EXIT
 
-cp -R -- "$THEME_SOURCE/." "$stage/"
-printf 'cronos-sddm-theme-v1\n' > "$stage/.cronos-managed"
-chown -R root:root -- "$stage"
-find "$stage" -type d -exec chmod 0755 {} +
-find "$stage" -type f -exec chmod 0644 {} +
+if [[ "$theme_already_installed" -eq 1 ]]; then
+  verify_managed_theme || fail "the existing Cronos theme changed during recovery; it was preserved."
+  [[ "$(stat -c %u -- "$THEME_DIR")" == "0" &&
+     "$(stat -c %u -- "$THEME_DIR/.cronos-managed")" == "0" ]] ||
+    fail "the existing Cronos theme is not root-owned; it was preserved."
+  for file in Main.qml theme.conf metadata.desktop background.svg; do
+    [[ "$(stat -c %u -- "$THEME_DIR/$file")" == "0" ]] ||
+      fail "the existing Cronos theme contains a non-root-owned file; it was preserved: $file"
+  done
+else
+  [[ ! -e "$THEME_DIR" && ! -L "$THEME_DIR" ]] ||
+    fail "the theme destination appeared during setup; it was preserved."
+  stage="$(mktemp -d "$THEME_PARENT/.cronos-theme.XXXXXXXX")" ||
+    fail "could not create a theme staging directory."
+  cp -R -- "$THEME_SOURCE/." "$stage/"
+  printf 'cronos-sddm-theme-v1\n' > "$stage/.cronos-managed"
+  chown -R root:root -- "$stage"
+  find "$stage" -type d -exec chmod 0755 {} +
+  find "$stage" -type f -exec chmod 0644 {} +
+fi
 
 config_temp="$(mktemp "$CONFIG_DIR/.50-cronos-theme.XXXXXXXX")" ||
   fail "could not create an SDDM configuration staging file."
@@ -176,16 +214,25 @@ printf '[Theme]\nCurrent=cronos\nCursorTheme=Vimix-cursors\nCursorSize=24\n' > "
 chown root:root "$config_temp"
 chmod 0644 "$config_temp"
 
-[[ ! -e "$THEME_DIR" && ! -L "$THEME_DIR" ]] || fail "the theme destination changed during installation; it was preserved."
-mv -T -- "$stage" "$THEME_DIR"
-theme_created=1
-[[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || fail "the configuration destination changed; the new theme directory will be rolled back."
+if [[ "$theme_already_installed" -eq 0 ]]; then
+  [[ ! -e "$THEME_DIR" && ! -L "$THEME_DIR" ]] ||
+    fail "the theme destination changed during installation; it was preserved."
+  mv -T -- "$stage" "$THEME_DIR"
+  stage=""
+  theme_created=1
+fi
+[[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] ||
+  fail "the configuration destination changed during installation; it was preserved."
 ln -- "$config_temp" "$CONFIG_FILE"
 config_created=1
 rm -f -- "$config_temp"
 config_temp=""
 
-say "installed the original Cronos Qt6 SDDM theme and selected it with a new drop-in."
+if [[ "$theme_already_installed" -eq 1 ]]; then
+  say "restored the missing SDDM configuration for the verified existing Cronos Qt6 theme."
+else
+  say "installed the original Cronos Qt6 SDDM theme and selected it with a new drop-in."
+fi
 say "existing SDDM configuration files were not replaced."
 say "no service restart, login, wallpaper copy, or system reboot was initiated."
 say "use the DMS 'Refresh Cronos Login Wallpaper' launcher to update the private wallpaper snapshot."

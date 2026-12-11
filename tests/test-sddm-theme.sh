@@ -93,12 +93,28 @@ pass "existing SDDM drop-in theme selections are preserved"
 mkdir -p "$TARGET"
 printf 'preserve\n' > "$TARGET/owner-file"
 if run_theme --dry-run > "$TMP/theme-exists.log" 2>&1; then
-  fail "an existing Cronos theme directory was accepted"
+  fail "an unmanaged existing theme directory was accepted"
 fi
-grep -Fq 'theme path already exists' "$TMP/theme-exists.log" || fail "existing theme refusal was not reported"
-grep -Fq 'preserve' "$TARGET/owner-file" || fail "existing theme content changed"
+grep -Fq 'not an intact, verified Cronos-managed theme' "$TMP/theme-exists.log" ||
+  fail "unmanaged theme refusal was not reported"
+grep -Fq 'preserve' "$TARGET/owner-file" || fail "existing unmanaged theme content changed"
 rm -rf "$TARGET"
-pass "an existing theme destination is never overwritten"
+pass "unmanaged or modified theme destinations are never overwritten"
+
+# A complete managed theme with only its drop-in missing is a recoverable
+# partial installation. Preview must recognize it without changing files.
+mkdir -p "$TARGET"
+cp -R "$THEME/." "$TARGET/"
+printf 'cronos-sddm-theme-v1\n' > "$TARGET/.cronos-managed"
+managed_preview="$(run_theme --dry-run)" || fail "managed theme recovery preview failed"
+grep -Fq 'Existing managed Cronos theme: verified' <<< "$managed_preview" ||
+  fail "managed theme recovery was not identified"
+grep -Fq 'only the missing configuration drop-in will be created' <<< "$managed_preview" ||
+  fail "preview did not limit recovery to the missing SDDM drop-in"
+[[ ! -e "$DROPIN" && ! -L "$DROPIN" ]] || fail "managed theme recovery preview created the drop-in"
+[[ -f "$TARGET/Main.qml" && -f "$TARGET/theme.conf" ]] || fail "managed theme was modified during preview"
+rm -rf "$TARGET"
+pass "missing SDDM drop-in is safely previewed for an intact Cronos-managed theme"
 
 printf 'preserve config\n' > "$DROPIN"
 if run_theme --dry-run > "$TMP/config-exists.log" 2>&1; then
@@ -166,6 +182,34 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   grep -Fq 'installed the original Cronos Qt6 SDDM theme' "$TMP/namespace-apply.log" ||
     fail "successful theme installation was not reported"
   pass "confirmed SDDM installation creates only the new theme directory and drop-in in an isolated namespace"
+
+  RECOVERY_ROOT="$TMP/namespace-recovery"
+  RECOVERY_THEMES="$RECOVERY_ROOT/themes"
+  RECOVERY_CONFIG="$RECOVERY_ROOT/etc/sddm.conf.d"
+  RECOVERY_TARGET="$RECOVERY_THEMES/cronos"
+  RECOVERY_DROPIN="$RECOVERY_CONFIG/50-cronos-theme.conf"
+  mkdir -p "$RECOVERY_TARGET" "$RECOVERY_ROOT/etc"
+  cp -R "$THEME/." "$RECOVERY_TARGET/"
+  printf 'cronos-sddm-theme-v1\\n' > "$RECOVERY_TARGET/.cronos-managed"
+  unshare --user --map-root-user -- env \
+    CRONOS_SDDM_THEME_TEST_MODE=1 \
+    CRONOS_SDDM_THEME_SOURCE="$THEME" \
+    CRONOS_SDDM_THEME_PARENT="$RECOVERY_THEMES" \
+    CRONOS_SDDM_THEME_DIR="$RECOVERY_TARGET" \
+    CRONOS_SDDM_MAIN_CONFIG="$RECOVERY_ROOT/etc/sddm.conf" \
+    CRONOS_SDDM_CONFIG_DIR="$RECOVERY_CONFIG" \
+    CRONOS_SDDM_CONFIG_FILE="$RECOVERY_DROPIN" \
+    CRONOS_SDDM_GREETER="$GREETER" \
+    CRONOS_SDDM_COMPONENTS="$QML/qmldir" \
+    bash "$SCRIPT" --apply --yes > "$TMP/namespace-recovery.log" ||
+      fail "managed theme recovery failed in isolated namespace"
+  grep -Fqx '[Theme]' "$RECOVERY_DROPIN" || fail "recovery did not create the SDDM Theme section"
+  grep -Fqx 'Current=cronos' "$RECOVERY_DROPIN" || fail "recovery did not select the Cronos theme"
+  cmp -s "$THEME/Main.qml" "$RECOVERY_TARGET/Main.qml" ||
+    fail "managed theme recovery modified the existing theme files"
+  grep -Fq 'restored the missing SDDM configuration' "$TMP/namespace-recovery.log" ||
+    fail "managed theme recovery did not report its limited repair"
+  pass "verified existing Cronos theme recovery creates only the missing SDDM configuration"
 else
   printf 'SKIP: unprivileged user namespaces are unavailable; root-only SDDM installation remains an install-time acceptance gate.\n'
 fi
