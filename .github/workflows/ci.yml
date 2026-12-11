@@ -61,6 +61,41 @@ jobs:
           journalctl --user -b -u dms.service --no-pager -n 50 2>&1
           printf '%s\n' '--- End live graphical diagnostics ---'
 
+      - name: Compare and execute the installed and trusted graphical acceptance helpers
+        run: |
+          set +e
+          while IFS='=' read -r key value; do
+            case "$key" in
+              WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
+                printf -v "$key" '%s' "$value"
+                export "$key"
+                ;;
+            esac
+          done < <(systemctl --user show-environment 2>/dev/null)
+          printf '%s\n' '--- Active session environment ---'
+          printf 'WAYLAND_DISPLAY=%s\nHYPRLAND_INSTANCE_SIGNATURE=%s\nXDG_RUNTIME_DIR=%s\n' \
+            "\${WAYLAND_DISPLAY:-}" "\${HYPRLAND_INSTANCE_SIGNATURE:-}" "\${XDG_RUNTIME_DIR:-}"
+          printf '%s\n' '--- Installed acceptance helper identity ---'
+          stat -c 'path=%n owner=%U mode=%a bytes=%s' "$HOME/.local/bin/cronos-acceptance" 2>&1
+          sha256sum "$HOME/.local/bin/cronos-acceptance" "$GITHUB_WORKSPACE/scripts/accept-cronos.sh" 2>&1
+          if cmp -s "$HOME/.local/bin/cronos-acceptance" "$GITHUB_WORKSPACE/scripts/accept-cronos.sh"; then
+            printf '%s\n' 'Installed helper exactly matches trusted source.'
+          else
+            printf '%s\n' 'Installed helper DIFFERS from trusted source (first 100 diff lines):'
+            diff -u "$GITHUB_WORKSPACE/scripts/accept-cronos.sh" "$HOME/.local/bin/cronos-acceptance" 2>&1 | head -n 100
+          fi
+          printf '%s\n' '--- Run installed session acceptance helper ---'
+          "$HOME/.local/bin/cronos-acceptance" --session
+          installed_status=$?
+          printf 'Installed acceptance exit status: %s\n' "$installed_status"
+          printf '%s\n' '--- Run trusted source session acceptance helper ---'
+          bash "$GITHUB_WORKSPACE/scripts/accept-cronos.sh" --session
+          trusted_status=$?
+          printf 'Trusted-source acceptance exit status: %s\n' "$trusted_status"
+          printf '%s\n' '--- Acceptance service status after direct checks ---'
+          systemctl --user show cronos-acceptance-session.service --property=Result --property=ExecMainStatus --property=ActiveState --no-pager 2>&1
+          printf '%s\n' '--- End direct acceptance comparison ---'
+
       - name: Validate Bash and Python syntax
         run: |
           set -Eeuo pipefail
