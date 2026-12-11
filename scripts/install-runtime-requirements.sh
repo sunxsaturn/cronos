@@ -61,7 +61,7 @@ for package in "${packages[@]}"; do
   expected="${expected_repo[$package]}"
   package_info="$("$PACMAN_BIN" -Si "$package" 2>&1)" ||
     { printf '%s\n' "$package_info" >&2; fail "official metadata for $package is unavailable."; }
-  actual_repo="$(awk -F ':[[:space:]]*' 'tolower($1) == "repository" { print tolower($2); exit }' <<< "$package_info")"
+  actual_repo="$(awk -F: 'tolower($1) ~ /^[[:space:]]*repository[[:space:]]*$/ { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print tolower($2); exit }' <<< "$package_info")"
   [[ "$actual_repo" == "$expected" ]] ||
     fail "$package resolved to repository '${actual_repo:-unknown}', expected official '$expected'; no package transaction was started."
   if "$PACMAN_BIN" -Q "$package" >/dev/null 2>&1; then
