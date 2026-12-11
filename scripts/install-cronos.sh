@@ -57,7 +57,7 @@ fi
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 for required in install-packages.sh configure-timeshift.sh create-install-snapshot.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh; do
   [[ -f "$ROOT/scripts/$required" && ! -L "$ROOT/scripts/$required" ]] ||
     fail "required Cronos installer component is missing or unsafe: $required"
 done
@@ -127,8 +127,8 @@ is_done() {
   return 0
 }
 
-if is_done complete; then
-  say "the installer already has a complete-stage marker; no changes are needed."
+if is_done complete && [[ "$MODE" == "dry-run" ]]; then
+  say "the installer already has a complete-stage marker; dry-run makes no changes."
   exit 0
 fi
 
@@ -270,6 +270,26 @@ run_root_stage() {
   mark_done "$key"
 }
 
+run_root_maintenance() {
+  local script="$1"
+  shift
+  say "Apply safe maintenance: $script"
+  if [[ "$ROOT_ELEVATION" == "sudo" ]]; then
+    sudo env SUDO_USER="$DESKTOP_USER" SUDO_UID="$DESKTOP_UID" SUDO_GID="$DESKTOP_GID" CRONOS_INSTALLER_APPROVED=1 bash "$ROOT/scripts/$script" "$@" ||
+      fail "maintenance '$script' failed. Review the displayed service diagnostics and rerun the same public installer."
+  else
+    local command_text quoted
+    printf -v quoted '%q' "$ROOT/scripts/$script"
+    command_text="env SUDO_USER=$(printf '%q' "$DESKTOP_USER") SUDO_UID=$(printf '%q' "$DESKTOP_UID") SUDO_GID=$(printf '%q' "$DESKTOP_GID") CRONOS_INSTALLER_APPROVED=1 bash $quoted"
+    for argument in "$@"; do
+      printf -v quoted '%q' "$argument"
+      command_text+=" $quoted"
+    done
+    su -c "$command_text" root ||
+      fail "maintenance '$script' failed. Review the displayed service diagnostics and rerun the same public installer."
+  fi
+}
+
 run_user_stage() {
   local key="$1" script="$2"
   shift 2
@@ -298,6 +318,13 @@ if ! bash "$ROOT/scripts/accept-cronos.sh" --automated; then
   fail "automatic code acceptance failed; no later installation stage will run. Fix the failed check and rerun the same public installer."
 fi
 
+if is_done complete; then
+  say "The system was already marked complete. Running only the guarded graphical-boot repair; installed desktop and user configuration stages will not be replayed."
+  run_root_maintenance repair-graphical-boot.sh --apply --yes
+  say "The managed SDDM theme metadata, boot target and display-manager state were checked."
+  exit 0
+fi
+
 # Validate every remaining component after package installation, while keeping
 # all later stages unapplied until every read-only check succeeds.
 preview_remaining
@@ -317,6 +344,7 @@ run_user_stage user-config deploy-user-config.sh --apply --yes
 run_user_stage dms-session configure-dms-session.sh
 run_user_stage flatpak install-flatpak-fallbacks.sh --apply --yes
 run_root_stage sddm-enable enable-sddm.sh --apply --yes
+run_root_stage sddm-repair repair-graphical-boot.sh --apply --yes
 
 # Verify installed packages, services, fstab, SDDM, Flatpak and session wiring.
 if ! bash "$ROOT/scripts/accept-cronos.sh" --install; then
