@@ -12,7 +12,7 @@ command -v tee >/dev/null 2>&1 || fail "tee is required."
 
 HOME_REAL="$(realpath -e -- "$HOME")" || fail "could not resolve HOME."
 [[ "$(stat -c %u -- "$HOME_REAL" 2>/dev/null)" == "$(id -u)" ]] || fail "HOME is not owned by the current user."
-REPORT="$(mktemp "$HOME_REAL/cronos-diagnostic.XXXXXXXX.txt")" || fail "could not create a private diagnostic report."
+REPORT="$(mktemp "$HOME_REAL/cronos-diagnostic.XXXXXXXX")" || fail "could not create a private diagnostic report."
 chmod 0600 -- "$REPORT" || fail "could not secure the diagnostic report."
 exec > >(tee "$REPORT") 2>&1
 
