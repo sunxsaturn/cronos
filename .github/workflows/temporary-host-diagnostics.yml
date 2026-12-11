@@ -1,0 +1,88 @@
+name: Temporary encrypted host diagnostics
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  encrypted-diagnostics:
+    if: github.event.head_commit.message == 'chore: run one-time encrypted host diagnostics'
+    name: Read-only diagnostics — owner Arch machine
+    runs-on: [self-hosted, linux, x64, cronos-arch]
+    timeout-minutes: 8
+    steps:
+      - name: Collect and encrypt read-only diagnostics
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          command -v openssl >/dev/null 2>&1 || { echo 'OpenSSL is unavailable; diagnostics were not collected.'; exit 1; }
+          work="$(mktemp -d "${TMPDIR:-/tmp}/cronos-diagnostics.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          out="$work/report"
+          mkdir -m 0700 "$out"
+
+          capture() {
+            local name="$1"
+            shift
+            {
+              printf 'Command:'
+              printf ' %q' "$@"
+              printf '\n'
+              "$@" 2>&1 || printf '\n[command exit status: %s]\n' "$?"
+            } >"$out/$name.txt"
+          }
+
+          capture system-summary bash -c 'date --iso-8601=seconds; uname -a; cat /etc/os-release; printf "\nHome filesystem:\n"; df -h "$HOME"'
+          capture systemd-system-failed systemctl --failed --no-legend --plain
+          capture systemd-user-failed systemctl --user --failed --no-legend --plain
+          capture systemd-user-units systemctl --user list-units --all --type=service --no-legend --plain
+          capture runner-service systemctl --user status cronos-actions-runner.service --no-pager --full
+          capture runner-journal journalctl --user --boot --unit=cronos-actions-runner.service --no-pager --lines=150
+          capture user-journal-warnings journalctl --user --boot --priority=warning --no-pager --lines=400
+          capture system-journal-errors journalctl --boot --priority=err --no-pager --lines=180
+          capture system-journal-warnings journalctl --boot --priority=warning --no-pager --lines=250
+          capture relevant-processes bash -c 'ps -u "$(id -u)" -o pid=,comm= | grep -Ei "Hyprland|dms|pipewire|wireplumber|sddm|cronos|kitty" || true'
+
+          if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -n "${WAYLAND_DISPLAY:-}" ]]; then
+            capture hyprland-version hyprctl version
+            capture hyprland-config-errors hyprctl configerrors
+            capture hyprland-monitors hyprctl monitors
+          else
+            printf '%s\n' 'Hyprland control socket was not available in the runner service environment; compositor diagnostics are limited to the user journal.' >"$out/hyprland-session.txt"
+          fi
+
+          tar -czf "$work/diagnostics.tar.gz" -C "$out" .
+          enc_key="$(openssl rand -hex 32)"
+          mac_key="$(openssl rand -hex 32)"
+          printf '%s\n%s\n' "$enc_key" "$mac_key" >"$work/keys.txt"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 250000 -md sha256 -pass "pass:$enc_key" -in "$work/diagnostics.tar.gz" -out "$work/diagnostics.enc"
+          openssl dgst -sha256 -mac HMAC -macopt "hexkey:$mac_key" -binary "$work/diagnostics.enc" >"$work/diagnostics.hmac"
+          cat >"$work/diagnostics-public.pem" <<'PUBLIC_KEY'
+-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAYEAxTmGf6gGcMBkr5mF511EKxWr67L47d+GZ
+6SWs4s8KlJ6JxqgbZa8BCtuqu+LDRYHCYOcf2ksqlRLNhzqSqhSpASq9TY49bwpAS
+hbwg6fCxl76o+ilCOaaqQVeFM5a1rDmWTSfqZ2fz91+qZYmWZu9v7/YErgZpvdQD/
+rsuuo97eWAtU21sTBN/NKLZN7X1kcCaKs6FfOvUl6YDbHAXTE5tLk1Kh38FXu3m6a
+apQsSscRgKSU3xdG3ZAly7dfxGXJkm2ZLPbUVdvNQ1tKVxYAt1lUwzPKgJe2DiJX
+LBzTLX5ETNT+RsINjgeDqSijnOU7kTX0S0Ef1AtFU6KmMz/rkjZXOTxpPRhdoPJBS
+NicAaMR4UnZbyCigUsLbPjdjKPYwMANdphPObZpwI5g/GmnbqpzQszS1tNKz8Rr
+mt/maKlbyJNoBXh9plyVrkn5R3/lZUIXffC4/SJ1R8P7MaTWcEEsKrBcIWzygFpt
+OoZ0Uo5iORB71DumZESRoT21h2CVAgMBAAE=
+-----END PUBLIC KEY-----
+PUBLIC_KEY
+          openssl pkeyutl -encrypt -pubin -inkey "$work/diagnostics-public.pem" -in "$work/keys.txt" -out "$work/keys.enc" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+
+          mkdir -m 0700 "$work/artifact"
+          cp "$work/diagnostics.enc" "$work/diagnostics.hmac" "$work/keys.enc" "$work/artifact/"
+          printf '%s\n' 'Encrypted diagnostic package prepared; no plaintext logs were emitted to the workflow log.'
+      - name: Upload encrypted diagnostic package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cronos-encrypted-host-diagnostics
+          path: ${{ runner.temp }}/cronos-diagnostics-*/artifact/*
+          if-no-files-found: error
+          retention-days: 1
