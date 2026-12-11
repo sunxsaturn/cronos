@@ -83,6 +83,10 @@ manifest_has desktop vimix-cursors extra required || fail "the approved fallback
 grep -Fq 'HYPRCURSOR_THEME=Cronos-Dynamic-Cursor' "$ROOT/config/environment.d/90-cronos-theme.conf" || fail "Hyprcursor is not assigned the wallpaper-derived cursor theme"
 grep -Fq 'XCURSOR_THEME=Cronos-Dynamic-Cursor' "$ROOT/config/environment.d/90-cronos-theme.conf" || fail "XCursor fallback is not assigned the wallpaper-derived cursor theme"
 grep -Fq 'file:///var/tmp/cronos-sddm-palette.json' "$ROOT/config/sddm/cronos/Main.qml" || fail "SDDM is not wired to the persistent Matugen palette snapshot"
+grep -Fqx 'QtVersion=6' "$ROOT/config/sddm/cronos/metadata.desktop" || fail "SDDM theme does not explicitly select the Qt 6 greeter"
+[[ -f "$ROOT/scripts/repair-graphical-boot.sh" && -f "$ROOT/tests/test-repair-graphical-boot.sh" ]] || fail "guarded graphical boot repair or its regression test is missing"
+grep -Fq 'repair-graphical-boot.sh' "$ROOT/scripts/install-cronos.sh" || fail "the installer does not apply the graphical boot repair"
+grep -Fq 'complete.done' "$INSTALLER" || fail "public installer migration must preserve completed install state"
 pass "required Python, sudo, curl, tar, Qt6 and dynamic cursor toolchain packages are declared in official manifests"
 
 grep -Fq 'curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash' "$ROOT/README.md" ||
