@@ -66,6 +66,7 @@ assert_home_destination "$LOCAL_BIN/cronos-update"
 assert_home_destination "$LOCAL_BIN/cronos-timeshift-setup"
 assert_home_destination "$LOCAL_BIN/cronos-sddm-wallpaper"
 assert_home_destination "$LOCAL_BIN/cronos-acceptance"
+assert_home_destination "$LOCAL_BIN/cronos-display-setup"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-thunar.sh"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/configure-timeshift.sh"
 assert_home_destination "$HOME_REAL/.local/libexec/cronos/snapshot-sddm-wallpaper.sh"
@@ -76,8 +77,10 @@ assert_home_destination "$HOME_REAL/.local/libexec/cronos/generate-papirus-overl
 assert_home_destination "$USER_UNITS/cronos-dms-safety-defaults.service"
 assert_home_destination "$USER_UNITS/cronos-thunar-setup.service"
 assert_home_destination "$USER_UNITS/cronos-acceptance-session.service"
+assert_home_destination "$USER_UNITS/cronos-display-setup.service"
 install_managed_file "$ROOT/scripts/configure-dms-safety-defaults.sh" "$LOCAL_BIN/cronos-dms-safety-defaults" 0755
 install_managed_file "$ROOT/scripts/accept-cronos.sh" "$LOCAL_BIN/cronos-acceptance" 0755
+install_managed_file "$ROOT/scripts/configure-display.sh" "$LOCAL_BIN/cronos-display-setup" 0755
 install_managed_file "$ROOT/scripts/configure-thunar.sh" "$HOME_REAL/.local/libexec/cronos/configure-thunar.sh" 0755
 install_managed_file "$ROOT/scripts/cronos-update.sh" "$LOCAL_BIN/cronos-update" 0755
 install_managed_file "$ROOT/scripts/configure-timeshift.sh" "$HOME_REAL/.local/libexec/cronos/configure-timeshift.sh" 0644
@@ -90,6 +93,7 @@ install_managed_file "$ROOT/config/matugen/templates/cronos-icon-palette.json" "
 install_managed_file "$ROOT/config/systemd/user/cronos-dms-safety-defaults.service" "$USER_UNITS/cronos-dms-safety-defaults.service" 0644
 install_managed_file "$ROOT/config/systemd/user/cronos-thunar-setup.service" "$USER_UNITS/cronos-thunar-setup.service" 0644
 install_managed_file "$ROOT/config/systemd/user/cronos-acceptance-session.service" "$USER_UNITS/cronos-acceptance-session.service" 0644
+install_managed_file "$ROOT/config/systemd/user/cronos-display-setup.service" "$USER_UNITS/cronos-display-setup.service" 0644
 
 # Queue the explicitly approved no-idle/update policy even if a DMS profile
 # already exists; only the selected safety/update keys will be changed.
@@ -143,7 +147,7 @@ bash "$ROOT/scripts/configure-dms-wallpapers.sh"
 # only within Hyprland's native graphical session target.
 systemctl --user daemon-reload
 dms systemd enable --compositor hyprland
-systemctl --user enable cronos-dms-safety-defaults.service cronos-thunar-setup.service cronos-acceptance-session.service
+systemctl --user enable cronos-dms-safety-defaults.service cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
 systemctl --user daemon-reload
 
 printf '\nDMS session integration configured.\n'

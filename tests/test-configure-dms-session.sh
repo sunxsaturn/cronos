@@ -129,7 +129,7 @@ fi
   fail "DMS must be linked exactly once to the Hyprland session target"
 grep -qx 'systemctl --user daemon-reload' "$TEMP_ROOT/commands.log" ||
   fail "user systemd was not reloaded"
-grep -Fqx 'systemctl --user enable cronos-dms-safety-defaults.service cronos-thunar-setup.service cronos-acceptance-session.service' "$TEMP_ROOT/commands.log" ||
+grep -Fqx 'systemctl --user enable cronos-dms-safety-defaults.service cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service' "$TEMP_ROOT/commands.log" ||
   fail "first-login safety, Thunar and acceptance services were not enabled together"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-dms-safety-defaults" ]] ||
   fail "DMS safety helper was not installed in the user binary directory"
@@ -163,6 +163,12 @@ grep -Fq 'ExecStart=%h/.local/bin/cronos-acceptance --session' "$TEMP_ROOT/home/
   fail "automatic acceptance service does not invoke the session acceptance helper"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-acceptance" ]] ||
   fail "automatic acceptance helper was not installed in the user binary directory"
+[[ -x "$TEMP_ROOT/home/.local/bin/cronos-display-setup" ]] ||
+  fail "first-login display helper was not installed in the user binary directory"
+[[ -s "$TEMP_ROOT/home/.config/systemd/user/cronos-display-setup.service" ]] ||
+  fail "first-login display setup service was not installed"
+grep -Fq 'ExecStart=%h/.local/bin/cronos-display-setup' "$TEMP_ROOT/home/.config/systemd/user/cronos-display-setup.service" ||
+  fail "display setup service does not invoke the one-time monitor helper"
 [[ -x "$TEMP_ROOT/home/.local/libexec/cronos/configure-thunar.sh" ]] ||
   fail "Thunar GUI-session helper was not installed in the user libexec directory"
 grep -Fq '[Install]' "$TEMP_ROOT/home/.config/systemd/user/cronos-dms-safety-defaults.service" ||

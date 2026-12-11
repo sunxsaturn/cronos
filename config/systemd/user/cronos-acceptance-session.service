@@ -1,6 +1,6 @@
 [Unit]
 Description=Automatically verify the Cronos graphical session
-After=dms.service cronos-dms-safety-defaults.service cronos-thunar-setup.service
+After=dms.service cronos-dms-safety-defaults.service cronos-display-setup.service cronos-thunar-setup.service
 PartOf=hyprland-session.target
 
 [Service]

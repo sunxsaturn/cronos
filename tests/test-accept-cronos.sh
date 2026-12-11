@@ -35,7 +35,7 @@ cat > "$BIN/systemctl" <<'MOCK'
 set -Eeuo pipefail
 case "$*" in
   "--user is-active --quiet dms.service"|"--user is-active --quiet pipewire.service"|"--user is-active --quiet wireplumber.service") exit 0 ;;
-  "--user show cronos-dms-safety-defaults.service --property=Result --value"|"--user show cronos-thunar-setup.service --property=Result --value") printf 'success\n' ;;
+  "--user show cronos-dms-safety-defaults.service --property=Result --value"|"--user show cronos-display-setup.service --property=Result --value"|"--user show cronos-thunar-setup.service --property=Result --value") printf 'success\n' ;;
   *) exit 92 ;;
 esac
 MOCK

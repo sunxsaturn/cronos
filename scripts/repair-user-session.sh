@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+fail() { printf 'cronos user-session repair: ERROR: %s\n' "$*" >&2; exit 1; }
+say() { printf 'cronos user-session repair: %s\n' "$*"; }
+
+[[ "$#" -eq 2 && "$1" == "--apply" && "$2" == "--yes" ]] ||
+  fail "invoke only through the verified Cronos installer with --apply --yes."
+[[ -v CRONOS_INSTALLER_APPROVED && "$CRONOS_INSTALLER_APPROVED" == "1" ]] ||
+  fail "this repair requires the top-level installer's approval."
+[[ "$EUID" -ne 0 ]] || fail "run as the desktop user, not root."
+[[ -v HOME && -n "$HOME" && -d "$HOME" && ! -L "$HOME" ]] || fail "HOME is missing or unsafe."
+
+for command_name in realpath stat install mkdir chmod mktemp cp mv rm cmp flock python3 systemctl grep; do
+  command -v "$command_name" >/dev/null 2>&1 || fail "required command '$command_name' is missing."
+done
+
+ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+HOME_REAL="$(realpath -e -- "$HOME")"
+[[ "$(stat -c %u -- "$HOME_REAL")" == "$(id -u)" ]] || fail "HOME is not owned by the current user."
+CONFIG_BASE="$HOME_REAL/.config"
+if [[ -v XDG_CONFIG_HOME && -n "$XDG_CONFIG_HOME" ]]; then CONFIG_BASE="$XDG_CONFIG_HOME"; fi
+STATE_BASE="$HOME_REAL/.local/state"
+if [[ -v XDG_STATE_HOME && -n "$XDG_STATE_HOME" ]]; then STATE_BASE="$XDG_STATE_HOME"; fi
+CONFIG_REAL="$(realpath -m -- "$CONFIG_BASE")"
+STATE_REAL="$(realpath -m -- "$STATE_BASE")"
+case "$CONFIG_REAL/" in "$HOME_REAL/"*) ;; *) fail "XDG_CONFIG_HOME resolves outside HOME." ;; esac
+case "$STATE_REAL/" in "$HOME_REAL/"*) ;; *) fail "XDG_STATE_HOME resolves outside HOME." ;; esac
+STATE_ROOT="$STATE_REAL/cronos"
+[[ ! -L "$STATE_ROOT" ]] || fail "Cronos state directory is a symlink; it was preserved."
+mkdir -p -- "$STATE_ROOT"
+chmod 700 -- "$STATE_ROOT"
+BACKUP_ROOT="$STATE_ROOT/session-repair-backups"
+[[ ! -L "$BACKUP_ROOT" ]] || fail "session repair backup directory is a symlink; it was preserved."
+mkdir -p -- "$BACKUP_ROOT"
+chmod 700 -- "$BACKUP_ROOT"
+exec {lock_fd}>"$STATE_ROOT/session-repair.lock"
+flock -n "$lock_fd" || fail "another user-session repair is running."
+
+BACKUP_DIR=""
+backup_file() {
+  local source="$1" name
+  if [[ -z "$BACKUP_DIR" ]]; then
+    BACKUP_DIR="$(mktemp -d "$BACKUP_ROOT/repair-XXXXXXXX")" ||
+      fail "could not create a private backup directory."
+    chmod 700 -- "$BACKUP_DIR"
+  fi
+  name="$(basename -- "$source")"
+  cp -p -- "$source" "$BACKUP_DIR/$name"
+  say "Backed up $source to $BACKUP_DIR/$name"
+}
+replace_file() {
+  local source="$1" destination="$2" mode="$3" temporary parent
+  parent="$(dirname -- "$destination")"
+  mkdir -p -- "$parent"
+  temporary="$(mktemp "$parent/.cronos-repair.XXXXXXXX")" ||
+    fail "could not stage $destination."
+  if ! install -m "$mode" -- "$source" "$temporary"; then
+    rm -f -- "$temporary"
+    fail "could not stage trusted source for $destination."
+  fi
+  if ! mv -fT -- "$temporary" "$destination"; then
+    rm -f -- "$temporary"
+    fail "could not atomically replace $destination."
+  fi
+}
+
+# Repair the old Cronos Thunar helper only when it contains the unsupported
+# xfconf-query --get invocation observed in this machine's first-login journal.
+THUNAR_SOURCE="$ROOT/scripts/configure-thunar.sh"
+THUNAR_DEST="$HOME_REAL/.local/libexec/cronos/configure-thunar.sh"
+[[ -f "$THUNAR_SOURCE" && ! -L "$THUNAR_SOURCE" ]] || fail "trusted Thunar source is missing."
+thunar_parent="$(realpath -m -- "$(dirname -- "$THUNAR_DEST")")"
+case "$thunar_parent/" in "$HOME_REAL/"*) ;; *) fail "Thunar helper destination escapes HOME." ;; esac
+if [[ ! -e "$THUNAR_DEST" && ! -L "$THUNAR_DEST" ]]; then
+  replace_file "$THUNAR_SOURCE" "$THUNAR_DEST" 0755
+  say "Installed the current Thunar Xfconf helper."
+elif [[ -L "$THUNAR_DEST" || ! -f "$THUNAR_DEST" ]]; then
+  fail "the installed Thunar helper is not a regular file; it was preserved."
+elif [[ "$(stat -c %u -- "$THUNAR_DEST")" != "$(id -u)" || "$(stat -c %h -- "$THUNAR_DEST")" != 1 ]]; then
+  fail "the installed Thunar helper is not user-owned and single-linked; it was preserved."
+elif cmp -s -- "$THUNAR_SOURCE" "$THUNAR_DEST"; then
+  say "Thunar helper is already current."
+elif grep -Fq 'cronos Thunar' "$THUNAR_DEST" &&
+     grep -Eq '(\$XFCONF_BIN|xfconf-query)[^[:cntrl:]]*--get([[:space:]]|$)' "$THUNAR_DEST"; then
+  backup_file "$THUNAR_DEST"
+  mode="$(stat -c %a -- "$THUNAR_DEST")"
+  replace_file "$THUNAR_SOURCE" "$THUNAR_DEST" "$mode"
+  say "Replaced the obsolete Cronos Thunar helper; xfconf-query now uses supported read syntax."
+else
+  fail "the Thunar helper differs from the trusted version but is not the recognized obsolete --get build; it was preserved: $THUNAR_DEST"
+fi
+
+# Upgrade only the obsolete Cronos portions of the DMS binding file. DMS owns
+# Super+Return and Super+Q; retain all unrelated personal shortcuts.
+MIGRATOR="$ROOT/scripts/migrate-user-bindings.py"
+BINDS_DEST="$CONFIG_REAL/hypr/dms/binds-user.lua"
+[[ -f "$MIGRATOR" && ! -L "$MIGRATOR" ]] || fail "the safe binding migrator is missing."
+binds_parent="$(realpath -m -- "$(dirname -- "$BINDS_DEST")")"
+case "$binds_parent/" in "$HOME_REAL/"*) ;; *) fail "bindings destination escapes HOME." ;; esac
+if [[ -L "$BINDS_DEST" || ( -e "$BINDS_DEST" && ! -f "$BINDS_DEST" ) ]]; then
+  fail "the user bindings path is not a regular file; it was preserved."
+elif [[ -f "$BINDS_DEST" ]]; then
+  [[ "$(stat -c %u -- "$BINDS_DEST")" == "$(id -u)" && "$(stat -c %h -- "$BINDS_DEST")" == 1 ]] ||
+    fail "the user bindings file is not user-owned and single-linked; it was preserved."
+  binds_tmp="$(mktemp "$(dirname -- "$BINDS_DEST")/.binds-user.lua.cronos.XXXXXXXX")" ||
+    fail "could not stage the shortcut migration."
+  if ! python3 "$MIGRATOR" "$BINDS_DEST" > "$binds_tmp"; then
+    rm -f -- "$binds_tmp"
+    fail "the safe binding migration could not parse the existing file; it was preserved."
+  fi
+  if ! cmp -s -- "$BINDS_DEST" "$binds_tmp"; then
+    backup_file "$BINDS_DEST"
+    mode="$(stat -c %a -- "$BINDS_DEST")"
+    chmod "$mode" -- "$binds_tmp"
+    mv -fT -- "$binds_tmp" "$BINDS_DEST"
+    say "Removed duplicate DMS Super+Enter/Super+Q bindings and corrected invalid Escape key spelling."
+  else
+    rm -f -- "$binds_tmp"
+    say "No obsolete Cronos shortcuts were found; the user bindings were preserved."
+  fi
+else
+  say "No pre-existing DMS user bindings file was present; the canonical defaults will be deployed by Cronos."
+fi
+
+# Deploy the one-time monitor selector and unit. They only apply the preferred
+# mode on the first session; the private completion marker protects later GUI edits.
+DISPLAY_SOURCE="$ROOT/scripts/configure-display.sh"
+DISPLAY_DEST="$HOME_REAL/.local/bin/cronos-display-setup"
+DISPLAY_UNIT_SOURCE="$ROOT/config/systemd/user/cronos-display-setup.service"
+USER_UNITS="$CONFIG_REAL/systemd/user"
+DISPLAY_UNIT_DEST="$USER_UNITS/cronos-display-setup.service"
+[[ -f "$DISPLAY_SOURCE" && ! -L "$DISPLAY_SOURCE" &&
+   -f "$DISPLAY_UNIT_SOURCE" && ! -L "$DISPLAY_UNIT_SOURCE" ]] ||
+  fail "the trusted first-login display helper or service is missing."
+
+for pair in "$DISPLAY_SOURCE|$DISPLAY_DEST|0755" "$DISPLAY_UNIT_SOURCE|$DISPLAY_UNIT_DEST|0644"; do
+  IFS='|' read -r source destination mode <<< "$pair"
+  parent="$(realpath -m -- "$(dirname -- "$destination")")"
+  case "$parent/" in "$HOME_REAL/"*) ;; *) fail "managed display path escapes HOME: $destination" ;; esac
+  if [[ -L "$destination" || ( -e "$destination" && ! -f "$destination" ) ]]; then
+    fail "managed display path is unsafe; it was preserved: $destination"
+  elif [[ -f "$destination" && "$(stat -c %u -- "$destination")" != "$(id -u)" ]]; then
+    fail "managed display file is not user-owned; it was preserved: $destination"
+  elif [[ -f "$destination" && "$(stat -c %h -- "$destination")" != 1 ]]; then
+    fail "managed display file is hard-linked; it was preserved: $destination"
+  elif [[ -f "$destination" ]] && cmp -s -- "$source" "$destination"; then
+    :
+  elif [[ -f "$destination" ]] && grep -Fq 'Cronos first-login' "$destination"; then
+    backup_file "$destination"
+    replace_file "$source" "$destination" "$mode"
+  elif [[ -e "$destination" ]]; then
+    fail "an unrecognized file occupies a Cronos display path; it was preserved: $destination"
+  else
+    replace_file "$source" "$destination" "$mode"
+  fi
+done
+
+systemctl --user daemon-reload
+systemctl --user enable cronos-display-setup.service
+say "The one-time highest-resolution/highest-refresh display profile is enabled."
+if [[ -n "$BACKUP_DIR" ]]; then
+  say "Private rollback copies: $BACKUP_DIR"
+else
+  say "No existing user files needed backup."
+fi
+say "User-session repair preparation completed."

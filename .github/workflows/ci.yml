@@ -72,6 +72,12 @@ jobs:
       - name: Validate non-interactive DMS session setup
         run: bash tests/test-configure-dms-session.sh
 
+      - name: Validate backup-first DMS shortcut and Thunar migration
+        run: bash tests/test-repair-user-session.sh
+
+      - name: Validate highest-resolution and refresh-rate monitor selection
+        run: bash tests/test-configure-display.sh
+
       - name: Validate Thunar Xfconf compatibility
         run: bash tests/test-configure-thunar.sh
 

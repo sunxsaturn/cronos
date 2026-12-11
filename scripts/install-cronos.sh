@@ -57,7 +57,7 @@ fi
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 for required in install-packages.sh configure-timeshift.sh create-install-snapshot.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh repair-sddm-access.sh install-runtime-requirements.sh; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh repair-sddm-access.sh install-runtime-requirements.sh repair-user-session.sh configure-display.sh migrate-user-bindings.py; do
   [[ -f "$ROOT/scripts/$required" && ! -L "$ROOT/scripts/$required" ]] ||
     fail "required Cronos installer component is missing or unsafe: $required"
 done
@@ -390,16 +390,21 @@ run_graphical_session_recovery() {
   fi
   command -v hyprctl >/dev/null 2>&1 || fail "hyprctl is missing from the live Hyprland session."
   command -v systemctl >/dev/null 2>&1 || fail "systemctl is missing from the live Hyprland session."
-  say "Reloading Cronos user configuration in the active Hyprland session."
-  hyprctl reload || fail "Hyprland rejected the updated configuration; graphical services were not started."
+  say "Applying backup-first migration of legacy Cronos user-session files."
+  CRONOS_INSTALLER_APPROVED=1 bash "$ROOT/scripts/repair-user-session.sh" --apply --yes ||
+    fail "the safe user-session migration failed; previous files are backed up and the graphical session was not restarted."
+  say "Reloading corrected Cronos user configuration in the active Hyprland session."
+  hyprctl reload || fail "Hyprland rejected the migrated configuration; graphical services were not started."
   systemctl --user daemon-reload || fail "could not reload the user systemd manager."
-  systemctl --user reset-failed cronos-thunar-setup.service cronos-acceptance-session.service ||
+  systemctl --user reset-failed cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service ||
     fail "could not clear the prior failed first-login service state."
+  systemctl --user start cronos-display-setup.service ||
+    fail "the one-time monitor setup failed; see its user journal."
   systemctl --user start cronos-thunar-setup.service ||
     fail "Thunar setup failed in the live session; see its user journal."
   systemctl --user start cronos-acceptance-session.service ||
     fail "graphical acceptance failed in the live session; see its user journal."
-  say "Thunar setup and graphical acceptance both completed in the active Hyprland session."
+  say "Monitor setup, Thunar configuration and graphical acceptance completed in the active Hyprland session."
 }
 
 if ! is_done packages; then

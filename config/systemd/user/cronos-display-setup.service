@@ -1,0 +1,13 @@
+[Unit]
+Description=Apply Cronos first-login highest-resolution and refresh-rate display profile
+After=dms.service
+Before=cronos-acceptance-session.service
+PartOf=hyprland-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/cronos-display-setup
+TimeoutStartSec=30
+
+[Install]
+WantedBy=hyprland-session.target

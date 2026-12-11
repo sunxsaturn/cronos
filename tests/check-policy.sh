@@ -89,8 +89,11 @@ grep -Fq 'file:///var/tmp/cronos-sddm-palette.json' "$ROOT/config/sddm/cronos/Ma
 grep -Fqx 'QtVersion=6' "$ROOT/config/sddm/cronos/metadata.desktop" || fail "SDDM theme does not explicitly select the Qt 6 greeter"
 [[ -f "$ROOT/scripts/repair-graphical-boot.sh" && -f "$ROOT/tests/test-repair-graphical-boot.sh" ]] || fail "guarded graphical boot repair or its regression test is missing"
 [[ -f "$ROOT/scripts/repair-sddm-access.sh" && -f "$ROOT/tests/test-repair-sddm-access.sh" ]] || fail "guarded SDDM path-access repair or its regression test is missing"
+[[ -f "$ROOT/scripts/repair-user-session.sh" && -f "$ROOT/scripts/migrate-user-bindings.py" && -f "$ROOT/tests/test-repair-user-session.sh" ]] || fail "backup-first DMS user-session migration or its regression test is missing"
+[[ -f "$ROOT/scripts/configure-display.sh" && -f "$ROOT/config/systemd/user/cronos-display-setup.service" && -f "$ROOT/tests/test-configure-display.sh" ]] || fail "first-login display profile or its regression test is missing"
 grep -Fq 'repair-sddm-access.sh' "$ROOT/scripts/install-cronos.sh" || fail "the installer does not repair restrictive Cronos-created SDDM directories"
 grep -Fq 'repair-graphical-boot.sh' "$ROOT/scripts/install-cronos.sh" || fail "the installer does not apply the graphical boot repair"
+grep -Fq 'repair-user-session.sh' "$ROOT/scripts/install-cronos.sh" || fail "the completed installer does not migrate stale DMS shortcuts and Thunar helpers"
 grep -Fq 'complete.done' "$INSTALLER" || fail "public installer migration must preserve completed install state"
 pass "required Python, sudo, curl, tar, Qt6 and dynamic cursor toolchain packages are declared in official manifests"
 
@@ -139,7 +142,8 @@ for helper in \
   scripts/normalize-pacman-conf.sh \
   scripts/configure-login-shell.sh \
   scripts/deploy-user-config.sh \
-  scripts/install-flatpak-fallbacks.sh; do
+  scripts/install-flatpak-fallbacks.sh \
+  scripts/repair-user-session.sh; do
   grep -Fq 'CRONOS_INSTALLER_APPROVED' "$ROOT/$helper" ||
     fail "unattended apply approval guard is missing from $helper"
 done

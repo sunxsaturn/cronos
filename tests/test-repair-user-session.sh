@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+SCRIPT="$ROOT/scripts/repair-user-session.sh"
+TMP="$(mktemp -d "/tmp/cronos-session-repair-test.XXXXXXXX")"
+trap 'rm -rf -- "$TMP"' EXIT
+fail(){ printf 'Session repair test: FAIL: %s\n' "$*" >&2; exit 1; }
+pass(){ printf 'PASS: %s\n' "$*"; }
+[[ "$EUID" -ne 0 ]] || fail "run as an unprivileged desktop user"
+BIN="$TMP/bin"
+HOME_DIR="$TMP/home"
+STATE="$HOME_DIR/.local/state"
+CONFIG="$HOME_DIR/.config"
+LOG="$TMP/systemctl.log"
+mkdir -p "$BIN" "$HOME_DIR/.config/hypr/dms" "$HOME_DIR/.local/libexec/cronos"
+cat > "$BIN/systemctl" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf '%s\n' "$*" >> "$MOCK_SYSTEMCTL_LOG"
+[[ "$1" == --user ]] || exit 2
+case "$2" in daemon-reload) exit 0 ;; enable) [[ "$3" == cronos-display-setup.service ]] ;; *) exit 2 ;; esac
+MOCK
+chmod +x "$BIN/systemctl"
+
+cp "$ROOT/tests/fixtures/legacy-binds-user.lua" "$CONFIG/hypr/dms/binds-user.lua"
+cat >> "$CONFIG/hypr/dms/binds-user.lua" <<'CUSTOM'
+
+-- Personal shortcut added after installation; it must survive migration.
+hl.bind("CTRL + ALT + Z", hl.dsp.exec_cmd("true"), {
+    description = "personal custom shortcut preserved",
+})
+CUSTOM
+cp "$CONFIG/hypr/dms/binds-user.lua" "$TMP/binds.original"
+
+cat > "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" <<'OLD'
+#!/usr/bin/env bash
+# cronos Thunar preferences from an older Cronos release.
+XFCONF_BIN=xfconf-query
+"$XFCONF_BIN" --channel thunar --property /last-view --get
+OLD
+chmod 0755 "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh"
+cp "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" "$TMP/thunar.original"
+
+run_repair() {
+  env \
+    HOME="$HOME_DIR" \
+    XDG_CONFIG_HOME="$CONFIG" \
+    XDG_STATE_HOME="$STATE" \
+    PATH="$BIN:/usr/bin:/bin" \
+    MOCK_SYSTEMCTL_LOG="$LOG" \
+    CRONOS_INSTALLER_APPROVED=1 \
+    bash "$SCRIPT" --apply --yes
+}
+
+run_repair > "$TMP/first.log"
+! grep -Fq 'mod .. " + RETURN"' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the duplicate Super+Enter Kitty binding remains"
+! grep -Fq 'hyprctl dispatch killactive' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the obsolete duplicate Super+Q close binding remains"
+grep -Fq 'CTRL + ALT + Escape' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "ESC was not migrated to the supported Escape key"
+grep -Fq 'personal custom shortcut preserved' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "a personal shortcut was lost"
+cmp -s "$ROOT/scripts/configure-thunar.sh" "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" ||
+  fail "the stale Thunar helper was not upgraded to the trusted current source"
+! grep -Fq -- '--get' "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" ||
+  fail "the current Thunar helper still contains the obsolete option"
+[[ -x "$HOME_DIR/.local/bin/cronos-display-setup" ]] ||
+  fail "the monitor setup helper was not deployed"
+[[ -s "$CONFIG/systemd/user/cronos-display-setup.service" ]] ||
+  fail "the display setup unit was not deployed"
+grep -Fq 'daemon-reload' "$LOG" || fail "the user systemd manager was not reloaded"
+grep -Fq 'enable cronos-display-setup.service' "$LOG" || fail "the one-time display service was not enabled"
+
+backup_dir="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' -print -quit)"
+[[ -n "$backup_dir" ]] || fail "no private repair backup was created"
+cmp -s "$TMP/binds.original" "$backup_dir/binds-user.lua" ||
+  fail "the pre-migration keybindings were not backed up byte-for-byte"
+cmp -s "$TMP/thunar.original" "$backup_dir/configure-thunar.sh" ||
+  fail "the previous Thunar helper was not backed up byte-for-byte"
+pass "legacy DMS shortcuts are migrated with backups while personal additions are preserved"
+pass "the stale Thunar Xfconf helper is replaced only after its backup"
+pass "the first-login display helper and systemd unit are installed"
+
+backup_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | wc -l)"
+run_repair > "$TMP/repeat.log"
+after_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | wc -l)"
+[[ "$backup_count" == "$after_count" ]] || fail "repeat repair created a redundant backup"
+grep -Fq "already current" "$TMP/repeat.log" || fail "repeat repair was not idempotent"
+pass "repeat repair is idempotent"
+printf '\nUser session repair tests: PASS\n'

@@ -131,14 +131,14 @@ system_acceptance() {
   fi
   WANTS="$USER_CONFIG/systemd/user/hyprland-session.target.wants"
   [[ -L "$WANTS/dms.service" ]] || fail "DMS is not linked to Hyprland's session target."
-  for unit in cronos-dms-safety-defaults.service cronos-thunar-setup.service cronos-acceptance-session.service; do
+  for unit in cronos-dms-safety-defaults.service cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service; do
     [[ -L "$WANTS/$unit" ]] || fail "$unit is not enabled for Hyprland."
   done
   systemctl --user show dms.service --property=LoadState --value 2>/dev/null | grep -Fxq loaded ||
     fail "DMS user service is not loaded."
   [[ -f "$USER_CONFIG/hypr/hyprland.lua" && -f "$USER_CONFIG/hypr/dms/binds-user.lua" ]] ||
     fail "DMS/Hyprland configuration is incomplete."
-  [[ -x "$HOME/.local/bin/cronos-screenshot" && -x "$HOME/.local/bin/cronos-acceptance" ]] ||
+  [[ -x "$HOME/.local/bin/cronos-screenshot" && -x "$HOME/.local/bin/cronos-acceptance" && -x "$HOME/.local/bin/cronos-display-setup" ]] ||
     fail "required Cronos user helpers are missing."
   [[ -x "$HOME/.local/libexec/cronos/configure-thunar.sh" ]] || fail "Thunar first-session helper is missing."
   login_shell="$(getent passwd "$(id -un)" | awk -F: '{print $7}')"
@@ -179,6 +179,8 @@ PY
   systemctl --user is-active --quiet dms.service || fail "DMS is not active."
   systemctl --user show cronos-dms-safety-defaults.service --property=Result --value 2>/dev/null |
     grep -Fxq success || fail "DMS no-idle safety configuration failed."
+  systemctl --user show cronos-display-setup.service --property=Result --value 2>/dev/null |
+    grep -Fxq success || fail "the first-login highest-resolution/highest-refresh monitor setup failed."
   systemctl --user show cronos-thunar-setup.service --property=Result --value 2>/dev/null |
     grep -Fxq success || fail "Thunar first-session configuration failed."
   dms ipc call settings tabs >/dev/null 2>&1 || fail "DMS IPC is not responding."
