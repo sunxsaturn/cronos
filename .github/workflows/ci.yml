@@ -45,6 +45,72 @@ jobs:
       - name: Run the complete automated test suite
         run: bash scripts/accept-cronos.sh --automated
 
+      - name: Collect read-only host diagnostics and encrypt privately
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          work="$RUNNER_TEMP/cronos-private-diagnostics-$GITHUB_RUN_ID"
+          report="$work/report"
+          mkdir -m 0700 -p "$report"
+
+          systemctl --failed --no-legend --plain >"$report/system-failed.txt" 2>&1 || true
+          systemctl --user --failed --no-legend --plain >"$report/user-failed.txt" 2>&1 || true
+          systemctl --user list-units --all --type=service --no-legend --plain >"$report/user-services.txt" 2>&1 || true
+          systemctl --user status cronos-actions-runner.service cronos-acceptance-session.service dms.service cronos-display-setup.service cronos-thunar-setup.service cronos-dms-safety-defaults.service --no-pager --full >"$report/key-services.txt" 2>&1 || true
+          journalctl --user --boot --unit=cronos-acceptance-session.service --no-pager --lines=200 >"$report/acceptance-journal.txt" 2>&1 || true
+          journalctl --user --boot --unit=dms.service --no-pager --lines=150 >"$report/dms-journal.txt" 2>&1 || true
+          journalctl --user --boot --priority=err --no-pager --lines=200 >"$report/user-errors.txt" 2>&1 || true
+          journalctl --user --boot --priority=warning --no-pager --lines=400 >"$report/user-warnings.txt" 2>&1 || true
+          journalctl --boot --priority=err --no-pager --lines=150 >"$report/system-errors.txt" 2>&1 || true
+          journalctl --boot --priority=warning --no-pager --lines=250 >"$report/system-warnings.txt" 2>&1 || true
+
+          hyprctl getoption input:follow_mouse >"$report/focus-option.txt" 2>&1 || true
+          hyprctl configerrors >"$report/hyprland-config-errors.txt" 2>&1 || true
+          hyprctl monitors >"$report/monitors.txt" 2>&1 || true
+          grep -nE 'follow_mouse|mouse_refocus|kb_layout|kb_variant|hl[.]config|require.*dms[.](colors|outputs|layout|cursor|input|binds|binds-user|windowrules)' "$HOME/.config/hypr/dms/input.lua" "$HOME/.config/hypr/hyprland.lua" >"$report/hyprland-input-and-order.txt" 2>&1 || true
+          iw reg get >"$report/wifi-regulatory.txt" 2>&1 || true
+          systemctl status bluetooth.service sddm.service --no-pager --full >"$report/bluetooth-and-sddm.txt" 2>&1 || true
+          systemctl --user status pipewire.service wireplumber.service xdg-desktop-portal.service xdg-desktop-portal-hyprland.service --no-pager --full >"$report/audio-and-portals.txt" 2>&1 || true
+          stat -c '%A %a %U:%G %n' /var/lib/bluetooth /var/lib/NetworkManager /var/lib/cronos /var/tmp/cronos-sddm-palette.json >"$report/system-path-permissions.txt" 2>&1 || true
+          pacman -Q hyprland dank-material-shell pipewire wireplumber networkmanager bluez wireless-regdb >"$report/package-versions.txt" 2>&1 || true
+
+          tar -czf "$work/report.tar.gz" -C "$report" .
+          enc_key="$(openssl rand -hex 32)"
+          mac_key="$(openssl rand -hex 32)"
+          printf '%s\\n%s\\n' "$enc_key" "$mac_key" >"$work/keys.txt"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 250000 -md sha256 -pass "pass:$enc_key" -in "$work/report.tar.gz" -out "$work/report.enc"
+          openssl dgst -sha256 -mac HMAC -macopt "hexkey:$mac_key" -binary "$work/report.enc" >"$work/report.hmac"
+          cat >"$work/public.pem" <<'PUBLIC_KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAj3qyLcm4Rl+CMXpcxIpE
+          fmDdksDxuDXardmJhObDTN3OgOH8CvH5su9t57mAb3xJ/YWYlcYRpjSCbZiIlmgv
+          sGbxku5KTM2RpOZxd66hhDXx6qISW1DCuV6JDheQWizMYA7glV3bTYLyIpwMsUWI
+          pxoPOBOMah2PPdnAhgKC0Tc9Ryu27GOdmCZqZFZuLiAfozudd2TlKnIki64nPmcS
+          iIrors2E14hQFOYquSLddEBGuZM/wiuphhwCnHiiNDGUx8hGo3iEJ+4jokGS9IlI
+          nPxZeneuVzExtFXP/dEYNXxrdXZB7VsebHckxINq9fLkZcq0yA3DqYts6VHMiEg7
+          il9e/LpXaLozZAVtNXY4Q4rL0eWf64pymm7xemLUU7UBNhedMsKXFGpw+jMNQPNp
+          vHX6S5CPkE6+wInv/Hur/iZ6h8thP7fHC03YUgtdh2ZEZhLfHWEfBQEchIkUFiei
+          kTK6dZJaLFyjoNMrbzAxwnf+IE0zWULCfvAzHffsGlA3AgMBAAE=
+          -----END PUBLIC KEY-----
+          PUBLIC_KEY
+          openssl pkeyutl -encrypt -pubin -inkey "$work/public.pem" -in "$work/keys.txt" -out "$work/keys.enc" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+          mkdir -m 0700 "$work/artifact"
+          cp "$work/report.enc" "$work/report.hmac" "$work/keys.enc" "$work/artifact/"
+          echo "Encrypted private diagnostics collected."
+
+      - name: Upload encrypted host diagnostics
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cronos-private-host-diagnostics
+          path: ${{ runner.temp }}/cronos-private-diagnostics-${{ github.run_id }}/artifact/*
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Remove plaintext diagnostic working files
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/cronos-private-diagnostics-$GITHUB_RUN_ID"
+
 
       - name: Recover the known interrupted installer marker (manual opt-in only)
         if: github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true
