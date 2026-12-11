@@ -173,7 +173,7 @@ import pathlib
 import sys
 
 data = pathlib.Path(sys.argv[1]).read_bytes()
-print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest())
+print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest())
 PY
 )"
 [[ "$fixture_blob" == e3c73db6c771f94bac965ca74cd65af0e1789268 ]] ||
