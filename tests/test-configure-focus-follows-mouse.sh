@@ -161,3 +161,43 @@ grep -Fqx 'focus-follows-mouse-default-v2' "$LEGACY_STATE/cronos/focus-follows-m
 grep -Fqx 'require("dms.input")' "$LEGACY_CONFIG/hypr/hyprland.lua" ||
   fail "the legacy empty marker migration did not restore the DMS input include"
 pass "legacy zero-byte markers migrate safely without overwriting DMS GUI choices"
+
+
+# DMS can leave follow_mouse absent while the main config explicitly sets it
+# to 0. With a v2 marker, fill only absent defaults; preserve explicit GUI choices.
+MISSING_HOME="$TMP/missing-focus-home"
+MISSING_CONFIG="$MISSING_HOME/.config"
+MISSING_STATE="$MISSING_HOME/.local/state"
+mkdir -p "$MISSING_CONFIG/hypr/dms" "$MISSING_STATE/cronos"
+cat > "$MISSING_CONFIG/hypr/hyprland.lua" <<'LUA'
+hl.config({
+    input = {
+        follow_mouse = 0,
+    },
+})
+require("dms.input")
+require("dms.binds")
+LUA
+cat > "$MISSING_CONFIG/hypr/dms/input.lua" <<'LUA'
+hl.config({
+    input = {
+        kb_layout = "br",
+        kb_variant = "",
+        sensitivity = 0.25,
+    },
+})
+LUA
+printf '%s\\n' 'focus-follows-mouse-default-v2' > "$MISSING_STATE/cronos/focus-follows-mouse-default.done"
+HOME="$MISSING_HOME" XDG_CONFIG_HOME="$MISSING_CONFIG" XDG_STATE_HOME="$MISSING_STATE" \\
+  CRONOS_INSTALLER_APPROVED=1 python3 "$SCRIPT" --apply --yes > "$TMP/missing-focus.log"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$MISSING_CONFIG/hypr/dms/input.lua" ||
+  fail "the v2 migration did not restore a missing follow_mouse override"
+grep -Fq 'mouse_refocus = true' "$MISSING_CONFIG/hypr/dms/input.lua" ||
+  fail "the v2 migration did not restore a missing mouse_refocus default"
+grep -Fq 'kb_layout = "br"' "$MISSING_CONFIG/hypr/dms/input.lua" ||
+  fail "filling missing focus defaults overwrote the explicit keyboard layout"
+grep -Fq 'kb_variant = ""' "$MISSING_CONFIG/hypr/dms/input.lua" ||
+  fail "filling missing focus defaults overwrote the explicit keyboard variant"
+grep -Fq 'sensitivity = 0.25' "$MISSING_CONFIG/hypr/dms/input.lua" ||
+  fail "filling missing focus defaults overwrote the mouse sensitivity"
+pass "v2 migration restores only missing DMS input defaults and preserves explicit choices"

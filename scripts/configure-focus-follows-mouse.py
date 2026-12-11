@@ -236,9 +236,9 @@ def main() -> None:
 
     old_input, input_info = read_text(input_config, "DMS input configuration", uid)
     if old_input is None or not old_input.strip():
-        input_base, repair_only = template_text, False
+        input_base, fill_missing = template_text, False
     else:
-        input_base, repair_only = old_input, not apply_defaults
+        input_base, fill_missing = old_input, not apply_defaults
 
     migrator = Path(__file__).resolve().parent / "migrate-focus-follows-mouse.py"
     if migrator.is_symlink() or not migrator.is_file():
@@ -251,8 +251,8 @@ def main() -> None:
             staged.write(input_base)
             staged.flush()
             command = [sys.executable, str(migrator)]
-            if repair_only:
-                command.append("--repair-only")
+            if fill_missing:
+                command.append("--fill-missing")
             command.append(staged.name)
             result = subprocess.run(command, text=True, encoding="utf-8",
                                     capture_output=True, check=False)
@@ -329,6 +329,8 @@ def main() -> None:
         print("Installed the managed DMS input defaults.")
     elif new_input != old_input and apply_defaults:
         print("Applied the Cronos focus and US-International keyboard defaults.")
+    elif new_input != old_input and fill_missing:
+        print("Filled missing DMS input defaults without changing existing preferences.")
     elif new_input != old_input:
         print("Repaired DMS input formatting without changing later GUI preferences.")
     else:
@@ -337,7 +339,7 @@ def main() -> None:
     if apply_defaults:
         print("Recorded input-default migration v2; later DMS GUI choices will be preserved.")
     elif legacy_empty_marker:
-        print("Upgraded the legacy empty marker to v2 without changing existing DMS input preferences.")
+        print("Upgraded the legacy empty marker to v2; missing defaults were restored without changing explicit DMS choices.")
     if backup_dir is not None:
         print(f"Private rollback copies: {backup_dir}")
 

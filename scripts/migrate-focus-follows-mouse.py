@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Safely apply Cronos pointer-focus and US-International keyboard defaults.
 
-Normal mode applies the one-time focus and keyboard defaults. --repair-only fixes a
-previous literal line-break escape without changing current input preferences.
+Normal mode applies the one-time focus and keyboard defaults. --fill-missing adds
+only absent defaults, preserving explicit DMS choices. --repair-only fixes a previous
+literal line-break escape without changing current input preferences.
 The caller owns backups and atomic replacement.
 """
 from __future__ import annotations
@@ -179,7 +180,7 @@ def token_matches(token: Token, expected_type: str, expected_value: str) -> bool
     return raw == expected_value
 
 
-def migrate(source: str, ensure_defaults: bool) -> tuple[str, bool]:
+def migrate(source: str, ensure_defaults: bool, preserve_existing: bool = False) -> tuple[str, bool]:
     original = source
     source = normalize_legacy_linebreaks(source)
     changed = source != original
@@ -210,6 +211,10 @@ def migrate(source: str, ensure_defaults: bool) -> tuple[str, bool]:
                     value[0] != "number" or value[1] not in {"0", "1", "2", "3"}
                 ):
                     fail("follow_mouse is not a supported integer value; the file was preserved.")
+                continue
+            if preserve_existing:
+                # A DMS GUI value is authoritative once explicitly present.
+                # This mode exists to restore only keys DMS left absent.
                 continue
 
             # Replace only a simple literal. Refuse expressions so that a
@@ -261,7 +266,9 @@ def migrate(source: str, ensure_defaults: bool) -> tuple[str, bool]:
         if ensure_defaults:
             for name, expected_type, expected_value in INPUT_DEFAULTS:
                 found = [field for field in fields if verified_tokens[field][1] == name]
-                if len(found) != 1 or not token_matches(
+                if len(found) != 1:
+                    fail(f"the updated {name} property could not be verified.")
+                if not preserve_existing and not token_matches(
                     verified_tokens[found[0] + 2], expected_type, expected_value
                 ):
                     fail(f"the updated {name} default could not be verified.")
@@ -271,23 +278,31 @@ def migrate(source: str, ensure_defaults: bool) -> tuple[str, bool]:
 
 def main() -> None:
     ensure_defaults = True
+    preserve_existing = False
     args = sys.argv[1:]
     if args and args[0] == "--repair-only":
         ensure_defaults = False
         args = args[1:]
+    elif args and args[0] == "--fill-missing":
+        preserve_existing = True
+        args = args[1:]
     if len(args) != 1:
-        fail("expected one DMS input Lua path, optionally preceded by --repair-only.")
+        fail("expected one DMS input Lua path, optionally preceded by --fill-missing or --repair-only.")
     path = Path(args[0])
     try:
         source = path.read_text(encoding="utf-8")
     except OSError as exc:
         fail(f"cannot read DMS input configuration: {exc}")
-    updated, changed = migrate(source, ensure_defaults)
+    updated, changed = migrate(source, ensure_defaults, preserve_existing)
     if changed:
-        if ensure_defaults:
+        if preserve_existing:
+            print("Filled missing DMS input defaults without changing existing preferences.", file=sys.stderr)
+        elif ensure_defaults:
             print("Applied focus-follows-mouse and US-International dead-key defaults.", file=sys.stderr)
         else:
             print("Repaired legacy DMS input formatting without changing input preferences.", file=sys.stderr)
+    elif preserve_existing:
+        print("All DMS input defaults already exist; explicit preferences preserved.", file=sys.stderr)
     elif ensure_defaults:
         print("Cronos pointer-focus and US-International keyboard defaults are already set.", file=sys.stderr)
     else:
