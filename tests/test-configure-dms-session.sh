@@ -131,6 +131,7 @@ CRONOS_XFCONF_QUERY="$TEMP_ROOT/bin/xfconf-query" \
 MOCK_XFCONF_DIR="$TEMP_ROOT/home/.local/state/mock-xfconf" \
 CRONOS_CURSOR_TEST_MODE=1 \
 CRONOS_CURSOR_TEST_PALETTE_PATH="$TEMP_ROOT/sddm-palette.json" \
+CRONOS_INSTALLER_APPROVED=1 \
 WAYLAND_DISPLAY="" \
 HYPRLAND_INSTANCE_SIGNATURE="" \
 PATH="$TEMP_ROOT/bin:$PATH" \
@@ -162,6 +163,11 @@ backup_count="$(find "$TEMP_ROOT/home/.config/hypr" -maxdepth 1 -name 'hyprland.
 [[ "$backup_count" -eq 1 ]] || fail "the legacy Hyprland config was not backed up before migration"
 grep -Fq 'require("dms.colors")' "$HYPRLAND_CONFIG" ||
   fail "migration unexpectedly removed user Hyprland config outside the DMS startup block"
+grep -Fqx 'require("dms.input")' <(tail -n 1 "$HYPRLAND_CONFIG") ||
+  fail "the active Hyprland config does not load the DMS input module after DMS defaults"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$TEMP_ROOT/home/.config/hypr/dms/input.lua" ||
+  fail "focus-follows-mouse was not enabled in the active DMS input module"
+pass "the DMS input module is loaded and focus-follows-mouse is enabled by default"
 
 # Also migrate the DMS 2.1 systemd template, which still adds an explicit
 # target start even though Arch Hyprland 0.57+ now starts that target itself.
