@@ -257,7 +257,9 @@ before_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
 env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
   bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/repeat.log"
 after_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
-[[ "$after_count" -eq $((before_count + 4)) ]] || fail "completed installer did not run user-config, runtime-package, session-migration and graphical repairs"
+[[ "$after_count" -eq $((before_count + 4)) ]] || fail "completed installer did not run its four approved file/package/graphical repair stages"
+grep -Fq 'CALL:configure-dms-session.sh:' "$LOG" ||
+  fail "completed installation did not repair the DMS Hyprland startup hook in TTY mode"
 grep -Fq 'CALL:install-runtime-requirements.sh:--apply --yes' "$LOG" ||
   fail "completed installation did not verify runtime requirements" 
 grep -Fq 'CALL:repair-user-session.sh:--apply --yes' "$LOG" ||
