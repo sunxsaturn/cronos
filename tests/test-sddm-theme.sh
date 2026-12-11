@@ -5,7 +5,22 @@ ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 SCRIPT="$ROOT/scripts/install-sddm-theme.sh"
 THEME="$ROOT/config/sddm/cronos"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/cronos-sddm-theme-test.XXXXXXXX")"
-trap 'rm -rf -- "$TMP"' EXIT
+cleanup_test_files() {
+  rm -rf -- "$TMP" 2>/dev/null && return 0
+  case "${ROOT_TEST_MODE:-none}" in
+    unshare)
+      unshare --user --map-root-user -- rm -rf -- "$TMP"
+      ;;
+    sudo)
+      sudo -n rm -rf -- "$TMP"
+      ;;
+    *)
+      printf 'SDDM theme test: ERROR: could not clean its temporary fixtures.\\n' >&2
+      return 1
+      ;;
+  esac
+}
+trap cleanup_test_files EXIT
 
 fail() { printf 'SDDM theme test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
