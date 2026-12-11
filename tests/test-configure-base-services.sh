@@ -107,7 +107,7 @@ if env -u CRONOS_BASE_SERVICES_TEST_MODE -u CRONOS_INSTALLER_APPROVED bash "$SCR
   fail "--yes bypassed the explicit installer approval gate"
 fi
 grep -Fq -- "--yes is reserved for the top-level installer" "$TMP/unapproved-yes.log" ||
-  fail "unattended service approval refusal was not reported"
+  { cat "$TMP/unapproved-yes.log" >&2; fail "unattended service approval refusal was not reported"; }
 pass "unattended service apply requires top-level installer approval"
 
 # An active/enabled alternate network manager blocks setup before any action.
