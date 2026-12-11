@@ -163,6 +163,10 @@ if ! env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
   cat "$TMP/resume.log" >&2
   fail "installer failed while resuming the approved partial installation"
 fi
+grep -Fq 'Reboot the computer to enter Cronos' "$TMP/resume.log" ||
+  fail "the installer did not explicitly instruct the user to reboot after installation"
+grep -Fq 'SDDM is enabled and graphical.target is selected; the current TTY session remains open' "$TMP/resume.log" ||
+  fail "the installer did not confirm that it stays in the current TTY session"
 grep -Fq 'SKIP completed stage: packages' "$TMP/resume.log" || fail "resume did not skip the package stage"
 grep -Fq 'SKIP completed stage: base-services' "$TMP/resume.log" || fail "resume did not skip base services"
 grep -Fq 'SKIP completed stage: storage' "$TMP/resume.log" || fail "resume did not skip storage"
@@ -264,6 +268,8 @@ grep -Fq 'GRAPHICAL:systemctl:start cronos-acceptance-session.service' "$LOG" ||
   fail "completed installation did not revalidate the live graphical session after user-config repair"
 grep -Fq 'complete-stage marker' "$TMP/repeat.log" ||
   fail "completed repeat did not report existing completion"
+grep -Fq 'Reboot the computer to enter Cronos' "$TMP/repeat.log" ||
+  fail "completed-installation repair did not instruct the user to reboot"
 grep -Fq 'CALL:deploy-user-config.sh:--apply --yes' "$LOG" ||
   fail "completed installation did not restore missing user defaults"
 grep -Fq 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" ||
