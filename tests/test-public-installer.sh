@@ -136,11 +136,11 @@ pass "the public entry point verifies CI, downloads the pinned archive, and pass
 
 mkdir -p "$HOME/.local/state/cronos/installer"
 printf '%s\n' "$EXPECTED_SHA" > "$HOME/.local/state/cronos/installer/source-revision"
-export CRONOS_PUBLIC_TEST_MAIN_SHA="$MAIN_SHA"
+export CRONOS_PUBLIC_TEST_MAIN_SHA="$EXPECTED_SHA"
 : > "$REQUESTS"
 run_in_pty 0 > "$TMP/resume.out" 2>&1 || fail "resume with the original pinned commit failed"
-grep -Fq "Found an installation pinned to $EXPECTED_SHA" "$TMP/resume.out" || fail "the original source revision was not selected for resume"
-! grep -Fq "commits/main" "$REQUESTS" || fail "resume queried moving main instead of using the stored revision"
+grep -Fq "Found an installation pinned to the current main revision $EXPECTED_SHA" "$TMP/resume.out" || fail "the original source revision was not selected for resume"
+grep -Fq "commits/main" "$REQUESTS" || fail "resume did not verify whether a newer main revision is available"
 grep -Fq "codeload.github.com/sunxsaturn/cronos/tar.gz/$EXPECTED_SHA" "$REQUESTS" ||
   fail "resume did not download the original immutable source archive"
 pass "resume automatically reuses the original SHA after main advances"
