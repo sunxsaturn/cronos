@@ -428,6 +428,7 @@ if is_done complete; then
   run_graphical_session_recovery
   run_root_maintenance repair-graphical-boot.sh --apply --yes
   say "The managed SDDM theme metadata, boot target and display-manager state were checked."
+  say "Reboot the computer to enter Cronos. The installer will not start the greeter or switch away from this TTY."
   exit 0
 fi
 
@@ -468,6 +469,7 @@ fi
 say "system acceptance passed."
 say "First-login graphical acceptance runs automatically inside Hyprland."
 say "Cronos is marked complete only after that graphical acceptance passes."
-say "SDDM is enabled for the next boot; Cronos did not start the greeter, log out, or reboot."
+say "SDDM is enabled and graphical.target is selected; the current TTY session remains open."
+say "Reboot the computer to enter Cronos. The installer does not start the greeter, log out, or switch sessions."
 say "A verified root-only Timeshift restore point is available before desktop configuration; use Timeshift only for a user-directed system restore."
 say "Installation log: $LOG_FILE"
