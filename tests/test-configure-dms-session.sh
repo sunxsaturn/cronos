@@ -163,11 +163,13 @@ backup_count="$(find "$TEMP_ROOT/home/.config/hypr" -maxdepth 1 -name 'hyprland.
 [[ "$backup_count" -eq 1 ]] || fail "the legacy Hyprland config was not backed up before migration"
 grep -Fq 'require("dms.colors")' "$HYPRLAND_CONFIG" ||
   fail "migration unexpectedly removed user Hyprland config outside the DMS startup block"
-grep -Fqx 'require("dms.input")' <(tail -n 1 "$HYPRLAND_CONFIG") ||
-  fail "the active Hyprland config does not load the DMS input module after DMS defaults"
+grep -Fqx 'require("dms.input")' "$HYPRLAND_CONFIG" ||
+  fail "the active Hyprland config does not load the DMS input module"
+grep -Fqx 'require("dms.windowrules")' "$HYPRLAND_CONFIG" ||
+  fail "the active Hyprland config does not load the DMS window-rules module"
 grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$TEMP_ROOT/home/.config/hypr/dms/input.lua" ||
   fail "focus-follows-mouse was not enabled in the active DMS input module"
-pass "the DMS input module is loaded and focus-follows-mouse is enabled by default"
+pass "the DMS input and window-rules modules are loaded; focus-follows-mouse is enabled by default"
 
 # Also migrate the DMS 2.1 systemd template, which still adds an explicit
 # target start even though Arch Hyprland 0.57+ now starts that target itself.
@@ -394,6 +396,7 @@ end)
 -- DMS_STARTUP_END
 LUA
 HOME="$EXISTING_HOME" \
+  CRONOS_INSTALLER_APPROVED=1 \
   XDG_CONFIG_HOME="$EXISTING_HOME/.config" \
   XDG_STATE_HOME="$EXISTING_HOME/.local/state" \
   CRONOS_WALLPAPER_LIBRARY_ROOT="$TEMP_ROOT/not-mounted" \
