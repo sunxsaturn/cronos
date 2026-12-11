@@ -155,7 +155,7 @@ pass "resume automatically reuses the original SHA after main advances"
 # A newer verified revision may safely repair a system whose install stages
 # already completed. Known markers are preserved; unknown markers still fail.
 mkdir -p "$HOME/.local/state/cronos/installer/completed"
-for marker in packages timeshift-config pre-desktop-snapshot base-services storage firewall sddm-theme user-config dms-session flatpak sddm-enable complete; do
+for marker in packages runtime-packages timeshift-config pre-desktop-snapshot base-services storage firewall sddm-theme user-config dms-session flatpak sddm-enable complete; do
   : > "$HOME/.local/state/cronos/installer/completed/$marker.done"
 done
 export CRONOS_PUBLIC_TEST_MAIN_SHA="$MAIN_SHA"
@@ -170,7 +170,7 @@ grep -Fq "codeload.github.com/sunxsaturn/cronos/tar.gz/$MAIN_SHA" "$REQUESTS" ||
   fail "new immutable source archive was not retrieved"
 [[ "$(<"$HOME/.local/state/cronos/installer/source-revision")" == "$MAIN_SHA" ]] ||
   fail "the verified revision was not recorded after migration"
-for marker in packages timeshift-config pre-desktop-snapshot base-services storage firewall sddm-theme user-config dms-session flatpak sddm-enable complete; do
+for marker in packages runtime-packages timeshift-config pre-desktop-snapshot base-services storage firewall sddm-theme user-config dms-session flatpak sddm-enable complete; do
   [[ -f "$HOME/.local/state/cronos/installer/completed/$marker.done" ]] ||
     fail "completed stage marker was deleted during migration: $marker"
 done
