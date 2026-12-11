@@ -166,7 +166,14 @@ grep -Fq 'SKIP completed stage: storage' "$TMP/resume.log" || fail "resume did n
 [[ ! -e "$STATE/complete.done" ]] || fail "installer marked completion before first-login graphical acceptance"
 grep -Fq 'CALL:accept-cronos.sh:--automated' "$LOG" || fail "automatic pre-deployment acceptance did not run"
 grep -Fq 'CALL:accept-cronos.sh:--install' "$LOG" || fail "automatic post-install acceptance did not run"
-hypr_reload_line="$(grep -n '^GRAPHICAL:hyprctl:reload
+hypr_reload_line="$(grep -n '^GRAPHICAL:hyprctl:reload$' "$LOG" | head -n 1 | cut -d: -f1)"
+thunar_start_line="$(grep -n '^GRAPHICAL:systemctl:start cronos-thunar-setup.service$' "$LOG" | head -n 1 | cut -d: -f1)"
+acceptance_start_line="$(grep -n '^GRAPHICAL:systemctl:start cronos-acceptance-session.service$' "$LOG" | head -n 1 | cut -d: -f1)"
+[[ -n "$hypr_reload_line" && -n "$thunar_start_line" && -n "$acceptance_start_line" &&
+   "$hypr_reload_line" -lt "$thunar_start_line" && "$thunar_start_line" -lt "$acceptance_start_line" ]] ||
+  fail "live graphical recovery did not reload Hyprland, then run Thunar and acceptance in order"
+pass "live session recovery reloads Hyprland and retries Thunar before graphical acceptance"
+pass "system acceptance passes, but completion is deferred until the first graphical session"
 
 # Force the su-only escalation route. The invoking desktop user's numeric
 # identity must reach root helpers, especially the filesystem mount planner.
@@ -329,7 +336,9 @@ before_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
 env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
   bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/repeat.log"
 after_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
-[[ "$after_count" -eq $((before_count + 2)) ]] || fail "completed installer did not run exactly the targeted user-config and graphical repairs"
+[[ "$after_count" -eq $((before_count + 3)) ]] || fail "completed installer did not run targeted user-config, runtime-package and graphical repairs"
+grep -Fq 'CALL:install-runtime-requirements.sh:--apply --yes' "$LOG" ||
+  fail "completed installation did not verify runtime requirements" 
 grep -Fq 'complete-stage marker' "$TMP/repeat.log" ||
   fail "completed repeat did not report existing completion"
 grep -Fq 'CALL:deploy-user-config.sh:--apply --yes' "$LOG" ||

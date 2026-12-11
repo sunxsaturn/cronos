@@ -192,6 +192,7 @@ preview_remaining() {
   fi
   local -a steps=(
     "runtime-packages:install-runtime-requirements.sh"
+    "runtime-packages:install-runtime-requirements.sh"
     "base-services:configure-base-services.sh"
     "storage:configure-storage-mounts.sh"
     "firewall:configure-firewall.sh"
