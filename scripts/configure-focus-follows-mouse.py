@@ -103,10 +103,10 @@ def ensure_input_include(source: str) -> tuple[str, bool]:
             found.append(index)
     if len(found) > 1:
         fail("hyprland.lua has multiple active dms.input imports; it was preserved.")
-    lines = source.splitlines(keepends=True)
     if found:
-        lines.pop(found[0])
-    updated = "".join(lines)
+        # Keep DMS's own module ordering when its active import already exists.
+        return source, False
+    updated = source
     if updated and not updated.endswith("\n"):
         updated += "\n"
     updated += 'require("dms.input")\n'
@@ -270,7 +270,7 @@ def main() -> None:
         print("Enabled or safely migrated input.follow_mouse in the DMS input module.")
     else:
         print("Preserved the existing DMS focus preference.")
-    print('Verified exactly one final require("dms.input") in hyprland.lua.')
+    print('Verified exactly one active require("dms.input") in hyprland.lua.')
     if not marker_exists:
         print("Recorded the one-time default; later DMS GUI choices will be preserved.")
     if backup_dir is not None:
