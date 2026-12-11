@@ -15,7 +15,7 @@ cleanup_test_files() {
       sudo -n rm -rf -- "$TMP"
       ;;
     *)
-      printf 'SDDM theme test: ERROR: could not clean its temporary fixtures.\\n' >&2
+      printf 'SDDM theme test: ERROR: could not clean its temporary fixtures.\n' >&2
       return 1
       ;;
   esac
@@ -255,8 +255,8 @@ if [[ "$ROOT_TEST_MODE" != "none" ]]; then
   HIDDEN_DROPIN="$HIDDEN_CONFIG/50-cronos-theme.conf"
   mkdir -p "$HIDDEN_TARGET" "$HIDDEN_CONFIG"
   cp -R "$THEME/." "$HIDDEN_TARGET/"
-  printf '%s\\n' 'cronos-sddm-theme-v1' > "$HIDDEN_TARGET/.cronos-managed"
-  printf '[Theme]\\nCurrent=cronos\\nCursorTheme=Vimix-cursors\\nCursorSize=24\\n' > "$HIDDEN_DROPIN"
+  printf '%s\n' 'cronos-sddm-theme-v1' > "$HIDDEN_TARGET/.cronos-managed"
+  printf '[Theme]\nCurrent=cronos\nCursorTheme=Vimix-cursors\nCursorSize=24\n' > "$HIDDEN_DROPIN"
   if [[ "$ROOT_TEST_MODE" == "sudo" ]]; then
     sudo -n chown -R root:root "$HIDDEN_ROOT"
     sudo -n chmod 0700 "$HIDDEN_CONFIG"
@@ -288,7 +288,7 @@ if [[ "$ROOT_TEST_MODE" != "none" ]]; then
       fail "theme setup modified inaccessible SDDM permissions instead of deferring to access repair"
     pass "root apply preserves a canonical Cronos drop-in hidden by root-only directory permissions"
   else
-    printf 'SKIP: passwordless sudo is unavailable; inaccessible-config apply case deferred.\\n'
+    printf 'SKIP: passwordless sudo is unavailable; inaccessible-config apply case deferred.\n'
   fi
 else
   printf 'SKIP: neither user namespaces nor passwordless sudo is available; root-only SDDM apply remains an install-time acceptance gate.\n'

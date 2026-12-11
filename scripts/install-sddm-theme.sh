@@ -115,7 +115,7 @@ config_already_installed=0
 verify_managed_config() {
   [[ -f "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || return 1
   [[ "$(stat -c '%u' -- "$CONFIG_FILE")" == "0" ]] || return 1
-  cmp -s "$CONFIG_FILE" <(printf '[Theme]\\nCurrent=cronos\\nCursorTheme=Vimix-cursors\\nCursorSize=24\\n')
+  cmp -s "$CONFIG_FILE" <(printf '[Theme]\nCurrent=cronos\nCursorTheme=Vimix-cursors\nCursorSize=24\n')
 }
 
 if [[ -e "$CONFIG_FILE" || -L "$CONFIG_FILE" ]]; then
@@ -236,7 +236,7 @@ fi
 if [[ "$config_already_installed" -eq 0 ]]; then
   config_temp="$(mktemp "$CONFIG_DIR/.50-cronos-theme.XXXXXXXX")" ||
     fail "could not create an SDDM configuration staging file."
-  printf '[Theme]\\nCurrent=cronos\\nCursorTheme=Vimix-cursors\\nCursorSize=24\\n' > "$config_temp"
+  printf '[Theme]\nCurrent=cronos\nCursorTheme=Vimix-cursors\nCursorSize=24\n' > "$config_temp"
   chown root:root "$config_temp"
   chmod 0644 "$config_temp"
 else
