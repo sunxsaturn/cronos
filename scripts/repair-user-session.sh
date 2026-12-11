@@ -92,16 +92,30 @@ else
   fail "the Thunar helper differs from the trusted version but is not the recognized obsolete --get build; it was preserved: $THUNAR_DEST"
 fi
 
-# Upgrade the previously deployed Cronos acceptance helper only when its
-# distinctive obsolete Xfconf --get calls and error messages are present.
-# Arbitrary user-owned helpers are never overwritten; the old copy is backed
-# up before the verified current helper is installed.
+# Upgrade a previously deployed Cronos acceptance helper only when it
+# is byte-for-byte identical to a known historical repository version, or
+# matches the narrowly identified obsolete Xfconf --get build. The exact
+# hashes establish project provenance; modified or personal helpers remain
+# untouched. Every accepted replacement is backed up first.
 ACCEPT_SOURCE="$ROOT/scripts/accept-cronos.sh"
 ACCEPT_DEST="$HOME_REAL/.local/bin/cronos-acceptance"
 [[ -f "$ACCEPT_SOURCE" && ! -L "$ACCEPT_SOURCE" ]] ||
   fail "the trusted graphical acceptance helper is missing."
 accept_parent="$(realpath -m -- "$(dirname -- "$ACCEPT_DEST")")"
 case "$accept_parent/" in "$HOME_REAL/"*) ;; *) fail "acceptance helper destination escapes HOME." ;; esac
+accept_blob_sha=""
+if [[ -f "$ACCEPT_DEST" && ! -L "$ACCEPT_DEST" ]]; then
+  accept_blob_sha="$(python3 - "$ACCEPT_DEST" <<'PY'
+import hashlib
+import pathlib
+import sys
+
+data = pathlib.Path(sys.argv[1]).read_bytes()
+header = b"blob " + str(len(data)).encode("ascii") + b"\\0"
+print(hashlib.sha1(header + data).hexdigest())
+PY
+)" || fail "could not identify the installed acceptance helper safely."
+fi
 if [[ ! -e "$ACCEPT_DEST" && ! -L "$ACCEPT_DEST" ]]; then
   replace_file "$ACCEPT_SOURCE" "$ACCEPT_DEST" 0755
   say "Installed the current Cronos graphical acceptance helper."
@@ -112,6 +126,14 @@ elif [[ "$(stat -c %u -- "$ACCEPT_DEST")" != "$(id -u)" ||
   fail "the installed acceptance helper is not user-owned and single-linked; it was preserved."
 elif cmp -s -- "$ACCEPT_SOURCE" "$ACCEPT_DEST"; then
   say "Graphical acceptance helper is already current."
+elif case " e3c73db6c771f94bac965ca74cd65af0e1789268 f83c49189ee808a31d97b60576202e6514c6b330 bef72fffe0c7e8bfa07fca3adc745da733a9812c 391bcf1312154e48e348ab803d30a911dd51dc57 ba36279fca05dd89cd411c11c22e4cc0cca54daa 5cd64eeba663196e878306f79576f7231ecff8e2 3e52fcb9f58cb9341fde549418dbb5c8b00e327f 166aae2a44453d8cd42afaa6f2394afac199e784 1cf95dc078a317d61bcf968557f414eeaeba0c3a 9cc77bc8e47430df21f2af38f24a58ba3c4d4c96 a310dbe7381e237778f856bc6b66378dc098e009 991a1d88e4c5078ff6ead17e791424062fcfe56d 860c1fd050c2c92ec6ab82e36f8b018d786f794a " in
+       *" $accept_blob_sha "*) true ;;
+       *) false ;;
+     esac; then
+  backup_file "$ACCEPT_DEST"
+  mode="$(stat -c %a -- "$ACCEPT_DEST")"
+  replace_file "$ACCEPT_SOURCE" "$ACCEPT_DEST" "$mode"
+  say "Replaced an exact historical Cronos acceptance helper after creating a private backup (Git blob $accept_blob_sha)."
 elif grep -Fq 'session_acceptance()' "$ACCEPT_DEST" &&
      grep -Fq 'xfconf-query --channel thunar --property /last-view --get' "$ACCEPT_DEST" &&
      grep -Fq 'xfconf-query --channel thunar-volman --property /automount-drives/enabled --get' "$ACCEPT_DEST" &&
@@ -121,7 +143,7 @@ elif grep -Fq 'session_acceptance()' "$ACCEPT_DEST" &&
   replace_file "$ACCEPT_SOURCE" "$ACCEPT_DEST" "$mode"
   say "Replaced the recognized stale Cronos acceptance helper after creating a private backup."
 else
-  fail "the installed acceptance helper differs from Cronos but is not the recognized obsolete Xfconf --get build; it was preserved: $ACCEPT_DEST"
+  fail "the installed acceptance helper is not a recognized historical Cronos file (Git blob $accept_blob_sha); it was preserved: $ACCEPT_DEST"
 fi
 
 # Upgrade only the obsolete Cronos portions of the DMS binding file. DMS owns

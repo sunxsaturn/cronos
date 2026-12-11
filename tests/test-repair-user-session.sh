@@ -165,6 +165,23 @@ cmp -s "$TMP/input.original" "$backup_dir/input.lua" ||
 pass "legacy DMS shortcuts are migrated with backups while personal additions are preserved"
 pass "the stale Thunar Xfconf helper is replaced only after its backup"
 pass "the stale graphical acceptance helper is replaced only after its backup"
+# A different real historical release must also be recognized by its exact
+# Git blob, not by loose filename/content heuristics.
+cp "$ROOT/tests/fixtures/legacy-acceptance-helper.sh" "$HOME_DIR/.local/bin/cronos-acceptance"
+cp "$HOME_DIR/.local/bin/cronos-acceptance" "$TMP/acceptance.historical.original"
+run_repair > "$TMP/historical.log"
+cmp -s "$ROOT/scripts/accept-cronos.sh" "$HOME_DIR/.local/bin/cronos-acceptance" ||
+  fail "an exact historical Cronos acceptance helper was not upgraded"
+historical_backup_verified=0
+while IFS= read -r candidate; do
+  if cmp -s "$TMP/acceptance.historical.original" "$candidate"; then
+    historical_backup_verified=1
+    break
+  fi
+done < <(find "$STATE/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name cronos-acceptance)
+[[ "$historical_backup_verified" == 1 ]] ||
+  fail "the exact historical acceptance helper was not backed up before replacement"
+pass "exact historical Cronos acceptance helpers are recognized, privately backed up and upgraded"
 pass "the first-login display helper and systemd unit are installed"
 
 # Simulate the owner changing the DMS toggle after the first-run default,
