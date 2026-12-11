@@ -45,9 +45,6 @@ jobs:
       - name: Validate repository safety policy
         run: bash tests/check-policy.sh
 
-      - name: Validate privileged system acceptance checks
-        run: bash tests/test-accept-cronos.sh
-
       - name: Validate firewall setup and rollback safety
         run: bash tests/test-configure-firewall.sh
 

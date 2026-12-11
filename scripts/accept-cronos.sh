@@ -105,8 +105,7 @@ system_acceptance() {
   done
   systemctl is-enabled --quiet sddm.service || fail "SDDM is not enabled."
   [[ "$(systemctl get-default)" == graphical.target ]] || fail "graphical.target is not the default."
-  sudo /usr/bin/nft list table inet cronos_filter >/dev/null 2>&1 ||
-    fail "the Cronos nftables table could not be verified with administrator privileges; it may be missing/inactive or administrator inspection was denied."
+  nft list table inet cronos_filter >/dev/null 2>&1 || fail "the Cronos nftables table is inactive."
   findmnt --verify --tab-file /etc/fstab >/dev/null 2>&1 || fail "fstab validation failed."
   STATE_BASE="$HOME/.local/state"
   if [[ -n "${XDG_STATE_HOME:-}" ]]; then STATE_BASE="$XDG_STATE_HOME"; fi
