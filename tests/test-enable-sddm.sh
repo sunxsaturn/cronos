@@ -65,16 +65,16 @@ case "$action" in
     printf 'disabled\n' > "$file.enabled"
     ;;
   set-default)
-    printf '%s\\n' "$*" >> "$MOCK_ACTIONS"
-    printf '%s\\n' "$2" > "$MOCK_DEFAULT"
+    printf '%s\n' "$*" >> "$MOCK_ACTIONS"
+    printf '%s\n' "$2" > "$MOCK_DEFAULT"
     rm -f -- "$MOCK_DEFAULT_TARGET_PATH"
     ln -s -- "/usr/lib/systemd/system/$2" "$MOCK_DEFAULT_TARGET_PATH"
     ;;
   start)
-    printf '%s\\n' "$*" >> "$MOCK_ACTIONS"
+    printf '%s\n' "$*" >> "$MOCK_ACTIONS"
     [[ "$unit" == sddm.service ]] || exit 95
     [[ "${MOCK_FAIL_SDDM_START:-0}" != 1 ]] || exit 96
-    printf 'active\\n' > "$file.active"
+    printf 'active\n' > "$file.active"
     ;;
   *) exit 94 ;;
 esac
@@ -87,14 +87,14 @@ set -Eeuo pipefail
 case "$1" in
   list-sessions)
     if [[ "${MOCK_GRAPHICAL_SESSION:-0}" == 1 ]]; then
-      printf '7 %s cronos-user seat0 tty1\\n' "$MOCK_SESSION_UID"
+      printf '7 %s cronos-user seat0 tty1\n' "$MOCK_SESSION_UID"
     fi
     ;;
   show-session)
     [[ "$2" == 7 ]] || exit 97
     case "$3" in
-      --property=Type) printf 'wayland\\n' ;;
-      --property=Active) printf 'yes\\n' ;;
+      --property=Type) printf 'wayland\n' ;;
+      --property=Active) printf 'yes\n' ;;
       *) exit 98 ;;
     esac
     ;;
