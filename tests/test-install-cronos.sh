@@ -32,6 +32,14 @@ if [[ "$(basename "$0")" == "configure-timeshift.sh" ]]; then
     "${CRONOS_TIMESHIFT_DEFAULT_CONFIG-unset}" \
     "${CRONOS_TIMESHIFT_ROOT_PATH-unset}" >> "${CRONOS_TEST_LOG:?}"
 fi
+if [[ "$(basename "$0")" == "install-sddm-theme.sh" && " $* " == *" --apply "* ]]; then
+  mkdir -p -- "$(dirname -- "${CRONOS_INSTALLER_SDDM_CONFIG:?}")" "${CRONOS_INSTALLER_SDDM_THEME:?}"
+  printf '[Theme]\\nCurrent=cronos\\n' > "$CRONOS_INSTALLER_SDDM_CONFIG"
+  printf 'cronos-sddm-theme-v1\\n' > "$CRONOS_INSTALLER_SDDM_THEME/.cronos-managed"
+  for file in Main.qml theme.conf metadata.desktop background.svg; do
+    : > "$CRONOS_INSTALLER_SDDM_THEME/$file"
+  done
+fi
 if [[ "${CRONOS_TEST_FAIL_STAGE:-}" == "$(basename "$0")" && " $* " == *" --apply "* ]]; then
   exit 42
 fi
@@ -65,12 +73,17 @@ bash -c "$2"
 MOCK
 chmod +x "$BIN/su"
 
+SDDM_FIXTURE="$HOME_DIR/sddm"
+SDDM_FIXTURE_THEME="$SDDM_FIXTURE/themes/cronos"
+SDDM_FIXTURE_CONFIG="$SDDM_FIXTURE/etc/sddm.conf.d/50-cronos-theme.conf"
 BASE_ENV=(
   "HOME=$HOME_DIR"
   "XDG_STATE_HOME=$HOME_DIR/.local/state"
   "PATH=$BIN:$PATH"
   "CRONOS_INSTALLER_TEST_MODE=1"
   "CRONOS_TEST_LOG=$LOG"
+  "CRONOS_INSTALLER_SDDM_THEME=$SDDM_FIXTURE_THEME"
+  "CRONOS_INSTALLER_SDDM_CONFIG=$SDDM_FIXTURE_CONFIG"
 )
 
 env "${BASE_ENV[@]}" bash "$REPO/scripts/install-cronos.sh" --dry-run > "$TMP/dry-run.log"
@@ -168,6 +181,28 @@ sddm_enable_line="$(grep -n 'CALL:enable-sddm.sh:--apply --yes' "$LOG" | tail -n
 [[ "$((sddm_preview_line - sddm_access_line))" -le 2 ]] ||
   fail "SDDM permission repair was not immediately before the enablement preview"
 pass "SDDM directory and drop-in accessibility is repaired immediately before enablement preview"
+
+# A user-home completion marker may survive an Arch reinstall while the
+# system-owned SDDM files are lost. The installer must detect and restore them.
+[[ -f "$SDDM_FIXTURE_CONFIG" && -f "$SDDM_FIXTURE_THEME/.cronos-managed" ]] ||
+  fail "the successful SDDM stage did not create its managed fixture"
+rm -f -- "$SDDM_FIXTURE_CONFIG"
+: > "$LOG"
+env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
+  bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/stale-sddm-marker.log"
+grep -Fq 'Discarded a stale SDDM theme completion marker' "$TMP/stale-sddm-marker.log" ||
+  fail "a stale SDDM theme marker was not invalidated"
+grep -Fq 'CALL:install-sddm-theme.sh:--dry-run' "$LOG" ||
+  fail "missing SDDM files were not included in the preflight preview"
+grep -Fq 'CALL:install-sddm-theme.sh:--apply --yes' "$LOG" ||
+  fail "the missing SDDM theme was not restored during resume"
+grep -Fq 'CALL:enable-sddm.sh:--dry-run' "$LOG" ||
+  fail "SDDM enablement was not revalidated after theme restoration"
+[[ -f "$SDDM_FIXTURE_CONFIG" && -f "$SDDM_FIXTURE_THEME/.cronos-managed" ]] ||
+  fail "the SDDM theme/configuration was not restored"
+pass "stale SDDM completion markers are detected and the missing theme is safely reinstalled"
+
+
 
 repair_line="$(grep -n 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" | tail -n 1 | cut -d: -f1)"
 [[ -n "$repair_line" && "$repair_line" == "$last_apply" ]] ||

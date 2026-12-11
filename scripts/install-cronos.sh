@@ -127,6 +127,34 @@ is_done() {
   return 0
 }
 
+# Completion markers can outlive a reinstallation when HOME is kept on a
+# separate partition. Never trust the SDDM stage marker without verifying the
+# exact managed theme and drop-in that the marker is meant to represent.
+SDDM_THEME_DIR="${CRONOS_INSTALLER_SDDM_THEME:-/usr/share/sddm/themes/cronos}"
+SDDM_THEME_CONFIG="${CRONOS_INSTALLER_SDDM_CONFIG:-/etc/sddm.conf.d/50-cronos-theme.conf}"
+if [[ "$TEST_MODE" != "1" ]]; then
+  [[ "$SDDM_THEME_DIR" == "/usr/share/sddm/themes/cronos" &&
+     "$SDDM_THEME_CONFIG" == "/etc/sddm.conf.d/50-cronos-theme.conf" ]] ||
+    fail "production SDDM verification paths are fixed."
+fi
+
+sddm_theme_is_installed() {
+  local file
+  [[ -d "$SDDM_THEME_DIR" && ! -L "$SDDM_THEME_DIR" ]] || return 1
+  [[ -f "$SDDM_THEME_DIR/.cronos-managed" && ! -L "$SDDM_THEME_DIR/.cronos-managed" ]] || return 1
+  grep -Fqx 'cronos-sddm-theme-v1' "$SDDM_THEME_DIR/.cronos-managed" || return 1
+  for file in Main.qml theme.conf metadata.desktop background.svg; do
+    [[ -f "$SDDM_THEME_DIR/$file" && ! -L "$SDDM_THEME_DIR/$file" ]] || return 1
+  done
+  [[ -f "$SDDM_THEME_CONFIG" && ! -L "$SDDM_THEME_CONFIG" && -r "$SDDM_THEME_CONFIG" ]] || return 1
+  grep -Fqx '[Theme]' "$SDDM_THEME_CONFIG" &&
+    grep -Fqx 'Current=cronos' "$SDDM_THEME_CONFIG"
+}
+
+sddm_theme_stage_done() {
+  sddm_theme_is_installed
+}
+
 if is_done complete && [[ "$MODE" == "dry-run" ]]; then
   say "the installer already has a complete-stage marker; dry-run makes no changes."
   exit 0
@@ -173,13 +201,18 @@ preview_remaining() {
   for entry in "${steps[@]}"; do
     key="${entry%%:*}"
     script="${entry#*:}"
-    is_done "$key" && continue
+    if [[ "$key" == "sddm-theme" ]]; then
+      sddm_theme_stage_done && continue
+    else
+      is_done "$key" && continue
+    fi
     run_preview "$script" --dry-run
   done
-  if ! is_done sddm-enable && ! is_done sddm-theme; then
-    say "SDDM enablement preview will run after its Cronos theme is installed."
-  elif ! is_done sddm-enable; then
+  if sddm_theme_is_installed; then
+    # Check the final SDDM state even when an old completion marker exists.
     run_preview enable-sddm.sh --dry-run
+  else
+    say "SDDM enablement preview is deferred until the Cronos theme and configuration are installed."
   fi
 }
 
@@ -257,6 +290,26 @@ mark_done() {
 run_root_stage() {
   local key="$1" script="$2"
   shift 2
+  if [[ "$key" == "sddm-theme" ]]; then
+    if sddm_theme_is_installed; then
+      if ! is_done sddm-theme; then
+        mark_done sddm-theme
+        say "Verified the existing managed SDDM theme and recorded its completion."
+      else
+        say "SKIP verified completed stage: sddm-theme"
+      fi
+      return 0
+    fi
+    # A stale marker must not suppress restoration after a root reinstall.
+    if is_done sddm-theme; then
+      rm -- "$MARKER_DIR/sddm-theme.done"
+      say "Discarded a stale SDDM theme completion marker; the managed theme/configuration is missing."
+    fi
+    if is_done sddm-enable; then
+      rm -- "$MARKER_DIR/sddm-enable.done"
+      say "Discarded the dependent SDDM enablement marker so it will be revalidated after theme repair."
+    fi
+  fi
   if is_done "$key"; then
     say "SKIP completed stage: $key"
     return 0
