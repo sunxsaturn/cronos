@@ -133,6 +133,8 @@ grep -Fq 'sensitivity = 0.25' "$CONFIG/hypr/dms/input.lua" ||
   fail "the user's mouse sensitivity was not preserved"
 [[ -f "$STATE/cronos/focus-follows-mouse-default.done" ]] ||
   fail "the one-time focus default marker was not recorded"
+grep -Fqx 'focus-follows-mouse-default-v2' "$STATE/cronos/focus-follows-mouse-default.done" ||
+  fail "the session repair stage did not write the versioned focus marker"
 cmp -s "$ROOT/scripts/configure-thunar.sh" "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" ||
   fail "the stale Thunar helper was not upgraded to the trusted current source"
 cmp -s "$ROOT/scripts/accept-cronos.sh" "$HOME_DIR/.local/bin/cronos-acceptance" ||

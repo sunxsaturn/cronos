@@ -215,6 +215,13 @@ def main() -> None:
 
     marker_text, marker_info = read_text(marker, "focus preference marker", uid)
     marker_version = marker_text.strip() if marker_text is not None else None
+    # repair-user-session from earlier Cronos revisions wrote a zero-byte
+    # marker only after successfully applying the complete input defaults.
+    # Treat that legacy marker as v2: preserve any subsequent DMS GUI choices
+    # and migrate only its on-disk format.
+    legacy_empty_marker = marker_text is not None and not marker_version
+    if legacy_empty_marker:
+        marker_version = "focus-follows-mouse-default-v2"
     known_markers = {
         "focus-follows-mouse-default-v1",
         "focus-follows-mouse-default-v2",
@@ -225,6 +232,7 @@ def main() -> None:
     # the requested US-International dead-key keyboard layout. v2 protects
     # later choices made through DMS Settings across maintenance installs.
     apply_defaults = marker_version != "focus-follows-mouse-default-v2"
+    write_marker = apply_defaults or legacy_empty_marker
 
     old_input, input_info = read_text(input_config, "DMS input configuration", uid)
     if old_input is None or not old_input.strip():
@@ -264,7 +272,7 @@ def main() -> None:
     if new_main != main_text:
         changes.append((main_config, new_main.encode("utf-8"),
                         stat.S_IMODE(main_info.st_mode), main_text.encode("utf-8")))
-    if apply_defaults:
+    if write_marker:
         changes.append((
             marker,
             b"focus-follows-mouse-default-v2\n",
@@ -295,7 +303,7 @@ def main() -> None:
 
     changed_paths: list[Path] = []
     try:
-        if apply_defaults:
+        if write_marker:
             current_marker, _current_info = read_text(marker, "focus preference marker", uid)
             if current_marker != marker_text:
                 fail("the focus marker changed during migration; it was preserved.")
@@ -328,6 +336,8 @@ def main() -> None:
     print('Verified exactly one active require("dms.input") and require("dms.windowrules") in hyprland.lua.')
     if apply_defaults:
         print("Recorded input-default migration v2; later DMS GUI choices will be preserved.")
+    elif legacy_empty_marker:
+        print("Upgraded the legacy empty marker to v2 without changing existing DMS input preferences.")
     if backup_dir is not None:
         print(f"Private rollback copies: {backup_dir}")
 

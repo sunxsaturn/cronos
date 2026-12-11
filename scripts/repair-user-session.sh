@@ -244,7 +244,14 @@ else
     replace_file "$FOCUS_SOURCE" "$FOCUS_DEST" 0644
     say "Installed DMS input defaults with focus-follows-mouse enabled."
   fi
-  install -m 0600 /dev/null "$FOCUS_MARKER"
+  focus_marker_tmp="$(mktemp "$STATE_ROOT/.focus-follows-mouse.XXXXXXXX")" ||
+    fail "could not stage the focus preference marker."
+  printf '%s\n' 'focus-follows-mouse-default-v2' > "$focus_marker_tmp"
+  chmod 0600 -- "$focus_marker_tmp"
+  if ! mv -fT -- "$focus_marker_tmp" "$FOCUS_MARKER"; then
+    rm -f -- "$focus_marker_tmp"
+    fail "could not record the focus preference marker."
+  fi
 fi
 
 # Deploy the one-time monitor selector and unit. They only apply the preferred

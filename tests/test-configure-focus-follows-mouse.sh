@@ -127,3 +127,37 @@ grep -Fq 'kb_layout = "us"' "$UPGRADE_CONFIG/hypr/dms/input.lua" || fail "v1 mig
 grep -Fq 'kb_variant = "intl"' "$UPGRADE_CONFIG/hypr/dms/input.lua" || fail "v1 migration did not select US-International dead keys"
 grep -Fqx 'focus-follows-mouse-default-v2' "$UPGRADE_STATE/cronos/focus-follows-mouse-default.done" || fail "v1 marker was not upgraded to v2"
 pass "old v1 installations migrate to US-International input defaults once"
+
+
+# Migrate the zero-byte marker emitted by older repair-user-session versions.
+# The preceding stage had already applied defaults, so preserve later GUI choices.
+LEGACY_HOME="$TMP/legacy-empty-home"
+LEGACY_CONFIG="$LEGACY_HOME/.config"
+LEGACY_STATE="$LEGACY_HOME/.local/state"
+mkdir -p "$LEGACY_CONFIG/hypr/dms" "$LEGACY_STATE/cronos"
+cat > "$LEGACY_CONFIG/hypr/hyprland.lua" <<'LUA'
+hl.config({ input = { follow_mouse = 0 } })
+require("dms.binds")
+LUA
+cat > "$LEGACY_CONFIG/hypr/dms/input.lua" <<'LUA'
+hl.config({
+    input = {
+        follow_mouse = 0,
+        mouse_refocus = false,
+        kb_layout = "br",
+        kb_variant = "",
+        sensitivity = 0.25,
+    },
+})
+LUA
+: > "$LEGACY_STATE/cronos/focus-follows-mouse-default.done"
+cp "$LEGACY_CONFIG/hypr/dms/input.lua" "$TMP/legacy-empty-input.original"
+HOME="$LEGACY_HOME" XDG_CONFIG_HOME="$LEGACY_CONFIG" XDG_STATE_HOME="$LEGACY_STATE" \
+  CRONOS_INSTALLER_APPROVED=1 python3 "$SCRIPT" --apply --yes > "$TMP/legacy-empty.log"
+cmp -s "$TMP/legacy-empty-input.original" "$LEGACY_CONFIG/hypr/dms/input.lua" ||
+  fail "upgrading the legacy empty marker overwrote existing DMS GUI input choices"
+grep -Fqx 'focus-follows-mouse-default-v2' "$LEGACY_STATE/cronos/focus-follows-mouse-default.done" ||
+  fail "the legacy empty marker was not upgraded to v2"
+grep -Fqx 'require("dms.input")' "$LEGACY_CONFIG/hypr/hyprland.lua" ||
+  fail "the legacy empty marker migration did not restore the DMS input include"
+pass "legacy zero-byte markers migrate safely without overwriting DMS GUI choices"
