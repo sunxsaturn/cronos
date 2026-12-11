@@ -459,7 +459,13 @@ run_user_stage user-config deploy-user-config.sh --apply --yes
 # exists; the deployment helper only fills missing/empty files and preserves
 # non-empty files and symlinks.
 run_user_maintenance deploy-user-config.sh --apply --yes
-run_user_stage dms-session configure-dms-session.sh
+if is_done dms-session; then
+  # A prior release could have deployed DMS's standalone "dms run" hook.
+  # Reconcile the session startup even when its original stage marker exists.
+  run_user_maintenance configure-dms-session.sh
+else
+  run_user_stage dms-session configure-dms-session.sh
+fi
 run_graphical_session_recovery
 run_user_stage flatpak install-flatpak-fallbacks.sh --apply --yes
 run_root_stage sddm-enable enable-sddm.sh --apply --yes
