@@ -154,9 +154,14 @@ pass "system acceptance passes, but completion is deferred until the first graph
 # Force the su-only escalation route. The invoking desktop user's numeric
 # identity must reach root helpers, especially the filesystem mount planner.
 SU_HOME="$TMP/su-home"
+SU_FIXTURE="$SU_HOME/sddm"
+SU_FIXTURE_THEME="$SU_FIXTURE/themes/cronos"
+SU_FIXTURE_CONFIG="$SU_FIXTURE/etc/sddm.conf.d/50-cronos-theme.conf"
 mkdir -p "$SU_HOME"
 env "HOME=$SU_HOME" "XDG_STATE_HOME=$SU_HOME/.local/state" "PATH=$BIN:$PATH" \
   "CRONOS_INSTALLER_TEST_MODE=1" "CRONOS_TEST_LOG=$TMP/su-calls.log" \
+  "CRONOS_INSTALLER_SDDM_THEME=$SU_FIXTURE_THEME" \
+  "CRONOS_INSTALLER_SDDM_CONFIG=$SU_FIXTURE_CONFIG" \
   "CRONOS_TEST_SUDO_UNAVAILABLE=1" "CRONOS_INSTALLER_APPROVED=1" \
   bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/su-resume.log"
 desktop_user="$(id -un)"
