@@ -7,6 +7,8 @@ hl.window_rule({
     fullscreen = false,
     maximize = false,
     tile = true,
+    -- Ignore Kitty's own fullscreen/maximize requests on every new OS window.
+    suppress_event = "fullscreen maximize",
 })
 
 hl.window_rule({
