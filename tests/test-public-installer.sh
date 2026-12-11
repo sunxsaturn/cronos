@@ -19,7 +19,7 @@ set -Eeuo pipefail
 [[ "$#" -eq 2 && "$1" == "--apply" && "$2" == "--yes" ]] || exit 87
 [[ "${CRONOS_INSTALLER_APPROVED:-0}" == "1" ]] || exit 88
 [[ -t 0 && -t 1 ]] || exit 89
-[[ "$CRONOS_SOURCE_REVISION" == "$CRONOS_PUBLIC_TEST_EXPECTED_SHA" ]] || exit 89
+[[ "$CRONOS_SOURCE_REVISION" == "$CRONOS_PUBLIC_TEST_EXPECTED_SHA" || "$CRONOS_SOURCE_REVISION" == "$CRONOS_PUBLIC_TEST_MAIN_SHA" ]] || exit 89
 REVISION_PATH="$(/usr/bin/dirname "$0")/../.cronos-source-revision"
 [[ -f "$REVISION_PATH" && ! -L "$REVISION_PATH" ]] || exit 90
 [[ "$(<"$REVISION_PATH")" == "$CRONOS_SOURCE_REVISION" ]] || exit 91
@@ -53,11 +53,17 @@ JSON
   https://codeload.github.com/sunxsaturn/cronos/tar.gz/$CRONOS_PUBLIC_TEST_EXPECTED_SHA)
     cp -- "$CRONOS_PUBLIC_TEST_ARCHIVE" "$output"
     ;;
+  https://codeload.github.com/sunxsaturn/cronos/tar.gz/$CRONOS_PUBLIC_TEST_MAIN_SHA)
+    cp -- "$CRONOS_PUBLIC_TEST_MAIN_ARCHIVE" "$output"
+    ;;
   *) printf 'unexpected URL: %s\n' "$url" >&2; exit 23 ;;
 esac
 MOCK
 chmod +x "$BIN/curl"
 tar -czf "$ARCHIVE" -C "$TMP" "cronos-$EXPECTED_SHA"
+mkdir -p "$TMP/cronos-$MAIN_SHA"
+cp -a "$MOCK_REPO/." "$TMP/cronos-$MAIN_SHA/"
+tar -czf "$TMP/cronos-main-test.tar.gz" -C "$TMP" "cronos-$MAIN_SHA"
 export PATH="$BIN:$PATH"
 export HOME="$TMP/home"
 unset XDG_STATE_HOME || true
@@ -144,6 +150,30 @@ grep -Fq "commits/main" "$REQUESTS" || fail "resume did not verify whether a new
 grep -Fq "codeload.github.com/sunxsaturn/cronos/tar.gz/$EXPECTED_SHA" "$REQUESTS" ||
   fail "resume did not download the original immutable source archive"
 pass "resume automatically reuses the original SHA after main advances"
+
+# A newer verified revision may safely repair a system whose install stages
+# already completed. Known markers are preserved; unknown markers still fail.
+mkdir -p "$HOME/.local/state/cronos/installer/completed"
+for marker in packages timeshift-config pre-desktop-snapshot base-services storage firewall sddm-theme user-config dms-session flatpak sddm-enable complete; do
+  : > "$HOME/.local/state/cronos/installer/completed/$marker.done"
+done
+export CRONOS_PUBLIC_TEST_MAIN_SHA="$MAIN_SHA"
+: > "$REQUESTS"
+run_in_pty 0 > "$TMP/migration.out" 2>&1 || {
+  cat "$TMP/migration.out" >&2
+  fail "migration with completed system stages was refused"
+}
+grep -Fq "All recognized completed stages will be preserved and skipped" "$TMP/migration.out" ||
+  fail "stage-preserving migration was not reported"
+grep -Fq "codeload.github.com/sunxsaturn/cronos/tar.gz/$MAIN_SHA" "$REQUESTS" ||
+  fail "new immutable source archive was not retrieved"
+[[ "$(<"$HOME/.local/state/cronos/installer/source-revision")" == "$MAIN_SHA" ]] ||
+  fail "the verified revision was not recorded after migration"
+for marker in packages timeshift-config pre-desktop-snapshot base-services storage firewall sddm-theme user-config dms-session flatpak sddm-enable complete; do
+  [[ -f "$HOME/.local/state/cronos/installer/completed/$marker.done" ]] ||
+    fail "completed stage marker was deleted during migration: $marker"
+done
+pass "existing install stages remain intact while a verified newer revision can run targeted recovery"
 
 # Exercise the install.sh-owned bootstrap with tar and Python absent from PATH.
 MINIMAL_BIN="$TMP/minimal-bin"
