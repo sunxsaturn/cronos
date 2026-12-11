@@ -28,6 +28,41 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: bash scripts/migrate-legacy-runtime-marker.sh
 
+      - name: Diagnose the previous live Hyprland acceptance failure
+        run: |
+          set +e
+          STATE="$HOME/.local/state/cronos"
+          printf '%s\\n' '--- Previous graphical acceptance failure ---'
+          LOG="$STATE/acceptance/acceptance.log"
+          if [[ -r "$LOG" ]]; then
+            grep -E 'cronos acceptance: FAIL:|Hyprland reported configuration errors:|configerrors failed:' "$LOG" | tail -n 12
+          else
+            printf '%s\\n' 'No readable Cronos acceptance log was found.'
+          fi
+          printf '%s\\n' '--- Failed acceptance service journal ---'
+          journalctl --user -u cronos-acceptance-session.service --no-pager -n 100 2>/dev/null |
+            grep -E 'cronos acceptance: FAIL:|Hyprland reported configuration errors:|configerrors failed:|error:|Error:' |
+            tail -n 20
+          printf '%s\\n' '--- Active Hyprland configuration errors ---'
+          while IFS='=' read -r key value; do
+            case "$key" in
+              WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR)
+                printf -v "$key" '%s' "$value"
+                export "$key"
+                ;;
+            esac
+          done < <(systemctl --user show-environment 2>/dev/null)
+          if command -v hyprctl >/dev/null 2>&1; then
+            hyprctl configerrors 2>&1
+            printf 'hyprctl configerrors exit status: %s\\n' "$?"
+          else
+            printf '%s\\n' 'hyprctl is unavailable to the runner.'
+          fi
+          printf '%s\\n' '--- DMS input include (focus migration) ---'
+          if [[ -r "$HOME/.config/hypr/dms/input.lua" ]]; then
+            sed -n '1,80p' "$HOME/.config/hypr/dms/input.lua"
+          fi
+
       - name: Validate Bash and Python syntax
         run: |
           set -Eeuo pipefail
