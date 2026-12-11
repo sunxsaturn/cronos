@@ -92,6 +92,38 @@ else
   fail "the Thunar helper differs from the trusted version but is not the recognized obsolete --get build; it was preserved: $THUNAR_DEST"
 fi
 
+# Upgrade the previously deployed Cronos acceptance helper only when its
+# distinctive obsolete Xfconf --get calls and error messages are present.
+# Arbitrary user-owned helpers are never overwritten; the old copy is backed
+# up before the verified current helper is installed.
+ACCEPT_SOURCE="$ROOT/scripts/accept-cronos.sh"
+ACCEPT_DEST="$HOME_REAL/.local/bin/cronos-acceptance"
+[[ -f "$ACCEPT_SOURCE" && ! -L "$ACCEPT_SOURCE" ]] ||
+  fail "the trusted graphical acceptance helper is missing."
+accept_parent="$(realpath -m -- "$(dirname -- "$ACCEPT_DEST")")"
+case "$accept_parent/" in "$HOME_REAL/"*) ;; *) fail "acceptance helper destination escapes HOME." ;; esac
+if [[ ! -e "$ACCEPT_DEST" && ! -L "$ACCEPT_DEST" ]]; then
+  replace_file "$ACCEPT_SOURCE" "$ACCEPT_DEST" 0755
+  say "Installed the current Cronos graphical acceptance helper."
+elif [[ -L "$ACCEPT_DEST" || ! -f "$ACCEPT_DEST" ]]; then
+  fail "the installed acceptance helper is not a regular file; it was preserved."
+elif [[ "$(stat -c %u -- "$ACCEPT_DEST")" != "$(id -u)" ||
+        "$(stat -c %h -- "$ACCEPT_DEST")" != 1 ]]; then
+  fail "the installed acceptance helper is not user-owned and single-linked; it was preserved."
+elif cmp -s -- "$ACCEPT_SOURCE" "$ACCEPT_DEST"; then
+  say "Graphical acceptance helper is already current."
+elif grep -Fq 'session_acceptance()' "$ACCEPT_DEST" &&
+     grep -Fq 'xfconf-query --channel thunar --property /last-view --get' "$ACCEPT_DEST" &&
+     grep -Fq 'xfconf-query --channel thunar-volman --property /automount-drives/enabled --get' "$ACCEPT_DEST" &&
+     grep -Fq 'Thunar Xfconf preferences are unavailable.' "$ACCEPT_DEST"; then
+  backup_file "$ACCEPT_DEST"
+  mode="$(stat -c %a -- "$ACCEPT_DEST")"
+  replace_file "$ACCEPT_SOURCE" "$ACCEPT_DEST" "$mode"
+  say "Replaced the recognized stale Cronos acceptance helper after creating a private backup."
+else
+  fail "the installed acceptance helper differs from Cronos but is not the recognized obsolete Xfconf --get build; it was preserved: $ACCEPT_DEST"
+fi
+
 # Upgrade only the obsolete Cronos portions of the DMS binding file. DMS owns
 # Super+Return and Super+Q; retain all unrelated personal shortcuts.
 MIGRATOR="$ROOT/scripts/migrate-user-bindings.py"

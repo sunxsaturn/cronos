@@ -41,6 +41,19 @@ OLD
 chmod 0755 "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh"
 cp "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" "$TMP/thunar.original"
 
+
+cat > "$HOME_DIR/.local/bin/cronos-acceptance" <<'OLD_ACCEPTANCE'
+#!/usr/bin/env bash
+session_acceptance() {
+  view="$(xfconf-query --channel thunar --property /last-view --get 2>/dev/null)" ||
+    fail "Thunar Xfconf preferences are unavailable."
+  automount="$(xfconf-query --channel thunar-volman --property /automount-drives/enabled --get 2>/dev/null)" ||
+    fail "Thunar Xfconf preferences are unavailable."
+}
+OLD_ACCEPTANCE
+chmod 0755 "$HOME_DIR/.local/bin/cronos-acceptance"
+cp "$HOME_DIR/.local/bin/cronos-acceptance" "$TMP/acceptance.original"
+
 cat > "$CONFIG/hypr/dms/input.lua" <<'INPUT'
 -- The comment's text must not be treated as a Lua setting: follow_mouse = 0.
 hl.config({
@@ -122,6 +135,13 @@ grep -Fq 'sensitivity = 0.25' "$CONFIG/hypr/dms/input.lua" ||
   fail "the one-time focus default marker was not recorded"
 cmp -s "$ROOT/scripts/configure-thunar.sh" "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" ||
   fail "the stale Thunar helper was not upgraded to the trusted current source"
+cmp -s "$ROOT/scripts/accept-cronos.sh" "$HOME_DIR/.local/bin/cronos-acceptance" ||
+  fail "the stale graphical acceptance helper was not upgraded to the trusted current source"
+grep -Fq 'read_xfconf_property()' "$HOME_DIR/.local/bin/cronos-acceptance" ||
+  fail "the installed graphical acceptance helper does not contain the current Xfconf retry"
+if grep -Fq -- '/last-view --get' "$HOME_DIR/.local/bin/cronos-acceptance"; then
+  fail "the installed graphical acceptance helper still uses unsupported Xfconf --get syntax"
+fi
 if grep -Eiq '^[[:space:]]*"?(\$XFCONF_BIN|xfconf-query)"?[[:space:]].*--get(-type)?([[:space:]]|$)' "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh"; then
   fail "the current Thunar helper still invokes the obsolete option"
 fi
@@ -138,10 +158,13 @@ cmp -s "$TMP/binds.original" "$backup_dir/binds-user.lua" ||
   fail "the pre-migration keybindings were not backed up byte-for-byte"
 cmp -s "$TMP/thunar.original" "$backup_dir/configure-thunar.sh" ||
   fail "the previous Thunar helper was not backed up byte-for-byte"
+cmp -s "$TMP/acceptance.original" "$backup_dir/cronos-acceptance" ||
+  fail "the stale graphical acceptance helper was not backed up byte-for-byte"
 cmp -s "$TMP/input.original" "$backup_dir/input.lua" ||
   fail "the original DMS input preferences were not backed up byte-for-byte"
 pass "legacy DMS shortcuts are migrated with backups while personal additions are preserved"
 pass "the stale Thunar Xfconf helper is replaced only after its backup"
+pass "the stale graphical acceptance helper is replaced only after its backup"
 pass "the first-login display helper and systemd unit are installed"
 
 # Simulate the owner changing the DMS toggle after the first-run default,

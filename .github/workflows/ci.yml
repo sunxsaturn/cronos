@@ -28,74 +28,6 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: bash scripts/migrate-legacy-runtime-marker.sh
 
-      - name: Diagnose the latest live graphical acceptance failure
-        run: |
-          set +e
-          STATE="$HOME/.local/state/cronos"
-          printf '%s\n' '--- Latest complete graphical acceptance log ---'
-          if [[ -r "$STATE/acceptance/acceptance.log" ]]; then
-            tail -n 100 "$STATE/acceptance/acceptance.log"
-          else
-            printf '%s\n' 'No readable graphical acceptance log.'
-          fi
-          printf '%s\n' '--- Current graphical acceptance unit state ---'
-          systemctl --user show cronos-acceptance-session.service cronos-thunar-setup.service cronos-display-setup.service cronos-dms-safety-defaults.service --property=Id --property=Result --property=ExecMainStatus --property=ActiveState --property=SubState --no-pager 2>&1
-          printf '%s\n' '--- Current-boot acceptance journal (unfiltered) ---'
-          journalctl --user -b -u cronos-acceptance-session.service --no-pager -n 100 2>&1
-          printf '%s\n' '--- Current-boot Thunar journal (unfiltered) ---'
-          journalctl --user -b -u cronos-thunar-setup.service --no-pager -n 70 2>&1
-          printf '%s\n' '--- User manager Wayland and Hyprland environment ---'
-          systemctl --user show-environment 2>/dev/null | grep -E '^(WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)='
-          printf '%s\n' '--- Runner process and active logind sessions ---'
-          loginctl list-sessions --no-legend 2>&1
-          loginctl show-user "$(id -un)" --property=Sessions --property=Linger --no-pager 2>&1
-          printf '%s\n' '--- Hyprland instances ---'
-          hyprctl instances 2>&1
-          printf 'hyprctl instances exit status: %s\n' "$?"
-          printf '%s\n' '--- Hyprland config errors for default IPC target ---'
-          hyprctl configerrors 2>&1
-          printf 'hyprctl configerrors exit status: %s\n' "$?"
-          printf '%s\n' '--- Runtime Hyprland sockets ---'
-          find "/run/user/$(id -u)/hypr" -maxdepth 3 -type s -printf '%p\n' 2>/dev/null
-          printf '%s\n' '--- Relevant DMS service journal ---'
-          journalctl --user -b -u dms.service --no-pager -n 50 2>&1
-          printf '%s\n' '--- End live graphical diagnostics ---'
-
-      - name: Compare and execute the installed and trusted graphical acceptance helpers
-        run: |
-          set +e
-          while IFS='=' read -r key value; do
-            case "$key" in
-              WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
-                printf -v "$key" '%s' "$value"
-                export "$key"
-                ;;
-            esac
-          done < <(systemctl --user show-environment 2>/dev/null)
-          printf '%s\n' '--- Active session environment ---'
-          printf 'WAYLAND_DISPLAY=%s\nHYPRLAND_INSTANCE_SIGNATURE=%s\nXDG_RUNTIME_DIR=%s\n' \
-            "\${WAYLAND_DISPLAY:-}" "\${HYPRLAND_INSTANCE_SIGNATURE:-}" "\${XDG_RUNTIME_DIR:-}"
-          printf '%s\n' '--- Installed acceptance helper identity ---'
-          stat -c 'path=%n owner=%U mode=%a bytes=%s' "$HOME/.local/bin/cronos-acceptance" 2>&1
-          sha256sum "$HOME/.local/bin/cronos-acceptance" "$GITHUB_WORKSPACE/scripts/accept-cronos.sh" 2>&1
-          if cmp -s "$HOME/.local/bin/cronos-acceptance" "$GITHUB_WORKSPACE/scripts/accept-cronos.sh"; then
-            printf '%s\n' 'Installed helper exactly matches trusted source.'
-          else
-            printf '%s\n' 'Installed helper DIFFERS from trusted source (first 100 diff lines):'
-            diff -u "$GITHUB_WORKSPACE/scripts/accept-cronos.sh" "$HOME/.local/bin/cronos-acceptance" 2>&1 | head -n 100
-          fi
-          printf '%s\n' '--- Run installed session acceptance helper ---'
-          "$HOME/.local/bin/cronos-acceptance" --session
-          installed_status=$?
-          printf 'Installed acceptance exit status: %s\n' "$installed_status"
-          printf '%s\n' '--- Run trusted source session acceptance helper ---'
-          bash "$GITHUB_WORKSPACE/scripts/accept-cronos.sh" --session
-          trusted_status=$?
-          printf 'Trusted-source acceptance exit status: %s\n' "$trusted_status"
-          printf '%s\n' '--- Acceptance service status after direct checks ---'
-          systemctl --user show cronos-acceptance-session.service --property=Result --property=ExecMainStatus --property=ActiveState --no-pager 2>&1
-          printf '%s\n' '--- End direct acceptance comparison ---'
-
       - name: Validate Bash and Python syntax
         run: |
           set -Eeuo pipefail
@@ -170,3 +102,35 @@ jobs:
 
       - name: Validate one-command bootstrap wrapper
         run: bash tests/test-bootstrap-wrapper.sh
+
+      - name: Repair stale installed acceptance helper and verify the live desktop
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -Eeuo pipefail
+          MARKER="$HOME/.local/state/cronos/acceptance/legacy-helper-recovered.done"
+          if [[ -f "$MARKER" && ! -L "$MARKER" ]]; then
+            printf '%s\\n' 'The one-time live acceptance-helper recovery is already complete.'
+            exit 0
+          fi
+          while IFS='=' read -r key value; do
+            case "$key" in
+              WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
+                printf -v "$key" '%s' "$value"
+                export "$key"
+                ;;
+            esac
+          done < <(systemctl --user show-environment 2>/dev/null)
+          [[ -n "${WAYLAND_DISPLAY:-}" && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || {
+            printf '%s\\n' 'A live Hyprland session is not available; recovery stays queued for installation.' >&2
+            exit 1
+          }
+          export CRONOS_INSTALLER_APPROVED=1
+          bash scripts/repair-user-session.sh --apply --yes
+          hyprctl reload
+          systemctl --user daemon-reload
+          systemctl --user reset-failed cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
+          systemctl --user start cronos-display-setup.service
+          systemctl --user start cronos-thunar-setup.service
+          systemctl --user start cronos-acceptance-session.service
+          install -Dm 0600 /dev/null "$MARKER"
+          printf '%s\\n' 'Live graphical acceptance passed; the stale installed helper was repaired and Cronos completion is recorded.'
