@@ -145,6 +145,9 @@ jobs:
                 [[ -n "${WAYLAND_DISPLAY:-}" && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && return 0
               done < <(pgrep -u "$(id -u)" -x Hyprland 2>/dev/null || true)
             fi
+            # No session is a valid boot/TTY state; let the caller queue the
+            # graphical acceptance rather than failing this CI job.
+            return 0
           }
           import_session_environment
           if [[ -z "${WAYLAND_DISPLAY:-}" || -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
