@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Enable Hyprland focus-follows-mouse in DMS input Lua without losing other settings.
+"""Safely enable focus-follows-mouse in the DMS-owned Hyprland input include.
 
-The caller performs backup creation and atomic replacement. Only direct
-input.follow_mouse properties inside hl.config tables are changed.
+Normal mode enables the preference. --repair-only fixes a previous literal
+line-break escape without changing the user's current focus setting.
+The caller owns backups and atomic replacement.
 """
 from __future__ import annotations
 
@@ -54,7 +55,7 @@ def tokenize(source: str) -> list[Token]:
                 current = source[i]
                 if escaped:
                     escaped = False
-                elif current == "\\\\":
+                elif current == "\\":
                     escaped = True
                 elif current == quote:
                     i += 1
@@ -150,18 +151,26 @@ def input_tables(tokens: list[Token]) -> list[tuple[int, int, int]]:
 
 def indentation(source: str, position: int) -> tuple[int, str]:
     line_start = source.rfind("\n", 0, position) + 1
-    prefix = source[line_start:position]
-    return line_start, prefix
+    return line_start, source[line_start:position]
 
 
-def migrate(source: str) -> tuple[str, bool]:
+def normalize_legacy_linebreaks(source: str) -> str:
+    # Repair only the malformed field separator emitted by the earlier
+    # Cronos migration: literal backslash-n followed by Lua table indentation.
+    pattern = re.compile(r",\\n([ \t]+)(?=[A-Za-z_][A-Za-z0-9_]*\s*=)")
+    return pattern.sub(lambda match: ",\n" + match.group(1), source)
+
+
+def migrate(source: str, ensure_enabled: bool) -> tuple[str, bool]:
+    original = source
+    source = normalize_legacy_linebreaks(source)
+    changed = source != original
     tokens = tokenize(source)
     tables = input_tables(tokens)
     if not tables:
         fail("no direct input table inside hl.config() was found; the file was preserved.")
 
     edits: list[tuple[int, int, str]] = []
-    changed = False
     for input_field, opening, closing in tables:
         fields = direct_fields(tokens, opening, closing)
         focus_fields = [field for field in fields if tokens[field][1] == "follow_mouse"]
@@ -174,33 +183,34 @@ def migrate(source: str) -> tuple[str, bool]:
             value = tokens[field + 2]
             if value[0] != "number" or value[1] not in {"0", "1", "2", "3"}:
                 fail("follow_mouse is not a supported integer value; the file was preserved.")
-            if value[1] != "1":
+            if ensure_enabled and value[1] != "1":
                 edits.append((value[2], value[3], "1"))
-                changed = True
+            continue
+        if not ensure_enabled:
             continue
 
         if fields:
             line_start, child_indent = indentation(source, tokens[fields[0]][2])
             if child_indent.strip():
-                child_indent = "        "
-                line_start = tokens[opening][3]
-                insertion = "\\n" + child_indent + "follow_mouse = 1,"
+                _line_start, parent_indent = indentation(source, tokens[input_field][2])
+                child_indent = parent_indent + "    "
+                position = tokens[opening][3]
+                insertion = "\n" + child_indent + "follow_mouse = 1,\n" + child_indent
             else:
-                insertion = child_indent + "follow_mouse = 1,\\n"
-            edits.append((line_start, line_start, insertion))
+                position = line_start
+                insertion = child_indent + "follow_mouse = 1,\n"
         else:
             _line_start, parent_indent = indentation(source, tokens[input_field][2])
-            child_indent = parent_indent + "    " if not parent_indent.strip() else "        "
-            insertion = "\\n" + child_indent + "follow_mouse = 1,"
-            edits.append((tokens[opening][3], tokens[opening][3], insertion))
-        changed = True
+            child_indent = parent_indent + "    "
+            position = tokens[opening][3]
+            insertion = "\n" + child_indent + "follow_mouse = 1,\n" + child_indent
+        edits.append((position, position, insertion))
 
     updated = source
     for start, end, replacement in sorted(edits, key=lambda item: item[0], reverse=True):
         updated = updated[:start] + replacement + updated[end:]
+    changed = changed or bool(edits)
 
-    # Verify the resulting syntax structure contains exactly one enabled value
-    # in every DMS input table. This also rejects ambiguous transformations.
     verified_tokens = tokenize(updated)
     verified_tables = input_tables(verified_tokens)
     if len(verified_tables) != len(tables):
@@ -208,24 +218,40 @@ def migrate(source: str) -> tuple[str, bool]:
     for _field, opening, closing in verified_tables:
         fields = [field for field in direct_fields(verified_tokens, opening, closing)
                   if verified_tokens[field][1] == "follow_mouse"]
-        if len(fields) != 1 or verified_tokens[fields[0] + 2][1] != "1":
+        if len(fields) > 1:
+            fail("the updated input configuration contains duplicate follow_mouse properties.")
+        if ensure_enabled and (len(fields) != 1 or verified_tokens[fields[0] + 2][1] != "1"):
             fail("the updated focus-follows-mouse setting could not be verified.")
+        if fields and verified_tokens[fields[0] + 2][1] not in {"0", "1", "2", "3"}:
+            fail("the updated input configuration contains an invalid follow_mouse value.")
+    if r",\\n[ \t]+" in updated:
+        fail("a malformed literal line-break escape remains in the DMS input configuration.")
     return updated, changed
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
-        fail("expected exactly one DMS input Lua file path.")
-    path = Path(sys.argv[1])
+    ensure_enabled = True
+    args = sys.argv[1:]
+    if args and args[0] == "--repair-only":
+        ensure_enabled = False
+        args = args[1:]
+    if len(args) != 1:
+        fail("expected one DMS input Lua path, optionally preceded by --repair-only.")
+    path = Path(args[0])
     try:
         source = path.read_text(encoding="utf-8")
     except OSError as exc:
         fail(f"cannot read DMS input configuration: {exc}")
-    updated, changed = migrate(source)
+    updated, changed = migrate(source, ensure_enabled)
     if changed:
-        print("Enabled input.follow_mouse = 1; other DMS input preferences were preserved.", file=sys.stderr)
-    else:
+        if ensure_enabled:
+            print("Enabled input.follow_mouse = 1 and repaired legacy formatting.", file=sys.stderr)
+        else:
+            print("Repaired legacy DMS input formatting without changing the focus preference.", file=sys.stderr)
+    elif ensure_enabled:
         print("input.follow_mouse is already 1.", file=sys.stderr)
+    else:
+        print("DMS input formatting is already valid; focus preference preserved.", file=sys.stderr)
     sys.stdout.write(updated)
 
 

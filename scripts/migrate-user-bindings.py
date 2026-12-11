@@ -97,9 +97,10 @@ def main() -> None:
     except OSError as exc:
         fail(f"cannot read user bindings: {exc}")
 
-    if "cronos" not in text[:2048].lower() or "hl.bind" not in text:
+    if "hl.bind" not in text:
         print(text, end="")
         return
+    is_cronos_fragment = "cronos" in text[:2048].lower()
 
     local_mod_super = bool(
         re.search(r'\blocal\s+mod\s*=\s*["\']SUPER["\']', text, re.IGNORECASE)
@@ -130,13 +131,15 @@ def main() -> None:
             re.IGNORECASE,
         ) is not None
         duplicate_terminal = (
-            uses_super
+            is_cronos_fragment
+            and uses_super
             and re.search(r"(?:RETURN|ENTER)", compact) is not None
             and launches_kitty
         )
         normalized_key = compact.replace('"', '').replace("'", "")
         obsolete_close = (
-            uses_super
+            is_cronos_fragment
+            and uses_super
             and normalized_key.endswith("+Q")
             and re.search(
                 r"hyprctl\s+dispatch\s+killactive|hl\.dispatch\s*\(\s*killactive\s*\)",
@@ -173,10 +176,11 @@ def main() -> None:
 
     # Preserve compatibility with any older Cronos fragment that returned the
     # removed string-based dispatcher rather than a typed dispatcher object.
-    updated = updated.replace(
-        "hl.dispatch(killactive)",
-        "hl.dispatch(hl.dsp.window.close())",
-    )
+    if is_cronos_fragment:
+        updated = updated.replace(
+            "hl.dispatch(killactive)",
+            "hl.dispatch(hl.dsp.window.close())",
+        )
 
     # Fail closed if any exact old binding survived transformation.
     if re.search(

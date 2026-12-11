@@ -115,7 +115,7 @@ elif [[ -f "$BINDS_DEST" ]]; then
     mode="$(stat -c %a -- "$BINDS_DEST")"
     chmod "$mode" -- "$binds_tmp"
     mv -fT -- "$binds_tmp" "$BINDS_DEST"
-    say "Removed duplicate DMS Super+Enter/Super+Q bindings and corrected invalid Escape key spelling."
+    say "Migrated invalid Escape key names and obsolete Cronos-owned shortcuts; unrelated bindings were preserved."
   else
     rm -f -- "$binds_tmp"
     say "No obsolete Cronos shortcuts were found; the user bindings were preserved."
@@ -140,7 +140,29 @@ if [[ -e "$FOCUS_MARKER" ]]; then
   [[ -f "$FOCUS_MARKER" && "$(stat -c %u -- "$FOCUS_MARKER")" == "$(id -u)" &&
      "$(stat -c %h -- "$FOCUS_MARKER")" == "1" ]] ||
     fail "focus preference marker is not a user-owned single-linked file; it was preserved."
-  say "The first-run focus-follows-mouse default was already applied; later DMS GUI choices are preserved."
+  if [[ -f "$FOCUS_DEST" && ! -L "$FOCUS_DEST" ]]; then
+    [[ "$(stat -c %u -- "$FOCUS_DEST")" == "$(id -u)" &&
+       "$(stat -c %h -- "$FOCUS_DEST")" == "1" ]] ||
+      fail "the DMS input configuration is not user-owned and single-linked; it was preserved."
+    focus_tmp="$(mktemp "$(dirname -- "$FOCUS_DEST")/.input.lua.cronos.XXXXXXXX")" ||
+      fail "could not stage the safe DMS input formatting repair."
+    if ! python3 "$FOCUS_MIGRATOR" --repair-only "$FOCUS_DEST" > "$focus_tmp"; then
+      rm -f -- "$focus_tmp"
+      fail "could not safely repair legacy DMS input formatting; the original file was preserved."
+    fi
+    if ! cmp -s -- "$FOCUS_DEST" "$focus_tmp"; then
+      backup_file "$FOCUS_DEST"
+      mode="$(stat -c %a -- "$FOCUS_DEST")"
+      chmod "$mode" -- "$focus_tmp"
+      mv -fT -- "$focus_tmp" "$FOCUS_DEST"
+      say "Repaired malformed legacy DMS input line breaks without changing the current focus preference."
+    else
+      rm -f -- "$focus_tmp"
+      say "The first-run focus default is recorded; valid DMS input preferences were preserved."
+    fi
+  else
+    say "The first-run focus default is recorded; the absent or non-regular DMS input file was not replaced."
+  fi
 else
   if [[ -L "$FOCUS_DEST" || ( -e "$FOCUS_DEST" && ! -f "$FOCUS_DEST" ) ]]; then
     fail "the DMS input configuration is not a regular file; it was preserved."

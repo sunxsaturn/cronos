@@ -66,6 +66,26 @@ run_repair() {
 }
 
 run_repair > "$TMP/first.log"
+
+# An upstream-generated user file need not contain a Cronos header. Correct
+# invalid keysyms there without deleting personal Super+Enter actions.
+cat > "$TMP/dms-generated-binds.lua" <<'GENERIC'
+-- DMS-generated user bindings. No Cronos marker is present here.
+hl.bind("CTRL + ALT + ESC", hl.dsp.exec_cmd("true"), {
+    description = "personal shortcut with invalid keysym spelling",
+})
+hl.bind("SUPER + RETURN", hl.dsp.exec_cmd("kitty"), {
+    description = "personal terminal shortcut must remain",
+})
+GENERIC
+python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/dms-generated-binds.lua" > "$TMP/dms-generated-binds.fixed.lua"
+grep -Fq 'CTRL + ALT + Escape' "$TMP/dms-generated-binds.fixed.lua" ||
+  fail "an invalid Escape keysym in a DMS-generated file without a Cronos header was not repaired"
+grep -Fq 'SUPER + RETURN' "$TMP/dms-generated-binds.fixed.lua" ||
+  fail "a personal Super+Return binding in a DMS-generated file was removed"
+! grep -Fq ' + ESC' "$TMP/dms-generated-binds.fixed.lua" ||
+  fail "an invalid ESC keysym remains in a DMS-generated file"
+pass "invalid Escape keysyms are repaired even when DMS-generated files have no Cronos header"
 ! grep -Fq 'mod .. " + RETURN"' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the duplicate Super+Enter Kitty binding remains"
 ! grep -Fq 'hyprctl dispatch killactive' "$CONFIG/hypr/dms/binds-user.lua" ||
@@ -74,6 +94,24 @@ grep -Fq 'CTRL + ALT + Escape' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "ESC was not migrated to the supported Escape key"
 grep -Fq 'personal custom shortcut preserved' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "a personal shortcut was lost"
+
+cat > "$TMP/input-without-focus.lua" <<'NOFOCUS'
+hl.config({
+    input = {
+        kb_layout = "us",
+        touchpad = {
+            natural_scroll = true,
+        },
+    },
+})
+NOFOCUS
+python3 "$ROOT/scripts/migrate-focus-follows-mouse.py" "$TMP/input-without-focus.lua" > "$TMP/input-without-focus.fixed.lua"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$TMP/input-without-focus.fixed.lua" ||
+  fail "focus migration did not add follow_mouse to a DMS input file without the property"
+! grep -Fq '\\n' "$TMP/input-without-focus.fixed.lua" ||
+  fail "focus migration emitted a literal backslash-n instead of a Lua line break"
+grep -Eq '^[[:space:]]*touchpad[[:space:]]*=' "$TMP/input-without-focus.fixed.lua" ||
+  fail "focus migration damaged the existing touchpad table"
 grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$CONFIG/hypr/dms/input.lua" ||
   fail "focus-follows-mouse was not enabled in the DMS input include"
 grep -Fq 'kb_variant = "intl"' "$CONFIG/hypr/dms/input.lua" ||
@@ -106,15 +144,36 @@ pass "legacy DMS shortcuts are migrated with backups while personal additions ar
 pass "the stale Thunar Xfconf helper is replaced only after its backup"
 pass "the first-login display helper and systemd unit are installed"
 
-# Simulate the owner changing the DMS toggle after the first-run default.
+# Simulate the owner changing the DMS toggle after the first-run default,
+# then inject the exact malformed separator emitted by the earlier migration.
 sed 's/follow_mouse = 1/follow_mouse = 0/' "$CONFIG/hypr/dms/input.lua" > "$TMP/input.user-choice.lua"
+python3 - "$TMP/input.user-choice.lua" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+text = text.replace("follow_mouse = 0,\n        sensitivity", "follow_mouse = 0,\\n        sensitivity", 1)
+path.write_text(text, encoding="utf-8")
+PY
+cp "$TMP/input.user-choice.lua" "$TMP/input.malformed.original"
 mv "$TMP/input.user-choice.lua" "$CONFIG/hypr/dms/input.lua"
 backup_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | wc -l)"
 run_repair > "$TMP/repeat.log"
 grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*0' "$CONFIG/hypr/dms/input.lua" ||
   fail "repeat repair overwrote a later DMS GUI choice"
+! grep -Fq '\\n' "$CONFIG/hypr/dms/input.lua" ||
+  fail "repeat repair did not fix the malformed legacy line break"
 after_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | wc -l)"
-[[ "$backup_count" == "$after_count" ]] || fail "repeat repair created a redundant backup"
+[[ "$after_count" == "$((backup_count + 1))" ]] ||
+  fail "the malformed input file was not backed up exactly once before repair"
+latest_backup="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | sort | tail -n 1)"
+cmp -s "$TMP/input.malformed.original" "$latest_backup/input.lua" ||
+  fail "the malformed DMS input file was not preserved byte-for-byte in its backup"
+before_idempotent_count="$after_count"
+run_repair > "$TMP/idempotent.log"
+final_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | wc -l)"
+[[ "$before_idempotent_count" == "$final_count" ]] ||
+  fail "a valid repeat repair created an unnecessary backup"
 grep -Fq "already current" "$TMP/repeat.log" || fail "repeat repair was not idempotent"
 pass "repeat repair is idempotent"
 printf '\nUser session repair tests: PASS\n'

@@ -58,6 +58,10 @@ jobs:
           else
             printf '%s\\n' 'hyprctl is unavailable to the runner.'
           fi
+          printf '%s\\n' '--- Current DMS binding lines still using ESC ---'
+          grep -n -C 2 -E 'ESC' "$HOME/.config/hypr/dms/binds-user.lua" 2>/dev/null || true
+          printf '%s\\n' '--- Last acceptance-service journal lines ---'
+          journalctl --user -u cronos-acceptance-session.service --no-pager -n 30 2>/dev/null | tail -n 30
           printf '%s\\n' '--- DMS input include (focus migration) ---'
           if [[ -r "$HOME/.config/hypr/dms/input.lua" ]]; then
             sed -n '1,80p' "$HOME/.config/hypr/dms/input.lua"
