@@ -172,8 +172,9 @@ jobs:
           hyprctl getoption input:follow_mouse || true
           for config in "$HOME/.config/hypr/hyprland.lua" "$HOME/.config/hypr/dms/input.lua"; do
             if [[ -f "$config" && ! -L "$config" ]]; then
-              printf '--- %s ---\\n' "$config"
-              grep -nE 'input[[:space:]]*=|follow_mouse[[:space:]]*=|mouse_refocus[[:space:]]*=|require\\(["\\x27]dms\\.input' "$config" || true
+              printf '%s\\n' "--- $config ---"
+              grep -nE 'input[[:space:]]*=|follow_mouse[[:space:]]*=|mouse_refocus[[:space:]]*=' "$config" || true
+              grep -nF 'require("dms.input")' "$config" || true
             fi
           done
           systemctl --user daemon-reload
