@@ -49,5 +49,10 @@ jobs:
       - name: Validate exact-commit public installer gate
         run: bash tests/test-public-installer.sh
 
+      - name: Provide an isolated mirrorlist fixture for the Arch bootstrap mock
+        run: |
+          sudo mkdir -p /etc/pacman.d
+          printf 'Server = https://mirror.example.invalid/\\$repo/os/\\$arch\\n' | sudo tee /etc/pacman.d/mirrorlist >/dev/null
+
       - name: Validate one-command bootstrap wrapper
         run: bash tests/test-bootstrap-wrapper.sh
