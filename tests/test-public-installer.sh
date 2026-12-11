@@ -47,7 +47,7 @@ case "$url" in
     ;;
   https://api.github.com/repos/sunxsaturn/cronos/actions/runs?*)
     cat > "$output" <<JSON
-{"workflow_runs":[{"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"$CRONOS_PUBLIC_TEST_EXPECTED_SHA","event":"push","status":"completed","conclusion":"$CRONOS_PUBLIC_TEST_CI_CONCLUSION","run_attempt":1,"run_number":999,"created_at":"2026-12-10T18:00:00Z","updated_at":"2026-12-10T18:00:00Z"}]}
+{"workflow_runs":[{"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"$CRONOS_PUBLIC_TEST_MAIN_SHA","event":"push","status":"completed","conclusion":"$CRONOS_PUBLIC_TEST_CI_CONCLUSION","run_attempt":1,"run_number":999,"created_at":"2026-12-10T18:00:00Z","updated_at":"2026-12-10T18:00:00Z"}]}
 JSON
     ;;
   https://codeload.github.com/sunxsaturn/cronos/tar.gz/$CRONOS_PUBLIC_TEST_EXPECTED_SHA)
