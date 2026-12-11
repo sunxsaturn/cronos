@@ -100,7 +100,7 @@ grep -Fq 'Open inbound service ports: none' <<< "$preview" || fail "dry-run omit
 [[ ! -s "$TMP/dry-run-calls.log" ]] || fail "dry-run queried live firewall/systemd state"
 pass "default preview is read-only and opens no inbound service ports"
 
-if env -u CRONOS_FIREWALL_TEST_MODE -u CRONOS_FIREWALL_ALLOW_TEST_PATHS bash "$SCRIPT" --apply --yes > "$TMP/unapproved-yes.log" 2>&1; then
+if env -u CRONOS_INSTALLER_APPROVED -u CRONOS_FIREWALL_TEST_MODE -u CRONOS_FIREWALL_ALLOW_TEST_PATHS bash "$SCRIPT" --apply --yes > "$TMP/unapproved-yes.log" 2>&1; then
   fail "--yes bypassed the explicit installer approval gate"
 fi
 grep -Fq -- "--yes is reserved for the top-level installer" "$TMP/unapproved-yes.log" ||
