@@ -123,7 +123,11 @@ pass "apply safely upgrades exact prior Cronos defaults with private backups and
 
 KITTY_UPGRADE_HOME="$TEMP_ROOT/kitty-upgrade-home"
 mkdir -p "$KITTY_UPGRADE_HOME/.config/hypr/dms"
-sed '/maximize = false,/d' "$ROOT/config/hypr/dms/windowrules.lua" > "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua"
+sed \
+  -e '/maximize = false,/d' \
+  -e "/Ignore Kitty.s own fullscreen\/maximize requests/d" \
+  -e '/suppress_event = "fullscreen maximize"/d' \
+  "$ROOT/config/hypr/dms/windowrules.lua" > "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua"
 kitty_legacy_blob="$( { printf 'blob %s\0' "$(stat -c %s "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua")"; cat "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua"; } | sha1sum | awk '{print $1}')"
 [[ "$kitty_legacy_blob" == 5298fbfe1f3f79da792b129db3dad8c3c7ce9c11 ]] || fail "the previous Kitty window-rule fixture does not match its exact shipped Cronos hash"
 cp "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua" "$TEMP_ROOT/kitty-windowrules.original"
