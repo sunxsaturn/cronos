@@ -66,6 +66,8 @@ for required in Main.qml theme.conf metadata.desktop background.svg; do
     fail "required theme file is missing or unsafe: $required"
 done
 grep -Fq 'sddm.login(' "$THEME_SOURCE/Main.qml" || fail "the theme is missing its SDDM login action."
+grep -Fqx 'QtVersion=6' "$THEME_SOURCE/metadata.desktop" ||
+  fail "the Cronos theme metadata must explicitly select the installed Qt 6 greeter."
 grep -Fq 'background=/var/lib/cronos/sddm/background' "$THEME_SOURCE/theme.conf" ||
   fail "the theme does not use the managed wallpaper snapshot path."
 
