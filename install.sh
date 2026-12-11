@@ -127,11 +127,13 @@ if [[ -n "$STORED_REVISION" && "$STORED_REVISION" != "$LATEST_REVISION" ]]; then
     for marker in "${existing_markers[@]}"; do
       [[ -f "$marker" && ! -L "$marker" ]] ||
         fail "installer completion marker is not a regular file; it was preserved: $marker"
-      [[ "$(basename -- "$marker")" == "packages.done" ]] ||
-        fail "installation has completed system stages under $STORED_REVISION; automatic revision migration is unsafe."
+      case "$(basename -- "$marker")" in
+        packages.done|timeshift-config.done|pre-desktop-snapshot.done|base-services.done|storage.done|firewall.done|sddm-theme.done|user-config.done|dms-session.done|flatpak.done|sddm-enable.done|sddm-repair.done|complete.done) ;;
+        *) fail "unknown installer completion marker under $STORED_REVISION; it was preserved: $marker" ;;
+      esac
     done
   fi
-  say "A newer Cronos revision is available. Only the package stage may be retained; it will be safely re-applied after CI verification."
+  say "A newer Cronos revision is available. All recognized completed stages will be preserved and skipped; only new stages and the guarded graphical-boot repair will run after exact-commit CI verification."
   MIGRATE_INSTALL_STATE=1
 elif [[ -n "$STORED_REVISION" ]]; then
   say "Found an installation pinned to the current main revision $STORED_REVISION."
@@ -183,12 +185,7 @@ if [[ "$MIGRATE_INSTALL_STATE" -eq 1 ]]; then
   chmod 0600 "$revision_temp"
   mv -fT -- "$revision_temp" "$REVISION_FILE" ||
     { rm -f -- "$revision_temp"; fail "could not atomically update the installer revision."; }
-  if [[ -e "$MARKER_DIR/packages.done" || -L "$MARKER_DIR/packages.done" ]]; then
-    [[ -f "$MARKER_DIR/packages.done" && ! -L "$MARKER_DIR/packages.done" ]] ||
-      fail "the package completion marker is unsafe; it was preserved."
-    rm -- "$MARKER_DIR/packages.done"
-  fi
-  say "Safely migrated the interrupted installation to $SOURCE_REVISION; the idempotent package stage will run again."
+  say "Safely migrated installer state to $SOURCE_REVISION. Existing successful stages and their markers remain untouched."
 fi
 
 say "Downloading the immutable source archive for the verified commit."
