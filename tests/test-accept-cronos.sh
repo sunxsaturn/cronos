@@ -66,9 +66,9 @@ case "$*" in
       printf '%s\\n' "$((count + 1))" > "$MOCK_XFCONF_COUNTER"
       exit 93
     fi
-    printf 'ThunarDetailsView\\n'
+    printf 'ThunarDetailsView\n'
     ;;
-  *"/automount-drives/enabled"*) printf 'true\\n' ;;
+  *"/automount-drives/enabled"*) printf 'true\n' ;;
   *) exit 93 ;;
 esac
 MOCK
