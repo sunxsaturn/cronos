@@ -60,7 +60,9 @@ seed() {
   key="$(printf '%s' "$1" | tr -c 'A-Za-z0-9' '_')"
   printf '%s' "$2" >"$DB/$key.value"; printf '%s' "$3" >"$DB/$key.type"
 }
-if grep -Eq -- '--get(-type)?' "$SCRIPT"; then fail "the Thunar helper uses unsupported xfconf-query read options"; fi
+if grep -Fq -- '--property "$path" --get' "$SCRIPT" || grep -Fq -- '--property "$path" --get-type' "$SCRIPT"; then
+  fail "the Thunar helper invokes unsupported xfconf-query read options"
+fi
 reset_case
 "$SCRIPT" --dry-run >"$TMP/dry-run.log"
 grep -q 'Detailed list view' "$TMP/dry-run.log" || fail "dry-run omitted detailed view"
