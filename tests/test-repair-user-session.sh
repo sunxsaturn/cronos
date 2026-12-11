@@ -193,6 +193,35 @@ done < <(find "$STATE/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -ty
 [[ "$historical_backup_verified" == 1 ]] ||
   fail "the exact historical acceptance helper was not backed up before replacement"
 pass "exact historical Cronos acceptance helpers are recognized, privately backed up and upgraded"
+
+# This historical helper version was found on the owner's physical Arch runner.
+# Its exact Git blob is checked against repository history before being allowed.
+runner_helper_blob="$(python3 - "$ROOT/tests/fixtures/legacy-acceptance-helper-577f.sh" <<'PY'
+import hashlib
+import pathlib
+import sys
+
+data = pathlib.Path(sys.argv[1]).read_bytes()
+print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest())
+PY
+)"
+[[ "$runner_helper_blob" == 577f0714b105f7b1154ebfe5dbac0b6444d1ce89 ]] ||
+  fail "the physical runner's historical acceptance helper fixture hash is incorrect"
+cp "$ROOT/tests/fixtures/legacy-acceptance-helper-577f.sh" "$HOME_DIR/.local/bin/cronos-acceptance"
+cp "$HOME_DIR/.local/bin/cronos-acceptance" "$TMP/acceptance.runner-original"
+run_repair > "$TMP/runner-historical.log"
+cmp -s "$ROOT/scripts/accept-cronos.sh" "$HOME_DIR/.local/bin/cronos-acceptance" ||
+  fail "the physical runner's exact historical acceptance helper was not upgraded"
+runner_backup_verified=0
+while IFS= read -r candidate; do
+  if cmp -s "$TMP/acceptance.runner-original" "$candidate"; then
+    runner_backup_verified=1
+    break
+  fi
+done < <(find "$STATE/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name cronos-acceptance)
+[[ "$runner_backup_verified" == 1 ]] ||
+  fail "the physical runner's historical acceptance helper was not backed up exactly"
+pass "the exact acceptance-helper revision found on the physical Arch runner is migrated safely"
 pass "the first-login display helper and systemd unit are installed"
 
 # Simulate the owner changing the DMS toggle after the first-run default,
