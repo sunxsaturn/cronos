@@ -150,11 +150,13 @@ before_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
 env "${BASE_ENV[@]}" CRONOS_INSTALLER_APPROVED=1 \
   bash "$REPO/scripts/install-cronos.sh" --apply --yes > "$TMP/repeat.log"
 after_count="$(grep -c 'CALL:.*:.*--apply' "$LOG")"
-[[ "$after_count" -eq $((before_count + 1)) ]] || fail "completed installer did not run exactly one targeted graphical repair"
+[[ "$after_count" -eq $((before_count + 2)) ]] || fail "completed installer did not run exactly the targeted user-config and graphical repairs"
 grep -Fq 'complete-stage marker' "$TMP/repeat.log" ||
   fail "completed repeat did not report existing completion"
+grep -Fq 'CALL:deploy-user-config.sh:--apply --yes' "$LOG" ||
+  fail "completed installation did not restore missing user defaults"
 grep -Fq 'CALL:repair-graphical-boot.sh:--apply --yes' "$LOG" ||
   fail "completed installation did not run the safe graphical repair"
-pass "completed installations run only the targeted SDDM/graphical-boot repair"
+pass "completed installations run only the targeted user-config and graphical-boot repairs"
 
 printf '\nCronos installer orchestration tests: PASS\n'
