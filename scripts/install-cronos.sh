@@ -57,7 +57,7 @@ fi
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 for required in install-packages.sh configure-timeshift.sh create-install-snapshot.sh configure-base-services.sh configure-storage-mounts.sh \
   configure-firewall.sh install-sddm-theme.sh enable-sddm.sh deploy-user-config.sh \
-  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh; do
+  configure-dms-session.sh install-flatpak-fallbacks.sh accept-cronos.sh normalize-pacman-conf.sh seed-dms-settings.py repair-graphical-boot.sh repair-sddm-access.sh; do
   [[ -f "$ROOT/scripts/$required" && ! -L "$ROOT/scripts/$required" ]] ||
     fail "required Cronos installer component is missing or unsafe: $required"
 done
@@ -355,6 +355,8 @@ run_root_stage base-services configure-base-services.sh --apply --yes
 run_root_stage storage configure-storage-mounts.sh --apply --yes
 run_root_stage firewall configure-firewall.sh --apply --yes
 run_root_stage sddm-theme install-sddm-theme.sh --apply --yes
+# Repair only verified Cronos-owned root-only SDDM directories, including on resume.
+run_root_maintenance repair-sddm-access.sh --apply --yes
 
 if ! is_done sddm-enable; then
   run_preview enable-sddm.sh --dry-run

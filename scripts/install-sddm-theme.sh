@@ -130,7 +130,15 @@ fi
 [[ ! -e "$CONFIG_FILE" && ! -L "$CONFIG_FILE" ]] || fail "the configuration destination appeared during setup; it was preserved."
 [[ ! -L "$THEME_PARENT" && ! -L "$CONFIG_DIR" ]] || fail "an SDDM destination directory became a symlink."
 
-mkdir -p -- "$THEME_PARENT" "$CONFIG_DIR"
+for destination_dir in "$THEME_PARENT" "$CONFIG_DIR"; do
+  if [[ ! -e "$destination_dir" && ! -L "$destination_dir" ]]; then
+    install -d -m 0755 -- "$destination_dir" ||
+      fail "could not create the SDDM directory with standard readable permissions: $destination_dir"
+  else
+    [[ -d "$destination_dir" && ! -L "$destination_dir" ]] ||
+      fail "an existing SDDM destination directory is not a real directory; it was preserved: $destination_dir"
+  fi
+done
 stage="$(mktemp -d "$THEME_PARENT/.cronos-theme.XXXXXXXX")" || fail "could not create a theme staging directory."
 config_temp=""
 theme_created=0

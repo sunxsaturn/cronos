@@ -54,6 +54,9 @@ jobs:
       - name: Validate SDDM enablement and existing-session preservation
         run: bash tests/test-enable-sddm.sh
 
+      - name: Validate safe SDDM directory access recovery
+        run: bash tests/test-repair-sddm-access.sh
+
       - name: Validate graphical-boot recovery and Qt 6 metadata migration
         run: bash tests/test-repair-graphical-boot.sh
 
