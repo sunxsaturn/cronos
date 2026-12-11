@@ -21,6 +21,14 @@ for obsolete_runner in setup-self-hosted-runner.sh setup-self-hosted-runner-v2.s
 done
 [[ -f "$ROOT/scripts/setup-self-hosted-runner-v7.sh" ]] ||
   fail "the single supported user-level runner installer is missing"
+[[ -f "$ROOT/.github/workflows/ci.yml" ]] || fail "the owner-machine CI workflow is missing"
+WORKFLOW="$ROOT/.github/workflows/ci.yml"
+grep -Fq 'runs-on: [self-hosted, linux, x64, cronos-arch]' "$WORKFLOW" ||
+  fail "every CI job must require the owner's registered cronos-arch runner"
+! grep -Eq 'runs-on:.*(ubuntu-latest|windows-latest|macos-latest)' "$WORKFLOW" ||
+  fail "GitHub-hosted runners are forbidden for Cronos CI"
+grep -Fq -- '--replace' "$ROOT/scripts/setup-self-hosted-runner-v7.sh" ||
+  fail "runner recovery must replace the stale registration left by the wiped OS"
 [[ ! -e "$ROOT/config/storage-mounts.local.tsv" ]] || fail "obsolete single-drive storage allowlist must not return"
 [[ -f "$MANIFEST_DIR/README.md" ]] || fail "manifest documentation is missing"
 

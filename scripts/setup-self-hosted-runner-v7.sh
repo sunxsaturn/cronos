@@ -193,6 +193,7 @@ if ! "$RUNNER_DIR/config.sh" \
   --token "$registration_token" \
   --name "$runner_name" \
   --labels "$RUNNER_LABEL" \
+  --replace \
   --work "_work"; then
   unset registration_token
   fail "runner registration failed. The new runner directory was preserved; generate a fresh token in GitHub and retry after reviewing the error."

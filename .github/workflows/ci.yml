@@ -1,10 +1,9 @@
 name: cronos CI
 
-# TEMPORARY RECOVERY VALIDATION ONLY.
-# The normal physical-machine runner was erased during the owner's clean-install
-# test. This hosted run validates the exact installer recovery and approval-gate
-# regression. Restore the owner-only Arch workflow after the installation is
-# complete and the self-hosted runner has been registered again.
+# The owner's physical Arch Linux machine is the only permitted CI runner.
+# Pull-request triggers stay disabled: never execute untrusted PR code on this
+# persistent desktop machine. The runner is installed per-user and labeled
+# cronos-arch; pushes queue safely until that machine is online.
 on:
   push:
     branches: [main]
@@ -14,9 +13,9 @@ permissions:
   contents: read
 
 jobs:
-  recovery-validation:
-    name: Temporary GitHub-hosted recovery validation
-    runs-on: ubuntu-latest
+  owner-machine:
+    name: Arch Linux — owner machine only
+    runs-on: [self-hosted, linux, x64, cronos-arch]
     timeout-minutes: 10
     steps:
       - name: Check out trusted source
@@ -24,11 +23,6 @@ jobs:
         with:
           persist-credentials: false
           clean: true
-
-      - name: Provide an isolated mirrorlist fixture for the Arch bootstrap mock
-        run: |
-          sudo mkdir -p /etc/pacman.d
-          printf 'Server = https://mirror.example.invalid/\\$repo/os/\\$arch\\n' | sudo tee /etc/pacman.d/mirrorlist >/dev/null
 
       - name: Validate Bash and Python syntax
         run: |

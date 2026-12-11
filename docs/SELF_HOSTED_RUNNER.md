@@ -4,7 +4,7 @@ The owner's physical Arch Linux x86_64 machine is the **only permitted CI runner
 
 ## Runner setup
 
-The machine is already registered. This section is retained for recovery or re-registration only.
+The previous registration was lost from the machine during the clean Arch reinstall. The runner must be registered again before queued CI jobs can execute.
 
 Open [GitHub's new self-hosted runner page](https://github.com/sunxsaturn/cronos/settings/actions/runners/new). Choose **Linux** and **x64**. GitHub displays a temporary runner registration token inside the `config.sh` command. Copy only the token value; it expires after one hour.
 
@@ -14,7 +14,7 @@ Then run:
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/scripts/setup-self-hosted-runner-v7.sh | bash
 ```
 
-Paste the temporary token when requested. The input is hidden and the token is used only to register the runner; it is not saved by the setup script.
+Paste the temporary token when requested. The input is hidden and the token is used only to register the runner; it is not saved by the setup script. The setup replaces a stale registration with the same runner name, which is expected after the OS reinstall.
 
 The script rejects symlinked path components under HOME, downloads the latest stable official GitHub Actions runner over HTTPS (including HTTPS-only release redirects), verifies the archive against GitHub's published SHA-256 digest, registers the machine with the custom label `cronos-arch`, and enables a user-level systemd service. It does not use sudo, request a personal access token, create system accounts, write under /opt, or change system-file ownership and permissions.
 
@@ -25,13 +25,13 @@ The script rejects symlinked path components under HOME, downloads the latest st
 - The service uses `NoNewPrivileges=yes` and a private umask. CI does not install or upgrade pacman packages.
 - All jobs use `runs-on: [self-hosted, linux, x64, cronos-arch]`. No `ubuntu-latest`, `windows-latest`, `macos-latest`, or other GitHub-hosted runner is permitted.
 - Workflows run on trusted pushes to `main` and manual dispatch only. Pull-request triggers are intentionally disabled: never run untrusted public pull-request code on this persistent desktop machine.
-- The user service starts with the user's systemd session. It remains online while that user service manager is running; availability after logout depends on the machine's user lingering configuration.
+- The user service starts with the user's systemd session. It remains online while that user service manager is running; availability after logout depends on the machine's user lingering configuration. Keep the desktop powered on and the user session active while CI work is expected.
 - CI tests run in the user's account but are designed to use temporary directories and mocks. They must not install packages, alter disks, change the live desktop configuration, or touch personal files.
 - Automated CLI tests are not a substitute for graphical-session validation, a clean-install test, or AMD hardware validation.
 
 ## Status
 
-The repository workflow is configured to use only this machine. Check the service with:
+The workflow is configured to use only this machine. Following the clean reinstall, the runner is **not yet re-registered**. After setup, check the service with:
 
 ```bash
 systemctl --user status cronos-actions-runner.service

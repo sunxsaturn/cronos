@@ -43,5 +43,6 @@ check_symlink_rejected "$HOME_THREE" "$HOME_THREE/.config/systemd" "config-syste
 pass "runner setup refuses symlinked HOME path components before network access or writes"
 grep -Fq -- '--location' "$SCRIPT" || fail "official runner archive download must follow HTTPS release redirects"
 grep -Fq -- '--proto-redir' "$SCRIPT" || fail "runner archive redirects must remain HTTPS-only"
+grep -Fq -- '--replace' "$SCRIPT" || fail "re-registration must replace the stale runner left by the OS reinstall"
 pass "official runner archive downloads follow redirects without allowing protocol downgrade"
 printf '\nRunner setup safety tests passed.\n'
