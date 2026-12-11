@@ -155,6 +155,9 @@ jobs:
             exit 0
           fi
           export CRONOS_INSTALLER_APPROVED=1
+          # Match the completed-install maintenance path: DMS first, then
+          # backup-first user-session repair, compositor reload and acceptance.
+          bash scripts/configure-dms-session.sh
           bash scripts/repair-user-session.sh --apply --yes
           hyprctl reload
           systemctl --user daemon-reload
