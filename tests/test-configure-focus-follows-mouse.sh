@@ -187,8 +187,8 @@ hl.config({
     },
 })
 LUA
-printf '%s\\n' 'focus-follows-mouse-default-v2' > "$MISSING_STATE/cronos/focus-follows-mouse-default.done"
-HOME="$MISSING_HOME" XDG_CONFIG_HOME="$MISSING_CONFIG" XDG_STATE_HOME="$MISSING_STATE" \\
+printf '%s\n' 'focus-follows-mouse-default-v2' > "$MISSING_STATE/cronos/focus-follows-mouse-default.done"
+HOME="$MISSING_HOME" XDG_CONFIG_HOME="$MISSING_CONFIG" XDG_STATE_HOME="$MISSING_STATE" \
   CRONOS_INSTALLER_APPROVED=1 python3 "$SCRIPT" --apply --yes > "$TMP/missing-focus.log"
 grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$MISSING_CONFIG/hypr/dms/input.lua" ||
   fail "the v2 migration did not restore a missing follow_mouse override"
