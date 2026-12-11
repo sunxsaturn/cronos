@@ -11,8 +11,8 @@ The documented fresh-session sequence is:
 
 1. Install the signed extra/dux-shell and extra/hyprland packages, alongside approved system packages.
 2. Preview and apply the cronos user defaults with scripts/deploy-user-config.sh. It runs as the desktop user, skips non-empty existing files, backs up empty placeholders, and never writes outside HOME.
-3. Run scripts/configure-dms-session.sh as the desktop user, from the installer TTY or a graphical session. It requires Hyprland 0.57 or newer and calls dms setup headless with --no-systemd so setup never depends on a running compositor. It then creates the documented systemd Wants link from hyprland-session.target to dms.service and enables Cronos first-session services on that same target.
-4. Hyprland 0.57+ ships and starts hyprland-session.target. The deployment adds a drop-in to that target so systemd starts xdg-desktop-autostart.target. DMS exposes the app entries in Settings → Applications → Autostart apps.
+3. Run scripts/configure-dms-session.sh as the desktop user, from the installer TTY or a graphical session. It requires Hyprland 0.57 or newer and runs dms setup headless with systemd integration enabled. Headless setup does not require a live compositor. DMS writes its native startup hook, which imports the Wayland environment into the systemd user manager and starts hyprland-session.target. Cronos then adds the documented Wants link from that target to dms.service and enables first-session helpers on the same target.
+4. Hyprland 0.57+ ships the native hyprland-session.target. The deployment adds a drop-in to that target so systemd starts xdg-desktop-autostart.target. DMS exposes the app entries in Settings → Applications → Autostart apps.
 5. Validate with hyprctl configerrors and dms doctor after entering the graphical session.
 
 DMS 2.1 attaches dms.service to Hyprland's native hyprland-session.target. Do not run systemctl --user enable dms.service globally or add a second manual dms run autostart line.
