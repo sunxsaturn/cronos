@@ -10,7 +10,11 @@ trap 'rm -rf -- "$TMP"' EXIT
 
 fail() { printf 'Firewall setup test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
-[[ "$EUID" -ne 0 ]] || fail "run as an unprivileged user."
+if [[ "$EUID" -eq 0 ]]; then
+  RUNUSER_BIN="$(command -v runuser || true)"
+  [[ -n "$RUNUSER_BIN" ]] || fail "root invocation requires runuser to execute isolated tests without privileges."
+  exec "$RUNUSER_BIN" -u nobody -- env PATH="$PATH" TMPDIR=/tmp bash "$0" "$@"
+fi
 
 BIN="$TMP/bin"
 mkdir -p "$BIN"
