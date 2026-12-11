@@ -41,7 +41,7 @@ import re
 import sys
 path, value = sys.argv[1:3]
 name, mode, _position, _scale = value.split(",", 3)
-match = re.fullmatch(r"(\d+)x(\d+)@([0-9.]+)Hz?", mode)
+match = re.fullmatch(r"(\d+)x(\d+)@([0-9.]+)(?:Hz)?", mode)
 if not match:
     raise SystemExit("invalid mode passed to hyprctl")
 with open(path, encoding="utf-8") as stream:
