@@ -124,7 +124,9 @@ printf 'cronos-sddm-theme-v1\n' > "$TARGET/.cronos-managed"
 managed_preview="$(run_theme --dry-run)" || fail "managed theme recovery preview failed"
 grep -Fq 'Existing managed Cronos theme: verified' <<< "$managed_preview" ||
   fail "managed theme recovery was not identified"
-grep -Fq 'only the missing configuration drop-in will be created' <<< "$managed_preview" ||
+grep -Fq 'theme files will be preserved' <<< "$managed_preview" ||
+  fail "preview did not preserve the existing managed theme"
+grep -Fq 'configuration drop-in: will be created if still absent during apply' <<< "$managed_preview" ||
   fail "preview did not limit recovery to the missing SDDM drop-in"
 [[ ! -e "$DROPIN" && ! -L "$DROPIN" ]] || fail "managed theme recovery preview created the drop-in"
 [[ -f "$TARGET/Main.qml" && -f "$TARGET/theme.conf" ]] || fail "managed theme was modified during preview"
