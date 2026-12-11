@@ -234,14 +234,11 @@ bash "$ROOT/scripts/configure-matugen-icon-theme.sh"
 # Create the first-run DMS wallpaper profile from every supported image in the approved local library.
 bash "$ROOT/scripts/configure-dms-wallpapers.sh"
 
-# This is idempotent. On Hyprland 0.57+, DMS adds a Wants link from
-# hyprland-session.target to dms.service; do not enable dms.service globally.
-
-# DMS setup is intentionally run with --no-systemd because the public
-# installer runs from a TTY, before Hyprland exists. Hyprland 0.57+ ships its
-# native session target, so create DMS's documented Wants link explicitly;
-# this is a static unit relationship and does not require a live compositor.
-# Then enable Cronos first-login helpers on the same compositor target.
+# The default DMS headless setup keeps systemd integration enabled. This
+# writes the DMS_STARTUP hook that imports the Wayland environment and starts
+# Hyprland's native session target. Adding the Wants link is safe from a TTY:
+# it only configures the static relationship and does not start the compositor.
+# Never enable dms.service globally; it belongs only to Hyprland's session.
 systemctl --user daemon-reload
 systemctl --user add-wants hyprland-session.target dms.service
 systemctl --user enable cronos-dms-safety-defaults.service cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
