@@ -270,10 +270,10 @@ def migrate(source: str, ensure_defaults: bool) -> tuple[str, bool]:
     return updated, changed
 
 def main() -> None:
-    ensure_enabled = True
+    ensure_defaults = True
     args = sys.argv[1:]
     if args and args[0] == "--repair-only":
-        ensure_enabled = False
+        ensure_defaults = False
         args = args[1:]
     if len(args) != 1:
         fail("expected one DMS input Lua path, optionally preceded by --repair-only.")
@@ -282,13 +282,13 @@ def main() -> None:
         source = path.read_text(encoding="utf-8")
     except OSError as exc:
         fail(f"cannot read DMS input configuration: {exc}")
-    updated, changed = migrate(source, ensure_enabled)
+    updated, changed = migrate(source, ensure_defaults)
     if changed:
-        if ensure_enabled:
+        if ensure_defaults:
             print("Applied focus-follows-mouse and US-International dead-key defaults.", file=sys.stderr)
         else:
             print("Repaired legacy DMS input formatting without changing input preferences.", file=sys.stderr)
-    elif ensure_enabled:
+    elif ensure_defaults:
         print("Cronos pointer-focus and US-International keyboard defaults are already set.", file=sys.stderr)
     else:
         print("DMS input formatting is already valid; focus preference preserved.", file=sys.stderr)
