@@ -119,8 +119,13 @@ fi
   fail "the safe DMS settings initializer is missing or unsafe."
 python "$ROOT/scripts/seed-dms-settings.py"
 
-# DMS generates hyprland.lua and wires dms.service to the compositor session.
-dms setup
+# Use DMS's documented headless mode with the approved desktop choices.
+# This avoids the interactive privilege/compositor/terminal/systemd wizard.
+# --skip-existing prevents overwriting DMS files already deployed or customized.
+# Systemd remains enabled by default; the explicit unit integration below is
+# intentionally retained as an idempotent verification/reconciliation step.
+printf 'Using approved DMS setup: Hyprland, Kitty and systemd (non-interactive).\\n'
+dms setup headless --compositor hyprland --terminal kitty --skip-existing
 
 # Thunar/Xfconf needs the graphical user bus. A session one-shot applies
 # these settings after Hyprland and DMS have started, not from this TTY setup.
