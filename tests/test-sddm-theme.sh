@@ -39,6 +39,8 @@ run_theme() {
 
 [[ -f "$THEME/Main.qml" && -f "$THEME/theme.conf" && -f "$THEME/metadata.desktop" && -f "$THEME/background.svg" ]] ||
   fail "the original theme source set is incomplete"
+grep -Fqx 'QtVersion=6' "$THEME/metadata.desktop" ||
+  fail "the SDDM theme does not explicitly request the Qt 6 greeter"
 grep -Fq 'sddm.login(userField.text, passwordField.text, sessionIndex)' "$THEME/Main.qml" ||
   fail "the greeter does not submit the username, password and selected session"
 grep -Fq 'echoMode: TextInput.Password' "$THEME/Main.qml" ||
