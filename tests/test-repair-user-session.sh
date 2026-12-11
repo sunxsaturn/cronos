@@ -202,7 +202,7 @@ import pathlib
 import sys
 
 data = pathlib.Path(sys.argv[1]).read_bytes()
-print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest())
+print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest())
 PY
 )"
 [[ "$runner_helper_blob" == 577f0714b105f7b1154ebfe5dbac0b6444d1ce89 ]] ||
