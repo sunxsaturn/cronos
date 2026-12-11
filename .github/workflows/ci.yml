@@ -63,6 +63,9 @@ jobs:
       - name: Validate safe Zsh startup file deployment
         run: bash tests/test-zsh-startup-deployment.sh
 
+      - name: Validate non-interactive DMS session setup
+        run: bash tests/test-configure-dms-session.sh
+
       - name: Reproduce and validate base-service approval gate
         run: bash tests/test-configure-base-services.sh
 

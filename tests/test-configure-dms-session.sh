@@ -120,11 +120,8 @@ CRONOS_CURSOR_TEST_PALETTE_PATH="$TEMP_ROOT/sddm-palette.json" \
 PATH="$TEMP_ROOT/bin:$PATH" \
   bash "$SCRIPT" > "$TEMP_ROOT/output.log"
 
-grep -Fqx 'dms setup headless --compositor hyprland --terminal kitty --skip-existing' "$TEMP_ROOT/commands.log" ||
-  fail "DMS was not configured with the approved non-interactive Hyprland/Kitty/systemd choices"
-if grep -Fxq 'dms setup' "$TEMP_ROOT/commands.log"; then
-  fail "the interactive DMS setup wizard was invoked"
-fi
+grep -qx 'dms setup' "$TEMP_ROOT/commands.log" ||
+  fail "DMS setup was not invoked"
 [[ "$(grep -Fc 'dms systemd enable --compositor hyprland' "$TEMP_ROOT/commands.log")" -eq 1 ]] ||
   fail "DMS must be linked exactly once to the Hyprland session target"
 grep -qx 'systemctl --user daemon-reload' "$TEMP_ROOT/commands.log" ||

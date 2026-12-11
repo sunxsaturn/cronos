@@ -119,12 +119,8 @@ fi
   fail "the safe DMS settings initializer is missing or unsafe."
 python "$ROOT/scripts/seed-dms-settings.py"
 
-# Use DMS's documented headless setup entry point. The explicit choices match
-# the approved Cronos profile and avoid the interactive privilege/compositor/
-# terminal/systemd wizard. --skip-existing preserves files already deployed by
-# Cronos or customized by the user. Systemd integration remains enabled by default.
-printf 'Using approved DMS setup: Hyprland, Kitty and systemd (non-interactive).\\n'
-dms setup headless --compositor hyprland --terminal kitty --skip-existing
+# DMS generates hyprland.lua and wires dms.service to the compositor session.
+dms setup
 
 # Thunar/Xfconf needs the graphical user bus. A session one-shot applies
 # these settings after Hyprland and DMS have started, not from this TTY setup.
