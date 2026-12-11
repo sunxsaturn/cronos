@@ -44,5 +44,4 @@ i2c-tools	extra	required	DMS external-monitor brightness controls when the displ
 power-profiles-daemon	extra	required	DMS native power-profile controls
 qt6-multimedia	extra	required	DMS multimedia support for native media and sound effects
 qt6-multimedia-ffmpeg	extra	required	Qt6 FFmpeg backend for DMS video wallpapers and multimedia
-nftables	extra	required	Dedicated Cronos-managed default-deny inbound firewall
 xfconf	extra	required	Provide xfconf-query for the reversible Thunar preferences integration
