@@ -137,7 +137,7 @@ printf 'preserve config\n' > "$DROPIN"
 if run_theme --dry-run > "$TMP/config-exists.log" 2>&1; then
   fail "an existing Cronos SDDM configuration was accepted"
 fi
-grep -Fq 'configuration already exists' "$TMP/config-exists.log" || fail "existing config refusal was not reported"
+grep -Fq 'not an intact, root-owned Cronos drop-in' "$TMP/config-exists.log" || fail "existing config refusal was not reported"
 grep -Fq 'preserve config' "$DROPIN" || fail "existing SDDM drop-in changed"
 rm -f "$DROPIN"
 pass "an existing Cronos SDDM drop-in is never overwritten"
