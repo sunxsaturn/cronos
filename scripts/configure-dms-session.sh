@@ -167,33 +167,48 @@ if finish <= start:
 block = original[start:finish]
 
 dbus_hook = 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")'
-target_hook = 'hl.exec_cmd("systemctl --user start hyprland-session.target")'
-if dbus_hook in block and target_hook in block:
-    if 'hl.exec_cmd("dms run")' in block:
-        raise SystemExit("DMS startup block contains both systemd and standalone launch hooks; config was preserved.")
-    print("DMS Hyprland startup already uses the native systemd session.")
-    raise SystemExit(0)
+standalone_hook = 'hl.exec_cmd("dms run")'
+manual_target_hook = 'hl.exec_cmd("systemctl --user start hyprland-session.target")'
 
-legacy = re.compile(
-    r'hl\.on\(\s*"hyprland\.start"\s*,\s*function\(\)\s*'
-    r'hl\.exec_cmd\(\s*"dms run"\s*\)\s*end\s*\)'
-)
-if len(legacy.findall(block)) != 1 or dbus_hook in block or target_hook in block:
-    raise SystemExit(
-        "DMS startup block is not the recognized standalone --no-systemd form; "
-        "the existing Hyprland config was preserved."
+# DMS's pre-systemd startup hook can be migrated safely by replacing only
+# its known standalone launch call. Retain any DMS-provided hl.env defaults.
+if standalone_hook in block:
+    if block.count(standalone_hook) != 1 or dbus_hook in block or manual_target_hook in block:
+        raise SystemExit("DMS startup block contains mixed or repeated launch modes; config was preserved.")
+    block = block.replace(standalone_hook, dbus_hook, 1)
+
+# The DMS 2.1 systemd template still carries the legacy explicit target-start
+# command. Arch's Hyprland 0.57+ package already starts this target natively.
+# Keep the required D-Bus environment import, but remove the duplicate target
+# start so the systemd service is activated only by Hyprland itself.
+if manual_target_hook in block:
+    if block.count(manual_target_hook) != 1 or dbus_hook not in block:
+        raise SystemExit("DMS startup block has an unrecognized manual session-target hook; config was preserved.")
+    target_block = re.compile(
+        r'\s*if not os\.getenv\("HYPRLAND_NO_SD_TARGET"\) then\s*'
+        r'hl\.exec_cmd\("systemctl --user start hyprland-session\.target"\)\s*'
+        r'end\s*'
     )
+    block, removed = target_block.subn("\\n", block)
+    if removed == 0:
+        # Also support the equivalent older unconditional DMS target call.
+        block, removed = re.subn(
+            r'\s*hl\.exec_cmd\("systemctl --user start hyprland-session\.target"\)\s*',
+            "\\n",
+            block,
+        )
+    if removed != 1:
+        raise SystemExit("Could not safely remove the duplicate session-target start; config was preserved.")
 
-replacement = (
-    'hl.on("hyprland.start", function()\n'
-    '    hl.exec_cmd("dbus-update-activation-environment --systemd --all")\n'
-    '    hl.exec_cmd("systemctl --user start hyprland-session.target")\n'
-    'end)'
-)
-updated_block, count = legacy.subn(lambda _: replacement, block)
-if count != 1:
-    raise SystemExit("Could not safely update the DMS startup hook; Hyprland config was preserved.")
-updated = original[:start] + updated_block + original[finish:]
+if dbus_hook not in block:
+    raise SystemExit("DMS startup block has no supported systemd environment-import hook; config was preserved.")
+if standalone_hook in block or manual_target_hook in block:
+    raise SystemExit("A duplicate DMS/session-target launch hook remains; config was preserved.")
+
+updated = original[:start] + block + original[finish:]
+if updated == original:
+    print("DMS Hyprland startup already uses one native systemd session.")
+    raise SystemExit(0)
 
 info = os.stat(path, follow_symlinks=False)
 if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:
@@ -218,12 +233,16 @@ except Exception:
         pass
     raise
 
-print(f"Migrated DMS startup to native systemd session; original config backed up to {backup}")
+print(f"Migrated DMS startup to one native Hyprland session; original config backed up to {backup}")
 PY
 grep -Fq 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")' "$HYPRLAND_CONFIG" ||
   fail "the Hyprland startup config does not import its Wayland environment into systemd."
-grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_CONFIG" ||
-  fail "the Hyprland startup config does not activate its native systemd session target."
+if grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_CONFIG"; then
+  fail "Hyprland 0.57+ starts its own session target; the duplicate manual target hook must be removed."
+fi
+if grep -Fq 'hl.exec_cmd("dms run")' "$HYPRLAND_CONFIG"; then
+  fail "DMS is still configured to launch standalone alongside its systemd service."
+fi
 
 # Thunar/Xfconf needs the graphical user bus. A session one-shot applies
 # these settings after Hyprland and DMS have started, not from this TTY setup.
