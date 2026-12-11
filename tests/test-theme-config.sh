@@ -110,3 +110,7 @@ grep -Fq 'scale = 1.25' "$LAYOUT" ||
 pass "Hyprland selects the highest supported refresh rate at the approved 1.25 scale"
 
 printf '\nTheme integration tests passed.\n'
+
+grep -Fq 'follow_mouse = 1' "$ROOT/config/hypr/dms/input.lua" ||
+  fail "the DMS input template does not enable focus-follows-mouse"
+pass "DMS input defaults to focus follows mouse"

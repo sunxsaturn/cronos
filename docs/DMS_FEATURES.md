@@ -54,6 +54,10 @@ Cronos keeps all AC/battery idle-lock, monitor-off, post-lock monitor-off and su
 
 The Control Center's idle-inhibitor toggle is a user-invoked DMS feature; it does not create an automatic idle policy. The firewall, system update confirmation, Timeshift scope and official-repository rules remain Cronos-managed safeguards.
 
+## Mouse focus behavior
+
+Cronos enables Hyprland's `input.follow_mouse = 1` by default, so moving the pointer over a window focuses it and keyboard input follows that window. This overrides DMS's embedded upstream default of `0`. The setting is written in the DMS-owned `~/.config/hypr/dms/input.lua` include and is visible in **DMS Settings → Input → Mouse & touchpad → Mouse → Focus follows mouse**. DMS can change it graphically. Cronos applies the default only once and records a private marker, so a later choice to turn it off is not overwritten by future installer runs.
+
 ## Keyboard shortcuts
 
 The standard shortcuts remain editable in DMS's graphical keybinding settings. Cronos adds DMS IPC bindings for the Power Menu, manual lock, clipboard, notifications, Control Center, media dashboard, wallpaper dashboard, notepad, Settings and process monitor. See `config/hypr/dms/binds-user.lua`.

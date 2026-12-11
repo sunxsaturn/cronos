@@ -124,6 +124,53 @@ else
   say "No pre-existing DMS user bindings file was present; the canonical defaults will be deployed by Cronos."
 fi
 
+# Enable focus-follows-mouse once through DMS's own input.lua include.
+# A private marker preserves any later choice made in DMS Settings.
+FOCUS_MIGRATOR="$ROOT/scripts/migrate-focus-follows-mouse.py"
+FOCUS_SOURCE="$ROOT/config/hypr/dms/input.lua"
+FOCUS_DEST="$CONFIG_REAL/hypr/dms/input.lua"
+FOCUS_MARKER="$STATE_ROOT/focus-follows-mouse-default.done"
+[[ -f "$FOCUS_MIGRATOR" && ! -L "$FOCUS_MIGRATOR" &&
+   -f "$FOCUS_SOURCE" && ! -L "$FOCUS_SOURCE" ]] ||
+  fail "the trusted DMS focus migration source is missing or unsafe."
+focus_parent="$(realpath -m -- "$(dirname -- "$FOCUS_DEST")")"
+case "$focus_parent/" in "$HOME_REAL/"*) ;; *) fail "DMS input destination escapes HOME." ;; esac
+[[ ! -L "$FOCUS_MARKER" ]] || fail "focus preference marker is a symlink; it was preserved."
+if [[ -e "$FOCUS_MARKER" ]]; then
+  [[ -f "$FOCUS_MARKER" && "$(stat -c %u -- "$FOCUS_MARKER")" == "$(id -u)" &&
+     "$(stat -c %h -- "$FOCUS_MARKER")" == "1" ]] ||
+    fail "focus preference marker is not a user-owned single-linked file; it was preserved."
+  say "The first-run focus-follows-mouse default was already applied; later DMS GUI choices are preserved."
+else
+  if [[ -L "$FOCUS_DEST" || ( -e "$FOCUS_DEST" && ! -f "$FOCUS_DEST" ) ]]; then
+    fail "the DMS input configuration is not a regular file; it was preserved."
+  elif [[ -f "$FOCUS_DEST" ]]; then
+    [[ "$(stat -c %u -- "$FOCUS_DEST")" == "$(id -u)" &&
+       "$(stat -c %h -- "$FOCUS_DEST")" == "1" ]] ||
+      fail "the DMS input configuration is not user-owned and single-linked; it was preserved."
+    focus_tmp="$(mktemp "$(dirname -- "$FOCUS_DEST")/.input.lua.cronos.XXXXXXXX")" ||
+      fail "could not stage the focus-follows-mouse migration."
+    if ! python3 "$FOCUS_MIGRATOR" "$FOCUS_DEST" > "$focus_tmp"; then
+      rm -f -- "$focus_tmp"
+      fail "could not safely migrate DMS focus settings; the original file was preserved."
+    fi
+    if ! cmp -s -- "$FOCUS_DEST" "$focus_tmp"; then
+      backup_file "$FOCUS_DEST"
+      mode="$(stat -c %a -- "$FOCUS_DEST")"
+      chmod "$mode" -- "$focus_tmp"
+      mv -fT -- "$focus_tmp" "$FOCUS_DEST"
+      say "Enabled focus-follows-mouse in DMS input settings; previous settings were backed up."
+    else
+      rm -f -- "$focus_tmp"
+      say "DMS input configuration already enables focus-follows-mouse."
+    fi
+  else
+    replace_file "$FOCUS_SOURCE" "$FOCUS_DEST" 0644
+    say "Installed DMS input defaults with focus-follows-mouse enabled."
+  fi
+  install -m 0600 /dev/null "$FOCUS_MARKER"
+fi
+
 # Deploy the one-time monitor selector and unit. They only apply the preferred
 # mode on the first session; the private completion marker protects later GUI edits.
 DISPLAY_SOURCE="$ROOT/scripts/configure-display.sh"

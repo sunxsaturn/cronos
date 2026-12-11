@@ -41,6 +41,19 @@ OLD
 chmod 0755 "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh"
 cp "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" "$TMP/thunar.original"
 
+cat > "$CONFIG/hypr/dms/input.lua" <<'INPUT'
+-- The comment's text must not be treated as a Lua setting: follow_mouse = 0.
+hl.config({
+    input = {
+        kb_layout = "us",
+        kb_variant = "intl",
+        follow_mouse = 0,
+        sensitivity = 0.25,
+    },
+})
+INPUT
+cp "$CONFIG/hypr/dms/input.lua" "$TMP/input.original"
+
 run_repair() {
   env \
     HOME="$HOME_DIR" \
@@ -61,6 +74,14 @@ grep -Fq 'CTRL + ALT + Escape' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "ESC was not migrated to the supported Escape key"
 grep -Fq 'personal custom shortcut preserved' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "a personal shortcut was lost"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$CONFIG/hypr/dms/input.lua" ||
+  fail "focus-follows-mouse was not enabled in the DMS input include"
+grep -Fq 'kb_variant = "intl"' "$CONFIG/hypr/dms/input.lua" ||
+  fail "the user's keyboard layout was not preserved"
+grep -Fq 'sensitivity = 0.25' "$CONFIG/hypr/dms/input.lua" ||
+  fail "the user's mouse sensitivity was not preserved"
+[[ -f "$STATE/cronos/focus-follows-mouse-default.done" ]] ||
+  fail "the one-time focus default marker was not recorded"
 cmp -s "$ROOT/scripts/configure-thunar.sh" "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" ||
   fail "the stale Thunar helper was not upgraded to the trusted current source"
 if grep -Eiq '^[[:space:]]*"?(\$XFCONF_BIN|xfconf-query)"?[[:space:]].*--get(-type)?([[:space:]]|$)' "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh"; then
@@ -79,12 +100,19 @@ cmp -s "$TMP/binds.original" "$backup_dir/binds-user.lua" ||
   fail "the pre-migration keybindings were not backed up byte-for-byte"
 cmp -s "$TMP/thunar.original" "$backup_dir/configure-thunar.sh" ||
   fail "the previous Thunar helper was not backed up byte-for-byte"
+cmp -s "$TMP/input.original" "$backup_dir/input.lua" ||
+  fail "the original DMS input preferences were not backed up byte-for-byte"
 pass "legacy DMS shortcuts are migrated with backups while personal additions are preserved"
 pass "the stale Thunar Xfconf helper is replaced only after its backup"
 pass "the first-login display helper and systemd unit are installed"
 
+# Simulate the owner changing the DMS toggle after the first-run default.
+sed 's/follow_mouse = 1/follow_mouse = 0/' "$CONFIG/hypr/dms/input.lua" > "$TMP/input.user-choice.lua"
+mv "$TMP/input.user-choice.lua" "$CONFIG/hypr/dms/input.lua"
 backup_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | wc -l)"
 run_repair > "$TMP/repeat.log"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*0' "$CONFIG/hypr/dms/input.lua" ||
+  fail "repeat repair overwrote a later DMS GUI choice"
 after_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | wc -l)"
 [[ "$backup_count" == "$after_count" ]] || fail "repeat repair created a redundant backup"
 grep -Fq "already current" "$TMP/repeat.log" || fail "repeat repair was not idempotent"
