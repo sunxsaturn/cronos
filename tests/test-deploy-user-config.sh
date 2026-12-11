@@ -121,6 +121,21 @@ legacy_rules_backup="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/con
   fail "the current graphical acceptance helper was not deployed"
 pass "apply safely upgrades exact prior Cronos defaults with private backups and preserves unrelated files"
 
+KITTY_UPGRADE_HOME="$TEMP_ROOT/kitty-upgrade-home"
+mkdir -p "$KITTY_UPGRADE_HOME/.config/hypr/dms"
+sed '/maximize = false,/d' "$ROOT/config/hypr/dms/windowrules.lua" > "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua"
+kitty_legacy_blob="$( { printf 'blob %s\0' "$(stat -c %s "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua")"; cat "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua"; } | sha1sum | awk '{print $1}')"
+[[ "$kitty_legacy_blob" == 5298fbfe1f3f79da792b129db3dad8c3c7ce9c11 ]] || fail "the previous Kitty window-rule fixture does not match its exact shipped Cronos hash"
+cp "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua" "$TEMP_ROOT/kitty-windowrules.original"
+HOME="$KITTY_UPGRADE_HOME" XDG_STATE_HOME="$KITTY_UPGRADE_HOME/.state" CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --dry-run > "$TEMP_ROOT/kitty-upgrade-dry-run.log"
+grep -q 'upgrade-managed.*config/hypr/dms/windowrules.lua' "$TEMP_ROOT/kitty-upgrade-dry-run.log" || fail "the previous Kitty window rule was not recognized as safely upgradeable"
+HOME="$KITTY_UPGRADE_HOME" XDG_STATE_HOME="$KITTY_UPGRADE_HOME/.state" CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/kitty-upgrade-apply.log"
+grep -Fq 'maximize = false' "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua" || fail "the previous Kitty rule was not upgraded to clear maximized state"
+kitty_windowrules_backup="$(find "$KITTY_UPGRADE_HOME/.state/cronos" -type f -path '*/config-backups-*/.config/hypr/dms/windowrules.lua' -print -quit)"
+[[ -n "$kitty_windowrules_backup" ]] || fail "the previous Kitty window rules were not backed up"
+cmp -s "$TEMP_ROOT/kitty-windowrules.original" "$kitty_windowrules_backup" || fail "the Kitty window-rule backup was not byte-for-byte exact"
+pass "the immediately previous Kitty tiled-window rule is upgraded with a private exact backup"
+
 for app in firefox spotify steam discord easyeffects thunar-volman; do
   [[ -s "$TEMP_ROOT/home/.config/autostart/cronos-$app.desktop" ]] ||
     fail "autostart entry was not installed for $app"
