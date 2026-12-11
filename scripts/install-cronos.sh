@@ -413,7 +413,7 @@ run_user_stage() {
 # logs out, or reboots. Reset and start the one-shot units in dependency order
 # so a previous failed first-login attempt is retried immediately.
 run_graphical_session_recovery() {
-  if [[ -z "\${WAYLAND_DISPLAY:-}" || -z "\${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+  if [[ -z "${WAYLAND_DISPLAY:-}" || -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
     say "No live Hyprland session detected; graphical repairs remain queued for the next desktop login."
     return 0
   fi
