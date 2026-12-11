@@ -169,7 +169,14 @@ grep -Fqx 'require("dms.windowrules")' "$HYPRLAND_CONFIG" ||
   fail "the active Hyprland config does not load the DMS window-rules module"
 grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$TEMP_ROOT/home/.config/hypr/dms/input.lua" ||
   fail "focus-follows-mouse was not enabled in the active DMS input module"
-pass "the DMS input and window-rules modules are loaded; focus-follows-mouse is enabled by default"
+grep -Eq 'mouse_refocus[[:space:]]*=[[:space:]]*true' "$TEMP_ROOT/home/.config/hypr/dms/input.lua" ||
+  fail "Hyprland mouse refocus is not explicitly enabled in the DMS input module"
+KITTY_RULES="$ROOT/config/hypr/dms/windowrules.lua"
+grep -Fq 'class = "^(kitty)$"' "$KITTY_RULES" || fail "Kitty window class rule is missing"
+grep -Fq 'fullscreen = false' "$KITTY_RULES" || fail "Kitty is not explicitly kept out of fullscreen mode"
+grep -Fq 'maximize = false' "$KITTY_RULES" || fail "Kitty is not explicitly kept out of maximized mode"
+grep -Fq 'tile = true' "$KITTY_RULES" || fail "Kitty is not explicitly kept tiled"
+pass "the DMS input and window-rules modules are loaded; mouse focus and tiled Kitty defaults are enabled"
 
 # Also migrate the DMS 2.1 systemd template, which still adds an explicit
 # target start even though Arch Hyprland 0.57+ now starts that target itself.
