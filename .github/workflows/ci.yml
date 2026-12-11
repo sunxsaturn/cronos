@@ -74,6 +74,16 @@ jobs:
           capture systemd-user-units systemctl --user list-units --all --type=service --no-legend --plain
           capture runner-service systemctl --user status cronos-actions-runner.service --no-pager --full
           capture runner-journal journalctl --user --boot --unit=cronos-actions-runner.service --no-pager --lines=150
+          capture acceptance-service-status systemctl --user status cronos-acceptance-session.service --no-pager --full
+          capture acceptance-service-properties systemctl --user show cronos-acceptance-session.service --property=Result --property=ExecMainCode --property=ExecMainStatus --property=ExecMainStartTimestamp --property=ExecMainExitTimestamp --property=ExecStart
+          capture acceptance-service-journal journalctl --user --boot --unit=cronos-acceptance-session.service --no-pager --lines=200
+          capture acceptance-log bash -c 'log="${XDG_STATE_HOME:-$HOME/.local/state}/cronos/acceptance/acceptance.log"; if [[ -f "$log" && ! -L "$log" ]]; then tail -n 400 "$log"; else printf "No regular acceptance.log exists at %s\\n" "$log"; fi'
+          capture display-setup-status systemctl --user status cronos-display-setup.service --no-pager --full
+          capture display-setup-journal journalctl --user --boot --unit=cronos-display-setup.service --no-pager --lines=120
+          capture thunar-setup-status systemctl --user status cronos-thunar-setup.service --no-pager --full
+          capture thunar-setup-journal journalctl --user --boot --unit=cronos-thunar-setup.service --no-pager --lines=120
+          capture dms-safety-status systemctl --user status cronos-dms-safety-defaults.service --no-pager --full
+          capture dms-journal journalctl --user --boot --unit=dms.service --no-pager --lines=120
           capture user-journal-errors journalctl --user --boot --priority=err --no-pager --lines=250
           capture user-journal-warnings journalctl --user --boot --priority=warning --no-pager --lines=400
           capture system-journal-errors journalctl --boot --priority=err --no-pager --lines=180
