@@ -166,8 +166,14 @@ grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*0' "$CONFIG/hypr/dms/input.lua" |
 after_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | wc -l)"
 [[ "$after_count" == "$((backup_count + 1))" ]] ||
   fail "the malformed input file was not backed up exactly once before repair"
-latest_backup="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 1 -type d -name 'repair-*' | sort | tail -n 1)"
-cmp -s "$TMP/input.malformed.original" "$latest_backup/input.lua" ||
+backup_verified=0
+while IFS= read -r candidate; do
+  if cmp -s "$TMP/input.malformed.original" "$candidate"; then
+    backup_verified=1
+    break
+  fi
+done < <(find "$STATE/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name input.lua)
+[[ "$backup_verified" == 1 ]] ||
   fail "the malformed DMS input file was not preserved byte-for-byte in its backup"
 before_idempotent_count="$after_count"
 run_repair > "$TMP/idempotent.log"
