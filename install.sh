@@ -236,7 +236,11 @@ say "Pinned and CI-verified source revision: $SOURCE_REVISION"
 say "All fixed installation confirmations are automatic; administrator authentication may still request your password."
 say "Completed-stage markers are bound to this exact revision; resume automatically reuses the stored SHA."
 if CRONOS_INSTALLER_APPROVED=1 CRONOS_SOURCE_REVISION="$SOURCE_REVISION" bash "$INSTALLER" --apply --yes </dev/tty; then
-  say "the staged Cronos installer completed."
+  say "the staged Cronos installer completed successfully."
+  printf '\n============================================================\n'
+  printf ' CRONOS INSTALLATION COMPLETE\n'
+  printf ' You may now safely reboot your computer to enter Cronos.\n'
+  printf '============================================================\n\n'
   exit 0
 else
   status=$?
