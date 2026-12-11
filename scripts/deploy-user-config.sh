@@ -103,12 +103,12 @@ declare -a target_paths=()
 git_blob_sha() {
   local file="$1" size
   size="$(stat -c %s -- "$file")"
-  { printf 'blob %s\\0' "$size"; cat -- "$file"; } | sha1sum | awk '{print $1}'
+  { printf 'blob %s\0' "$size"; cat -- "$file"; } | sha1sum | awk '{print $1}'
 }
 
 legacy_managed_blob_sha() {
   case "$1" in
-    .config/hypr/dms/binds-user.lua) printf '%s\\n' 'e5dfc4dccc296ec29fea7b3ef5e8473c119bd101' ;;
+    .config/hypr/dms/binds-user.lua) printf '%s\n' 'e5dfc4dccc296ec29fea7b3ef5e8473c119bd101' ;;
     .config/hypr/dms/layout.lua) printf '%s\\n' 'eb53328703a9e2f3bbd3cb604908e0216122846b' ;;
     .local/libexec/cronos/configure-thunar.sh) printf '%s\\n' '7db4ddfae0788a1f467c43f2759260c91d945124' ;;
     .local/bin/cronos-acceptance) printf '%s\\n' 'ba36279fca05dd89cd411c11c22e4cc0cca54daa' ;;

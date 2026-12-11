@@ -9,10 +9,14 @@ trap 'rm -rf -- "$TEMP_ROOT"' EXIT
 fail() { printf 'TEST FAILURE: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
 
-mkdir -p "$TEMP_ROOT/home/.config/kitty"
+mkdir -p "$TEMP_ROOT/home/.config/kitty" "$TEMP_ROOT/home/.config/hypr/dms"
 printf 'existing user Kitty configuration\n' > "$TEMP_ROOT/home/.config/kitty/kitty.conf"
 : > "$TEMP_ROOT/home/.zshrc"
 cp "$TEMP_ROOT/home/.config/kitty/kitty.conf" "$TEMP_ROOT/kitty.original"
+cp "$ROOT/tests/fixtures/legacy-binds-user.lua" "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua"
+legacy_blob="$( { printf 'blob %s\\0' "$(stat -c %s "$ROOT/tests/fixtures/legacy-binds-user.lua")"; cat "$ROOT/tests/fixtures/legacy-binds-user.lua"; } | sha1sum | awk '{print $1}')"
+[[ "$legacy_blob" == e5dfc4dccc296ec29fea7b3ef5e8473c119bd101 ]] ||
+  fail "legacy bindings fixture does not match the exact previously shipped Cronos file"
 
 run_deployer() {
   HOME="$TEMP_ROOT/home" \
@@ -33,6 +37,8 @@ run_deployer --dry-run > "$TEMP_ROOT/dry-run.log"
   fail "dry-run created a configuration file"
 grep -q 'skip-nonempty.*config/kitty/kitty.conf' "$TEMP_ROOT/dry-run.log" ||
   fail "dry-run did not identify a protected non-empty user file"
+grep -q 'upgrade-managed.*config/hypr/dms/binds-user.lua' "$TEMP_ROOT/dry-run.log" ||
+  fail "dry-run did not identify the exact old Cronos bindings as safely upgradeable"
 pass "dry-run previews without creating files"
 
 run_deployer --apply --yes > "$TEMP_ROOT/apply.log"
@@ -52,7 +58,17 @@ cmp -s "$TEMP_ROOT/kitty.original" "$TEMP_ROOT/home/.config/kitty/kitty.conf" ||
   fail "non-empty Kitty configuration was overwritten"
 [[ -s "$TEMP_ROOT/home/.zshrc" ]] ||
   fail "empty Zsh configuration placeholder was not populated"
-pass "apply installs missing defaults and preserves non-empty user files"
+cmp -s "$ROOT/config/hypr/dms/binds-user.lua" "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua" ||
+  fail "the exact old Cronos bindings were not upgraded"
+legacy_backup="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-backups-*/.config/hypr/dms/binds-user.lua' -print -quit)"
+[[ -n "$legacy_backup" ]] || fail "the legacy Cronos binding backup is missing"
+cmp -s "$ROOT/tests/fixtures/legacy-binds-user.lua" "$legacy_backup" ||
+  fail "the old Cronos bindings backup is not byte-for-byte exact"
+[[ -x "$TEMP_ROOT/home/.local/libexec/cronos/configure-thunar.sh" ]] ||
+  fail "the current Thunar GUI-session helper was not deployed"
+[[ -x "$TEMP_ROOT/home/.local/bin/cronos-acceptance" ]] ||
+  fail "the current graphical acceptance helper was not deployed"
+pass "apply safely upgrades exact prior Cronos defaults with private backups and preserves unrelated files"
 
 for app in firefox spotify steam discord easyeffects thunar-volman; do
   [[ -s "$TEMP_ROOT/home/.config/autostart/cronos-$app.desktop" ]] ||
@@ -75,8 +91,14 @@ backup_file="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-back
   fail "empty pre-existing .zshrc was not backed up"
 pass "empty configuration placeholders are backed up before replacement"
 
+printf '\n-- user's later custom bind edit --\n' >> "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua"
+bind_before="$(sha256sum "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua" | cut -d ' ' -f 1)"
 before="$(sha256sum "$TEMP_ROOT/home/.zshrc" | cut -d ' ' -f 1)"
 run_deployer --apply --yes > "$TEMP_ROOT/repeat.log"
+bind_after="$(sha256sum "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua" | cut -d ' ' -f 1)"
+[[ "$bind_before" == "$bind_after" ]] || fail "a later personal shortcut edit was overwritten"
+grep -q 'skip-nonempty.*config/hypr/dms/binds-user.lua' "$TEMP_ROOT/repeat.log" ||
+  fail "a later personal shortcut edit was not preserved"
 after="$(sha256sum "$TEMP_ROOT/home/.zshrc" | cut -d ' ' -f 1)"
 [[ "$before" == "$after" ]] || fail "repeat deployment changed a non-empty managed file"
 grep -q 'skip-nonempty.*\.zshrc' "$TEMP_ROOT/repeat.log" ||

@@ -11,8 +11,9 @@ ZSH="$ROOT/config/zsh/.zshrc"
 FASTFETCH="$ROOT/config/fastfetch/config.jsonc"
 ENVIRONMENT="$ROOT/config/environment.d/90-cronos-theme.conf"
 GTK="$ROOT/config/gtk-3.0/settings.ini"
+LAYOUT="$ROOT/config/hypr/dms/layout.lua"
 
-for path in "$KITTY" "$STARSHIP" "$ZSH" "$FASTFETCH" "$ENVIRONMENT" "$GTK"; do
+for path in "$KITTY" "$STARSHIP" "$ZSH" "$FASTFETCH" "$ENVIRONMENT" "$GTK" "$LAYOUT"; do
   [[ -f "$path" ]] || fail "missing theme integration file: $path"
 done
 
@@ -101,5 +102,11 @@ grep -Fxq 'gtk-icon-theme-name=Cronos-Papirus-Dark' "$GTK" ||
 grep -Fxq 'gtk-application-prefer-dark-theme=1' "$GTK" ||
   fail "GTK dark preference is missing"
 pass "GTK uses the dark Adw theme and Papirus-Dark icons"
+
+grep -Fq 'mode = "highrr"' "$LAYOUT" ||
+  fail "Hyprland does not request the highest supported monitor refresh rate"
+grep -Fq 'scale = 1.25' "$LAYOUT" ||
+  fail "the approved 1.25 monitor scale is missing"
+pass "Hyprland selects the highest supported refresh rate at the approved 1.25 scale"
 
 printf '\nTheme integration tests passed.\n'

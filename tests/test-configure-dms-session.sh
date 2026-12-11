@@ -252,11 +252,36 @@ PY
 pass "fresh DMS profile enables the wallpaper-derived Dynamic theme, Matugen app templates, shared icon/cursor themes and shared Nerd Font"
 pass "fresh DMS profile enables native Power Menu, centered clock and built-in bar widgets"
 
-for ipc in "powermenu toggle" "lock lock" "clipboard toggle" "notifications toggle" "control-center toggle" "dash toggle media" "dash toggle wallpaper" "notepad open" "settings focusOrToggle" "processlist focusOrToggle"; do
-  grep -Fq "dms ipc call $ipc" "$ROOT/config/hypr/dms/binds-user.lua" ||
-    fail "native DMS shortcut is missing: $ipc"
+for entry in \
+  'hl.bind("SUPER + PRINT"' \
+  'hl.bind("CTRL + ALT + F"' \
+  'hl.bind("CTRL + ALT + N"' \
+  'hl.bind("CTRL + ALT + W"' \
+  'hl.bind("CTRL + ALT + S"' \
+  'hl.bind("CTRL + ALT + Escape"'; do
+  grep -Fq "$entry" "$ROOT/config/hypr/dms/binds-user.lua" ||
+    fail "Cronos-only shortcut is missing: $entry"
 done
-pass "native DMS session shortcuts are configured"
+for conflict in \
+  'hl.bind("SUPER + RETURN"' \
+  'hl.bind("SUPER + Q"' \
+  'hl.bind("SUPER + LEFT"' \
+  'hl.bind("SUPER + RIGHT"' \
+  'hl.bind("SUPER + UP"' \
+  'hl.bind("SUPER + DOWN"' \
+  'hl.bind("SUPER + X"' \
+  'hl.bind("SUPER + V"' \
+  'hl.bind("SUPER + A"' \
+  'hl.bind("SUPER + M"' \
+  'hl.bind("SUPER + N"'; do
+  if grep -Fq "$conflict" "$ROOT/config/hypr/dms/binds-user.lua"; then
+    fail "Cronos redefines a shortcut already owned by DMS: $conflict"
+  fi
+done
+if grep -Fq ' + ESC' "$ROOT/config/hypr/dms/binds-user.lua"; then
+  fail "unsupported ESC keysym remains in the DMS user bindings"
+fi
+pass "Cronos-only shortcuts do not duplicate DMS's native terminal, navigation, panel or window actions"
 [[ -f "$TEMP_ROOT/home/.local/state/cronos/dms-safety-defaults.pending" ]] ||
   fail "fresh DMS configuration did not queue first-run safety defaults"
 pass "fresh DMS configuration queues the one-time power/screen safety policy"

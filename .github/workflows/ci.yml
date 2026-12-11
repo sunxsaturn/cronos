@@ -72,6 +72,18 @@ jobs:
       - name: Validate non-interactive DMS session setup
         run: bash tests/test-configure-dms-session.sh
 
+      - name: Validate Thunar Xfconf compatibility
+        run: bash tests/test-configure-thunar.sh
+
+      - name: Validate safe managed user-config migration
+        run: bash tests/test-deploy-user-config.sh
+
+      - name: Validate DMS keybinding collision prevention
+        run: bash tests/test-media-keybindings.sh
+
+      - name: Validate monitor and theme defaults
+        run: bash tests/test-theme-config.sh
+
       - name: Reproduce and validate base-service approval gate
         run: bash tests/test-configure-base-services.sh
 
