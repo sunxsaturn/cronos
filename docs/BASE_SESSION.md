@@ -43,7 +43,7 @@ The repository supplies defaults for:
 - dms/layout.lua: Dwindle layout, 2 px borders, 12 px corners, initial active/inactive opacity of 0.8/0.6, moderate blur, and a highest-refresh-rate monitor fallback at 1.25 scale. These are starting values; the DMS compositor settings page is the supported graphical control.
 - dms/input.lua: US International (us + intl) dead-key layout. The DMS Input page can change it.
 - dms/binds-user.lua: Cronos-only shortcuts for region screenshots, Firefox, notifications, wallpaper dashboard, settings and process monitor. DMS keeps its native Super+Return terminal, navigation, close, launcher and panel shortcuts. Media actions replace DMS defaults exactly once and retain 5% volume steps through DMS IPC. DMS keyboard shortcut settings can customize them.
-- dms/windowrules.lua: Firefox/Spotify workspace 1; Steam/Discord workspace 2; modal dialogs and DMS surfaces float. DMS window-rule editor can customize them.
+- dms/windowrules.lua: Kitty opens tiled by default (fullscreen remains manually available); Firefox/Spotify workspace 1; Steam/Discord workspace 2; modal dialogs and DMS surfaces float. DMS window-rule editor can customize them.
 
 DMS owns these paths once deployed. cronos must back up any existing non-empty fragment before proposing a replacement, and must never overwrite later GUI changes during routine re-runs.
 

@@ -13,6 +13,51 @@ mkdir -p "$TEMP_ROOT/home/.config/kitty" "$TEMP_ROOT/home/.config/hypr/dms"
 printf 'existing user Kitty configuration\n' > "$TEMP_ROOT/home/.config/kitty/kitty.conf"
 : > "$TEMP_ROOT/home/.zshrc"
 cp "$TEMP_ROOT/home/.config/kitty/kitty.conf" "$TEMP_ROOT/kitty.original"
+cat > "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua" <<'LUA'
+-- DMS Settings -> Applications -> Window rules can edit these graphically.
+
+hl.window_rule({
+    name = "cronos-firefox-workspace",
+    match = { class = "^(firefox)$" },
+    workspace = "1 silent",
+})
+hl.window_rule({
+    name = "cronos-spotify-workspace",
+    match = { class = "^(Spotify|spotify)$" },
+    workspace = "1 silent",
+})
+hl.window_rule({
+    name = "cronos-steam-workspace",
+    match = { class = "^(steam|steam_app_[0-9]+)$" },
+    workspace = "2 silent",
+})
+hl.window_rule({
+    name = "cronos-discord-workspace",
+    match = { class = "^(discord|Discord)$" },
+    workspace = "2 silent",
+})
+-- Papers opens separate document windows; Hyprland groups them as tabs.
+-- This keeps document switching in the desktop without replacing Papers.
+hl.window_rule({
+    name = "cronos-papers-document-tabs",
+    match = { class = "^(org\\.gnome\\.Papers)$" },
+    group = "set",
+})
+hl.window_rule({
+    name = "cronos-modal-dialogs",
+    match = { modal = true },
+    float = true,
+    center = true,
+})
+hl.window_rule({
+    name = "cronos-dms-shell",
+    match = { class = "^(dev\\.duxlabs\\.shell)$" },
+    float = true,
+    center = true,
+})
+LUA
+fixture_rules_sha="$( { printf 'blob %s\0' "$(stat -c %s "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua")"; cat "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua"; } | sha1sum | awk '{print $1}')"
+[[ "$fixture_rules_sha" == 146fe1eea20ac0ea5bc7ea9b5b72527d20e6abdb ]] || fail "legacy window-rules fixture does not match the exact previously shipped Cronos file"
 cp "$ROOT/tests/fixtures/legacy-binds-user.lua" "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua"
 legacy_blob="$( { printf 'blob %s\0' "$(stat -c %s "$ROOT/tests/fixtures/legacy-binds-user.lua")"; cat "$ROOT/tests/fixtures/legacy-binds-user.lua"; } | sha1sum | awk '{print $1}')"
 [[ "$legacy_blob" == e5dfc4dccc296ec29fea7b3ef5e8473c119bd101 ]] ||
@@ -39,11 +84,15 @@ grep -q 'skip-nonempty.*config/kitty/kitty.conf' "$TEMP_ROOT/dry-run.log" ||
   fail "dry-run did not identify a protected non-empty user file"
 grep -q 'upgrade-managed.*config/hypr/dms/binds-user.lua' "$TEMP_ROOT/dry-run.log" ||
   fail "dry-run did not identify the exact old Cronos bindings as safely upgradeable"
+grep -q 'upgrade-managed.*config/hypr/dms/windowrules.lua' "$TEMP_ROOT/dry-run.log" ||
+  fail "dry-run did not identify the exact old Cronos window rules as safely upgradeable"
 pass "dry-run previews without creating files"
 
 run_deployer --apply --yes > "$TEMP_ROOT/apply.log"
 [[ -s "$TEMP_ROOT/home/.config/hypr/dms/layout.lua" ]] ||
   fail "DMS layout fragment was not installed"
+grep -Fq 'name = "cronos-kitty-start-tiled"' "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua" ||
+  fail "the Kitty creation-time tiled-window rule was not deployed"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-screenshot" ]] ||
   fail "screenshot helper was not installed as executable"
 [[ -s "$TEMP_ROOT/home/.config/swayimg/init.lua" ]] ||
@@ -64,6 +113,8 @@ legacy_backup="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-ba
 [[ -n "$legacy_backup" ]] || fail "the legacy Cronos binding backup is missing"
 cmp -s "$ROOT/tests/fixtures/legacy-binds-user.lua" "$legacy_backup" ||
   fail "the old Cronos bindings backup is not byte-for-byte exact"
+legacy_rules_backup="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-backups-*/.config/hypr/dms/windowrules.lua' -print -quit)"
+[[ -n "$legacy_rules_backup" ]] || fail "the legacy Cronos window-rules backup is missing"
 [[ -x "$TEMP_ROOT/home/.local/libexec/cronos/configure-thunar.sh" ]] ||
   fail "the current Thunar GUI-session helper was not deployed"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-acceptance" ]] ||
@@ -92,11 +143,15 @@ backup_file="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-back
 pass "empty configuration placeholders are backed up before replacement"
 
 printf '\n-- later custom bind edit --\n' >> "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua"
+printf '\n-- later custom window rule edit --\n' >> "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua"
+windowrules_before="$(sha256sum "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua" | cut -d ' ' -f 1)"
 bind_before="$(sha256sum "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua" | cut -d ' ' -f 1)"
 before="$(sha256sum "$TEMP_ROOT/home/.zshrc" | cut -d ' ' -f 1)"
 run_deployer --apply --yes > "$TEMP_ROOT/repeat.log"
 bind_after="$(sha256sum "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua" | cut -d ' ' -f 1)"
 [[ "$bind_before" == "$bind_after" ]] || fail "a later personal shortcut edit was overwritten"
+windowrules_after="$(sha256sum "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua" | cut -d ' ' -f 1)"
+[[ "$windowrules_before" == "$windowrules_after" ]] || fail "a later personal window-rule edit was overwritten"
 grep -q 'skip-nonempty.*config/hypr/dms/binds-user.lua' "$TEMP_ROOT/repeat.log" ||
   fail "a later personal shortcut edit was not preserved"
 after="$(sha256sum "$TEMP_ROOT/home/.zshrc" | cut -d ' ' -f 1)"

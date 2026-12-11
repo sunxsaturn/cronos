@@ -112,6 +112,7 @@ legacy_managed_blob_sha() {
     .config/hypr/dms/layout.lua) printf '%s\\n' 'eb53328703a9e2f3bbd3cb604908e0216122846b' ;;
     .local/libexec/cronos/configure-thunar.sh) printf '%s\\n' '7db4ddfae0788a1f467c43f2759260c91d945124' ;;
     .local/bin/cronos-acceptance) printf '%s\\n' 'ba36279fca05dd89cd411c11c22e4cc0cca54daa' ;;
+    .config/hypr/dms/windowrules.lua) printf '%s\n' '146fe1eea20ac0ea5bc7ea9b5b72527d20e6abdb' ;;
     *) return 1 ;;
   esac
 }

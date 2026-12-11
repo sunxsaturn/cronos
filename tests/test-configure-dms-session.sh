@@ -378,6 +378,14 @@ grep -q "Thunar preferences configured successfully" "$TEMP_ROOT/output.log" &&
 EXISTING_HOME="$TEMP_ROOT/existing-home"
 mkdir -p "$EXISTING_HOME/.config/dms" "$EXISTING_HOME/.local/state"
 printf '{"userSetting":true}\n' > "$EXISTING_HOME/.config/dms/settings.json"
+mkdir -p "$EXISTING_HOME/.config/hypr"
+cat > "$EXISTING_HOME/.config/hypr/hyprland.lua" <<'LUA'
+-- DMS_STARTUP_BEGIN
+hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd --all")
+end)
+-- DMS_STARTUP_END
+LUA
 HOME="$EXISTING_HOME" \
   XDG_CONFIG_HOME="$EXISTING_HOME/.config" \
   XDG_STATE_HOME="$EXISTING_HOME/.local/state" \

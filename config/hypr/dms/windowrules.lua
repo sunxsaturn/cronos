@@ -1,5 +1,13 @@
 -- DMS Settings -> Applications -> Window rules can edit these graphically.
 
+-- Kitty starts as a normal tiled window. Fullscreen remains available manually.
+hl.window_rule({
+    name = "cronos-kitty-start-tiled",
+    match = { class = "^(kitty)$" },
+    fullscreen = false,
+    tile = true,
+})
+
 hl.window_rule({
     name = "cronos-firefox-workspace",
     match = { class = "^(firefox)$" },
