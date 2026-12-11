@@ -34,30 +34,35 @@ if [[ "$1" == "-j" && "$2" == "monitors" ]]; then
   cat "$MOCK_MONITORS"
   exit 0
 fi
-if [[ "$1" == "keyword" && "$2" == "monitor" ]]; then
-  python3 - "$MOCK_MONITORS" "$3" <<'PY'
+if [[ "$1" == "eval" ]]; then
+  python3 - "$MOCK_MONITORS" "$2" <<'PY'
 import json
 import re
 import sys
-path, value = sys.argv[1:3]
-name, mode, _position, _scale = value.split(",", 3)
-match = re.fullmatch(r"(\d+)x(\d+)@([0-9.]+)(?:Hz)?", mode)
+path, expression = sys.argv[1:3]
+match = re.fullmatch(
+    r'hl\.monitor\(\{ output = "([A-Za-z0-9_.:-]+)", mode = "(\d+x\d+@[0-9.]+)", position = "auto", scale = 1\.25 \}\)',
+    expression,
+)
 if not match:
-    raise SystemExit("invalid mode passed to hyprctl")
+    raise SystemExit("invalid Lua monitor expression passed to hyprctl eval")
+name, mode = match.groups()
+mode_match = re.fullmatch(r"(\d+)x(\d+)@([0-9.]+)", mode)
+if not mode_match:
+    raise SystemExit("invalid mode passed to Lua monitor API")
 with open(path, encoding="utf-8") as stream:
     data = json.load(stream)
 for monitor in data:
     if monitor["name"] == name:
-        monitor["width"] = int(match.group(1))
-        monitor["height"] = int(match.group(2))
-        monitor["refreshRate"] = float(match.group(3))
+        monitor["width"] = int(mode_match.group(1))
+        monitor["height"] = int(mode_match.group(2))
+        monitor["refreshRate"] = float(mode_match.group(3))
 with open(path, "w", encoding="utf-8") as stream:
     json.dump(data, stream)
 PY
   printf 'ok\n'
   exit 0
-fi
-exit 2
+fiexit 2
 MOCK
 chmod +x "$BIN/hyprctl"
 
@@ -72,8 +77,11 @@ run_display() {
     bash "$SCRIPT"
 }
 run_display > "$TMP/first.log"
-grep -Fq 'DP-1,2560x1440@155.0,auto,1.25' "$LOG" ||
-  fail "the highest refresh rate at the highest resolution was not selected"
+grep -Fq 'eval hl.monitor({ output = "DP-1", mode = "2560x1440@155.0", position = "auto", scale = 1.25 })' "$LOG" ||
+  fail "the highest refresh rate was not applied through Hyprland's Lua monitor API"
+if grep -Fq 'keyword monitor' "$LOG"; then
+  fail "the legacy monitor keyword path was used with the Lua configuration parser"
+fi
 grep -Fq 'DP-1 -> 2560x1440@155.0' "$TMP/first.log" ||
   fail "the applied 155 Hz display mode was not reported"
 [[ -f "$HOME_DIR/.local/state/cronos/display-configured.done" ]] ||

@@ -48,7 +48,7 @@ for monitor in monitors:
     if not isinstance(monitor, dict):
         raise SystemExit("Hyprland returned an invalid monitor record.")
     name = monitor.get("name")
-    if not isinstance(name, str) or not name or any(c in name for c in ",\t\r\n"):
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]+", name):
         raise SystemExit("Hyprland returned an unsafe monitor name.")
     modes = monitor.get("availableModes")
     candidates = []
@@ -73,8 +73,12 @@ PY
 count=0
 while IFS=$'\t' read -r output mode; do
   [[ -n "$output" && -n "$mode" ]] || continue
-  result="$(hyprctl keyword monitor "$output,$mode,auto,1.25" 2>&1)" ||
-    fail "Hyprland rejected $output mode $mode: $result"
+  # Hyprland 0.55+ uses the Lua configuration parser; the legacy
+  # keyword monitor IPC is rejected by non-legacy parsers. Names and modes
+  # were validated before interpolation into this fixed Lua expression.
+  expression="hl.monitor({ output = \"$output\", mode = \"$mode\", position = \"auto\", scale = 1.25 })"
+  result="$(hyprctl eval "$expression" 2>&1)" ||
+    fail "Hyprland rejected $output mode $mode through Lua monitor IPC: $result"
   say "$output -> $mode (scale 1.25)"
   count=$((count + 1))
 done <<< "$plan"
