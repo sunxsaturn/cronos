@@ -44,6 +44,10 @@ run_configure() {
 run_configure > "$TMP/first.log"
 grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$CONFIG/hypr/dms/input.lua" ||
   fail "first-run setup did not enable focus-follows-mouse"
+grep -Fq 'mouse_refocus = true' "$CONFIG/hypr/dms/input.lua" || fail "first-run setup did not enable mouse refocus"
+grep -Fq 'kb_layout = "us"' "$CONFIG/hypr/dms/input.lua" || fail "US keyboard layout was not applied"
+grep -Fq 'kb_variant = "intl"' "$CONFIG/hypr/dms/input.lua" || fail "US-International dead-key variant was not applied"
+grep -Fqx 'focus-follows-mouse-default-v2' "$STATE/cronos/focus-follows-mouse-default.done" || fail "the v2 migration marker was not recorded"
 grep -Fqx 'require("dms.input")' "$CONFIG/hypr/hyprland.lua" ||
   fail "the DMS input module was not loaded"
 grep -Fqx 'require("dms.windowrules")' "$CONFIG/hypr/hyprland.lua" ||
@@ -91,3 +95,35 @@ cmp -s "$TMP/hyprland.after-repair" "$CONFIG/hypr/hyprland.lua" ||
 cmp -s "$TMP/input.after-repair" "$CONFIG/hypr/dms/input.lua" ||
   fail "repeat setup changed a later DMS focus preference"
 pass "repeat setup repairs the include while preserving the later DMS GUI choice"
+
+
+# Upgrade a previously installed v1 focus marker. It predates the keyboard
+# defaults and must receive the explicit US-International configuration once.
+UPGRADE_HOME="$TMP/upgrade-home"
+UPGRADE_CONFIG="$UPGRADE_HOME/.config"
+UPGRADE_STATE="$UPGRADE_HOME/.local/state"
+mkdir -p "$UPGRADE_CONFIG/hypr/dms" "$UPGRADE_STATE/cronos"
+cat > "$UPGRADE_CONFIG/hypr/hyprland.lua" <<'LUA'
+hl.config({ input = { follow_mouse = 0 } })
+require("dms.binds")
+LUA
+cat > "$UPGRADE_CONFIG/hypr/dms/input.lua" <<'LUA'
+hl.config({
+    input = {
+        follow_mouse = 0,
+        mouse_refocus = false,
+        kb_layout = "br",
+        kb_variant = "",
+        sensitivity = 0.25,
+    },
+})
+LUA
+printf '%s\n' 'focus-follows-mouse-default-v1' > "$UPGRADE_STATE/cronos/focus-follows-mouse-default.done"
+HOME="$UPGRADE_HOME" XDG_CONFIG_HOME="$UPGRADE_CONFIG" XDG_STATE_HOME="$UPGRADE_STATE" \
+  CRONOS_INSTALLER_APPROVED=1 python3 "$SCRIPT" --apply --yes > "$TMP/upgrade.log"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$UPGRADE_CONFIG/hypr/dms/input.lua" || fail "v1 migration did not enable mouse focus"
+grep -Fq 'mouse_refocus = true' "$UPGRADE_CONFIG/hypr/dms/input.lua" || fail "v1 migration did not enable mouse refocus"
+grep -Fq 'kb_layout = "us"' "$UPGRADE_CONFIG/hypr/dms/input.lua" || fail "v1 migration did not select US layout"
+grep -Fq 'kb_variant = "intl"' "$UPGRADE_CONFIG/hypr/dms/input.lua" || fail "v1 migration did not select US-International dead keys"
+grep -Fqx 'focus-follows-mouse-default-v2' "$UPGRADE_STATE/cronos/focus-follows-mouse-default.done" || fail "v1 marker was not upgraded to v2"
+pass "old v1 installations migrate to US-International input defaults once"
