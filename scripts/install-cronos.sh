@@ -454,6 +454,8 @@ if is_done complete; then
   say "The system already has a complete-stage marker. Repairing missing Cronos user defaults and graphical boot without replaying completed installation stages."
   run_user_maintenance deploy-user-config.sh --apply --yes
   run_root_maintenance install-runtime-requirements.sh --apply --yes
+  # Upgrade managed helper files before DMS setup verifies its own destinations.
+  run_user_maintenance repair-user-session.sh --apply --yes
   # Repair the DMS startup block even on completed installations. This is
   # important after an earlier --no-systemd deployment left "dms run" in the
   # compositor config while Cronos also enabled dms.service on the session target.
@@ -488,6 +490,9 @@ run_user_stage user-config deploy-user-config.sh --apply --yes
 # exists; the deployment helper only fills missing/empty files and preserves
 # non-empty files and symlinks.
 run_user_maintenance deploy-user-config.sh --apply --yes
+# Migrate existing Cronos-owned helpers with private backups before DMS
+# validates that its managed helper destinations are already current.
+run_user_maintenance repair-user-session.sh --apply --yes
 if is_done dms-session; then
   # A prior release could have deployed DMS's standalone "dms run" hook.
   # Reconcile the session startup even when its original stage marker exists.
