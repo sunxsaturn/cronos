@@ -100,6 +100,8 @@ grep -Fqx 'QtVersion=6' "$ROOT/config/sddm/cronos/metadata.desktop" || fail "SDD
 [[ -f "$ROOT/scripts/repair-user-session.sh" && -f "$ROOT/scripts/migrate-user-bindings.py" && -f "$ROOT/tests/test-repair-user-session.sh" ]] || fail "backup-first DMS user-session migration or its regression test is missing"
 [[ -f "$ROOT/scripts/configure-display.sh" && -f "$ROOT/config/systemd/user/cronos-display-setup.service" && -f "$ROOT/tests/test-configure-display.sh" ]] || fail "first-login display profile or its regression test is missing"
 [[ -f "$ROOT/scripts/migrate-focus-follows-mouse.py" ]] || fail "the backup-first DMS focus-follows-mouse migration is missing"
+[[ -f "$ROOT/scripts/migrate-legacy-runtime-marker.sh" && -f "$ROOT/tests/test-migrate-legacy-runtime-marker.sh" ]] || fail "the guarded interrupted-install marker recovery or its regression test is missing"
+grep -Fq 'migrate-legacy-runtime-marker.sh' "$ROOT/.github/workflows/ci.yml" || fail "owner-machine CI does not perform the scoped legacy marker recovery"
 grep -Fq 'follow_mouse = 1' "$ROOT/config/hypr/dms/input.lua" || fail "the fresh DMS input profile must enable focus-follows-mouse"
 grep -Fq 'focus-follows-mouse-default.done' "$ROOT/scripts/repair-user-session.sh" || fail "the first-run focus default must preserve later DMS GUI choices"
 grep -Fq 'repair-sddm-access.sh' "$ROOT/scripts/install-cronos.sh" || fail "the installer does not repair restrictive Cronos-created SDDM directories"

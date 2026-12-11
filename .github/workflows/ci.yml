@@ -24,6 +24,10 @@ jobs:
           persist-credentials: false
           clean: true
 
+      - name: Recover only the known interrupted runtime-marker state
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: bash scripts/migrate-legacy-runtime-marker.sh
+
       - name: Validate Bash and Python syntax
         run: |
           set -Eeuo pipefail
