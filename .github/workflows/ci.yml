@@ -168,6 +168,14 @@ jobs:
           bash scripts/repair-user-session.sh --apply --yes
           bash scripts/configure-dms-session.sh
           hyprctl reload
+          printf '%s\\n' 'Live focus diagnostic (effective setting and managed configuration declarations):'
+          hyprctl getoption input:follow_mouse || true
+          for config in "$HOME/.config/hypr/hyprland.lua" "$HOME/.config/hypr/dms/input.lua"; do
+            if [[ -f "$config" && ! -L "$config" ]]; then
+              printf '--- %s ---\\n' "$config"
+              grep -nE 'input[[:space:]]*=|follow_mouse[[:space:]]*=|mouse_refocus[[:space:]]*=|require\\(["\\x27]dms\\.input' "$config" || true
+            fi
+          done
           systemctl --user daemon-reload
           systemctl --user reset-failed cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
           if ! systemctl --user start cronos-display-setup.service; then
