@@ -12,6 +12,7 @@ pass() { printf 'PASS: %s\n' "$*"; }
 [[ -f "$ROOT/scripts/configure-storage-mounts.py" ]] || fail "dynamic storage configurator is missing"
 [[ -f "$ROOT/scripts/install-flatpak-fallbacks.sh" ]] || fail "guarded Flathub fallback installer is missing"
 [[ -f "$ROOT/scripts/accept-cronos.sh" ]] || fail "automatic acceptance helper is missing"
+[[ -x "$ROOT/scripts/create-install-snapshot.sh" ]] || fail "the pre-desktop snapshot helper must remain executable"
 grep -Fq "unset CRONOS_INSTALLER_APPROVED" "$ROOT/scripts/accept-cronos.sh" || fail "automated regression tests must not inherit the installer approval capability"
 grep -Fq "unset CRONOS_SOURCE_REVISION" "$ROOT/scripts/accept-cronos.sh" || fail "automated regression tests must not inherit the pinned production source revision"
 for obsolete_runner in setup-self-hosted-runner.sh setup-self-hosted-runner-v2.sh setup-self-hosted-runner-v3.sh setup-self-hosted-runner-v4.sh setup-self-hosted-runner-v5.sh setup-self-hosted-runner-v6.sh; do
