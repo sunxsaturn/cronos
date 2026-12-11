@@ -9,7 +9,6 @@ xdg-desktop-portal	extra	required	Desktop portal framework
 xdg-desktop-portal-hyprland	extra	required	Hyprland portal backend
 xdg-desktop-portal-gtk	extra	required	GTK file chooser and portal fallback
 networkmanager	extra	required	Network management
-nftables	extra	required	Kernel firewall rules manager used by the Cronos default-deny firewall
 bluez	extra	required	Bluetooth stack
 bluez-utils	extra	required	Bluetooth command-line utilities used by desktop integration
 pipewire	extra	required	Audio/video server
