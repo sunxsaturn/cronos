@@ -117,16 +117,24 @@ CRONOS_XFCONF_QUERY="$TEMP_ROOT/bin/xfconf-query" \
 MOCK_XFCONF_DIR="$TEMP_ROOT/home/.local/state/mock-xfconf" \
 CRONOS_CURSOR_TEST_MODE=1 \
 CRONOS_CURSOR_TEST_PALETTE_PATH="$TEMP_ROOT/sddm-palette.json" \
+WAYLAND_DISPLAY="" \
+HYPRLAND_INSTANCE_SIGNATURE="" \
 PATH="$TEMP_ROOT/bin:$PATH" \
   bash "$SCRIPT" > "$TEMP_ROOT/output.log"
 
-grep -Fqx 'dms setup headless --compositor hyprland --terminal kitty --skip-existing' "$TEMP_ROOT/commands.log" ||
-  fail "DMS was not configured with the approved non-interactive Hyprland/Kitty/systemd choices"
+grep -Fqx 'dms setup headless --compositor hyprland --terminal kitty --skip-existing --no-systemd' "$TEMP_ROOT/commands.log" ||
+  fail "DMS was not configured headlessly without probing or binding a live compositor session"
 if grep -Fxq 'dms setup' "$TEMP_ROOT/commands.log"; then
   fail "the interactive DMS setup wizard was invoked"
 fi
-[[ "$(grep -Fc 'dms systemd enable --compositor hyprland' "$TEMP_ROOT/commands.log")" -eq 1 ]] ||
-  fail "DMS must be linked exactly once to the Hyprland session target"
+grep -Fqx 'systemctl --user add-wants hyprland-session.target dms.service' "$TEMP_ROOT/commands.log" ||
+  fail "DMS must be linked directly to the Hyprland session target without requiring a running compositor"
+if grep -Fq 'dms systemd enable' "$TEMP_ROOT/commands.log"; then
+  fail "the interactive/session-detecting DMS systemd command was invoked from the TTY installer"
+fi
+setup_line="$(grep -nFx 'dms setup headless --compositor hyprland --terminal kitty --skip-existing --no-systemd' "$TEMP_ROOT/commands.log" | cut -d: -f1)"
+link_line="$(grep -nFx 'systemctl --user add-wants hyprland-session.target dms.service' "$TEMP_ROOT/commands.log" | cut -d: -f1)"
+[[ "$setup_line" -lt "$link_line" ]] || fail "DMS config generation must complete before its session-target link is created"
 grep -qx 'systemctl --user daemon-reload' "$TEMP_ROOT/commands.log" ||
   fail "user systemd was not reloaded"
 grep -Fqx 'systemctl --user enable cronos-dms-safety-defaults.service cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service' "$TEMP_ROOT/commands.log" ||
@@ -194,7 +202,7 @@ grep -Fq 'WantedBy=hyprland-session.target' "$TEMP_ROOT/home/.config/systemd/use
 grep -Fq '[templates.cronos-icon-palette]' "$TEMP_ROOT/home/.config/matugen/config.toml" ||
   fail "Matugen post-hook template was not registered"
 pass "DMS session setup installs its helper and service without root access"
-pass "DMS setup, compositor-session integration and user unit reload run in order"
+pass "DMS config generation runs without a live compositor, then systemd links DMS to Hyprland's native session target"
 
 DMS_SETTINGS="$TEMP_ROOT/home/.config/dms/settings.json"
 [[ -f "$DMS_SETTINGS" && ! -L "$DMS_SETTINGS" ]] ||
