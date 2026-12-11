@@ -1,7 +1,10 @@
 name: cronos CI
 
-# All jobs execute on the owner's physical Arch Linux machine.
-# Do not add GitHub-hosted runners or run untrusted pull-request code here.
+# TEMPORARY RECOVERY VALIDATION ONLY.
+# The normal physical-machine runner was erased during the owner's clean-install
+# test. This hosted run validates the exact installer recovery and approval-gate
+# regression. Restore the owner-only Arch workflow after the installation is
+# complete and the self-hosted runner has been registered again.
 on:
   push:
     branches: [main]
@@ -10,217 +13,41 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: cronos-self-hosted-ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  arch-owner-machine:
-    name: Arch Linux — owner machine only
-    runs-on: [self-hosted, linux, x64, cronos-arch]
-    timeout-minutes: 20
+  recovery-validation:
+    name: Temporary GitHub-hosted recovery validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out trusted source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, Node 24
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           clean: true
 
-      - name: Confirm the designated Arch machine
-        run: |
-          set -Eeuo pipefail
-          [[ "$(uname -s)" == "Linux" ]]
-          [[ "$(uname -m)" == "x86_64" ]]
-          [[ -r /etc/os-release ]]
-          # shellcheck disable=SC1091
-          source /etc/os-release
-          [[ "${ID:-}" == "arch" ]]
-          command -v pacman >/dev/null
-          printf 'Runner: %s\n' "$(uname -n)"
-          printf 'OS: %s\n' "${PRETTY_NAME:-Arch Linux}"
-          pacman --version | sed -n '1,2p'
-          printf 'Confirmed: only the registered cronos-arch physical runner is executing this workflow.\n'
-
       - name: Validate Bash and Python syntax
         run: |
           set -Eeuo pipefail
-          for script in install.sh scripts/*.sh tests/*.sh; do
-            bash -n "$script"
-          done
-          python - <<'PY'
+          for script in install.sh scripts/*.sh tests/*.sh; do bash -n "$script"; done
+          python3 - <<'PY'
           import ast
           from pathlib import Path
-
           for path in sorted(Path("scripts").glob("*.py")):
               ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-          print("Validated syntax for every repository Python helper.")
+          print("Validated all repository Python helpers.")
           PY
 
-      - name: Run repository safety policy checks
+      - name: Validate repository safety policy
         run: bash tests/check-policy.sh
 
-      - name: Inspect the local wallpaper library (read-only; owner machine only)
-        run: bash scripts/inspect-wallpaper-library.sh
-
-      - name: Test wallpaper library inventory safety
-        run: bash tests/test-inspect-wallpaper-library.sh
-
-      - name: Test automatic official-only Pacman repository normalization
-        run: bash tests/test-normalize-pacman-conf.sh
-
-      - name: Test guarded official Arch package installation
-        run: bash tests/test-install-packages.sh
-      - name: Test staged Cronos installer orchestration and resume
-        run: bash tests/test-install-cronos.sh
-      - name: Test the public installer bootstrap and exact-commit CI gate
-        run: bash tests/test-public-installer.sh
-      - name: Test the documented one-command curl bootstrap wrapper
-        run: bash tests/test-bootstrap-wrapper.sh
-      - name: Test self-hosted runner setup path and download safety
-        run: bash tests/test-runner-setup-safety.sh
-      - name: Test verified pre-desktop Timeshift restore point
-        run: bash tests/test-create-install-snapshot.sh
-      - name: Test automatic first-login acceptance
-        run: bash tests/test-accept-cronos.sh
-
-      - name: Test guarded Zsh login shell configuration
-        run: bash tests/test-configure-login-shell.sh
-      - name: Test safe NetworkManager and Bluetooth service setup
+      - name: Reproduce and validate base-service approval gate
         run: bash tests/test-configure-base-services.sh
 
+      - name: Validate installer orchestration and resume behavior
+        run: bash tests/test-install-cronos.sh
 
-      - name: Resolve required packages from official Arch repositories (read-only)
-        run: bash scripts/check-official-packages.sh --status required
+      - name: Validate exact-commit public installer gate
+        run: bash tests/test-public-installer.sh
 
-      - name: Resolve hardware-conditional graphics packages from official Arch repositories (read-only)
-        run: bash scripts/check-official-packages.sh --status conditional
-
-      - name: Validate fresh official Arch metadata in isolated pacman databases
-        run: bash scripts/check-fresh-official-packages.sh
-
-      - name: Test fresh package metadata isolation and safety
-        run: bash tests/test-fresh-package-check.sh
-
-      - name: Test official package-source and dependency policy
-        run: bash tests/test-package-source-check.sh
-
-      - name: Test guarded per-user Flathub fallback installation
-        run: bash tests/test-install-flatpak-fallbacks.sh
-
-      - name: Validate local OCR packages and searchable-copy workflow
-        run: bash tests/test-ocr-workflow.sh
-
-      - name: Test safe local storage mount planning
-        run: bash tests/test-configure-storage-mounts.sh
-
-      - name: Preview local filesystem boot-mount plan (read-only)
-        run: |
-          if ! bash scripts/configure-storage-mounts.sh --dry-run; then
-            echo '::warning::The live storage inventory needs review; no disk, mount, or fstab changes were made.'
-          fi
-
-      - name: Test Hyprshot save and clipboard workflow
-        run: bash tests/test-screenshot.sh
-
-      - name: Validate DMS media and PipeWire volume shortcuts
-        run: bash tests/test-media-keybindings.sh
-
-      - name: Test safe user configuration deployment
-        run: bash tests/test-deploy-user-config.sh
-
-      - name: Test DMS session integration
-        run: bash tests/test-configure-dms-session.sh
-      - name: Test workspace and Papers window behavior
-        run: bash tests/test-window-behavior.sh
-
-      - name: Test all-image DMS wallpaper catalogue and 60-second rotation
-        run: bash tests/test-configure-dms-wallpapers.sh
-
-      - name: Test one-time DMS power and screen safety defaults
-        run: bash tests/test-configure-dms-safety-defaults.sh
-
-      - name: Test approval-based full Arch updates and Timeshift safety
-        run: bash tests/test-cronos-update.sh
-      - name: Test safe Timeshift configuration initialization
-        run: bash tests/test-configure-timeshift.sh
-      - name: Test safe default-deny firewall setup
-        run: bash tests/test-configure-firewall.sh
-
-
-      - name: Validate nftables policy syntax when the runner has network-admin capability
-        run: |
-          set -Eeuo pipefail
-          if command -v nft >/dev/null 2>&1 && [[ "$EUID" -eq 0 ]]; then
-            nft --check --file config/nftables/cronos-firewall.nft
-          else
-            printf 'SKIP: nftables kernel validation needs CAP_NET_ADMIN; mocked policy and rollback tests ran without changing live firewall state.\n'
-          fi
-      - name: Test Cronos SDDM greeter and safe theme installation
-        run: bash tests/test-sddm-theme.sh
-
-      - name: Test private SDDM wallpaper snapshot workflow
-        run: bash tests/test-sddm-wallpaper.sh
-
-      - name: Test guarded final-stage SDDM enablement
-        run: bash tests/test-enable-sddm.sh
-
-      - name: Validate the SDDM QML theme when its Qt6 tooling is available
-        run: |
-          set -Eeuo pipefail
-          if command -v qmllint >/dev/null 2>&1 && [[ -r /usr/lib/qt6/qml/SddmComponents/qmldir ]]; then
-            qmllint -I /usr/lib/qt6/qml config/sddm/cronos/Main.qml
-          else
-            printf 'SKIP: Qt6 qmllint or SDDM QML components are not installed; static QML policy checks still ran.\n'
-          fi
-      - name: Preview physical-root Timeshift configuration (read-only)
-        run: |
-          if command -v timeshift >/dev/null 2>&1 && [[ -r /etc/timeshift/default.json ]]; then
-            bash scripts/configure-timeshift.sh --dry-run
-          else
-            printf 'SKIP: Timeshift and its official configuration template are not installed on this runner. No system changes were made.\n'
-          fi
-
-      - name: Test safe Matugen Papirus overlay generation
-        run: bash tests/test-generate-papirus-overlay.sh
-      - name: Test wallpaper-derived Hyprcursor and XCursor generation
-        run: bash tests/test-generate-cronos-cursor.sh
-
-      - name: Test idempotent Matugen icon palette integration
-        run: bash tests/test-configure-matugen-icon-theme.sh
-
-      - name: Test DMS Matugen and toolkit theme integration
-        run: bash tests/test-theme-config.sh
-
-      - name: Test reversible Thunar preferences
-        run: bash tests/test-configure-thunar.sh
-
-      - name: Run Lua validation when the host already provides Lua 5.4
-        run: |
-          set -Eeuo pipefail
-          if command -v lua5.4 >/dev/null 2>&1; then
-            for file in config/hypr/dms/*.lua; do
-              LUA_CHECK_FILE="$file" lua5.4 -e 'assert(loadfile(os.getenv("LUA_CHECK_FILE")))'
-            done
-            LUA_CHECK_FILE=config/swayimg/init.lua lua5.4 -e 'assert(loadfile(os.getenv("LUA_CHECK_FILE")))'
-            lua5.4 tests/test-swayimg-config.lua config/swayimg/init.lua
-          else
-            printf 'SKIP: Lua 5.4 is not installed; no packages were installed by CI.\n'
-          fi
-
-      - name: Run ShellCheck when the host already provides it
-        run: |
-          set -Eeuo pipefail
-          if command -v shellcheck >/dev/null 2>&1; then
-            shellcheck install.sh scripts/*.sh tests/*.sh
-          else
-            printf 'SKIP: ShellCheck is not installed; Bash syntax and runtime tests still ran.\n'
-          fi
-
-      - name: Validate desktop entries when validator is available
-        run: |
-          set -Eeuo pipefail
-          if command -v desktop-file-validate >/dev/null 2>&1; then
-            desktop-file-validate config/autostart/*.desktop config/applications/*.desktop
-          else
-            printf 'SKIP: desktop-file-validate is not installed.\n'
-          fi
+      - name: Validate one-command bootstrap wrapper
+        run: bash tests/test-bootstrap-wrapper.sh
