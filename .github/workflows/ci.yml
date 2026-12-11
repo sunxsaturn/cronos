@@ -28,6 +28,39 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: bash scripts/migrate-legacy-runtime-marker.sh
 
+      - name: Diagnose the latest live graphical acceptance failure
+        run: |
+          set +e
+          STATE="$HOME/.local/state/cronos"
+          printf '%s\n' '--- Latest complete graphical acceptance log ---'
+          if [[ -r "$STATE/acceptance/acceptance.log" ]]; then
+            tail -n 100 "$STATE/acceptance/acceptance.log"
+          else
+            printf '%s\n' 'No readable graphical acceptance log.'
+          fi
+          printf '%s\n' '--- Current graphical acceptance unit state ---'
+          systemctl --user show cronos-acceptance-session.service cronos-thunar-setup.service cronos-display-setup.service cronos-dms-safety-defaults.service --property=Id --property=Result --property=ExecMainStatus --property=ActiveState --property=SubState --no-pager 2>&1
+          printf '%s\n' '--- Current-boot acceptance journal (unfiltered) ---'
+          journalctl --user -b -u cronos-acceptance-session.service --no-pager -n 100 2>&1
+          printf '%s\n' '--- Current-boot Thunar journal (unfiltered) ---'
+          journalctl --user -b -u cronos-thunar-setup.service --no-pager -n 70 2>&1
+          printf '%s\n' '--- User manager Wayland and Hyprland environment ---'
+          systemctl --user show-environment 2>/dev/null | grep -E '^(WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)='
+          printf '%s\n' '--- Runner process and active logind sessions ---'
+          loginctl list-sessions --no-legend 2>&1
+          loginctl show-user "$(id -un)" --property=Sessions --property=Linger --no-pager 2>&1
+          printf '%s\n' '--- Hyprland instances ---'
+          hyprctl instances 2>&1
+          printf 'hyprctl instances exit status: %s\n' "$?"
+          printf '%s\n' '--- Hyprland config errors for default IPC target ---'
+          hyprctl configerrors 2>&1
+          printf 'hyprctl configerrors exit status: %s\n' "$?"
+          printf '%s\n' '--- Runtime Hyprland sockets ---'
+          find "/run/user/$(id -u)/hypr" -maxdepth 3 -type s -printf '%p\n' 2>/dev/null
+          printf '%s\n' '--- Relevant DMS service journal ---'
+          journalctl --user -b -u dms.service --no-pager -n 50 2>&1
+          printf '%s\n' '--- End live graphical diagnostics ---'
+
       - name: Validate Bash and Python syntax
         run: |
           set -Eeuo pipefail
