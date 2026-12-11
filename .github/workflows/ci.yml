@@ -163,8 +163,10 @@ jobs:
           export CRONOS_INSTALLER_APPROVED=1
           # Match the completed-install maintenance path: DMS first, then
           # backup-first user-session repair, compositor reload and acceptance.
-          bash scripts/configure-dms-session.sh
+          # Upgrade backup-first managed session helpers before DMS refuses
+          # to touch an existing helper path.
           bash scripts/repair-user-session.sh --apply --yes
+          bash scripts/configure-dms-session.sh
           hyprctl reload
           systemctl --user daemon-reload
           systemctl --user reset-failed cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
