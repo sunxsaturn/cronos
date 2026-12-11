@@ -114,7 +114,7 @@ printf 'unmanaged\n' > "$BAD/.cronos-managed"
 if env PATH="$BIN:$PATH" MOCK_STATE="$TMP/fresh" MOCK_LOG="$TMP/bad.log" MOCK_UID="$(id -u)" SUDO_UID="$(id -u)" CRONOS_GRAPHICAL_BOOT_TEST_MODE=1 CRONOS_GRAPHICAL_BOOT_SYSTEMCTL="$BIN/systemctl" CRONOS_GRAPHICAL_BOOT_LOGINCTL="$BIN/loginctl" CRONOS_GRAPHICAL_BOOT_THEME="$BAD" CRONOS_GRAPHICAL_BOOT_CONFIG="$CONFIG" CRONOS_GRAPHICAL_BOOT_METADATA="$ROOT/config/sddm/cronos/metadata.desktop" CRONOS_GRAPHICAL_BOOT_LOCK="$TMP/lock/bad.lock" bash "$SCRIPT" --apply --yes > "$TMP/bad-theme.log" 2>&1; then
   fail "an unrecognized theme was modified"
 fi
-grep -Fq 'not marked as Cronos-managed' "$TMP/bad-theme.log" || fail "unmanaged theme refusal was not reported"
+grep -Fq 'management marker is not recognized' "$TMP/bad-theme.log" || fail "unmanaged theme refusal was not reported"
 pass "unmanaged SDDM themes are preserved"
 
 printf '\nGraphical boot repair tests: PASS\n'
