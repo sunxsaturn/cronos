@@ -84,10 +84,11 @@ while IFS=$'\t' read -r output mode; do
 done <<< "$plan"
 (( count > 0 )) || fail "no monitor modes were applied."
 
-verified_json="$(hyprctl -j monitors 2>&1)" || fail "could not verify the applied monitor mode: $verified_json"
-python3 - "$plan" "$verified_json" <<'PY'
+python3 - "$plan" <<'PY'
 import json
+import subprocess
 import sys
+import time
 
 expected = {}
 for line in sys.argv[1].splitlines():
@@ -96,22 +97,56 @@ for line in sys.argv[1].splitlines():
     width, height = (int(v) for v in resolution.split("x", 1))
     expected[name] = (width, height, float(refresh.removesuffix("Hz")))
 
-try:
-    actual = json.loads(sys.argv[2])
-except json.JSONDecodeError as exc:
-    raise SystemExit(f"Hyprland returned invalid monitor verification JSON: {exc}")
+# Hyprland applies a mode asynchronously: the IPC call can return before
+# the DRM/Wayland output has finished its modeset. Poll briefly instead of
+# treating that normal transition as a failed installation.
+deadline = time.monotonic() + 12.0
+last_actual = None
+last_error = None
+while time.monotonic() < deadline:
+    result = subprocess.run(
+        ["hyprctl", "-j", "monitors"],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    if result.returncode == 0:
+        try:
+            actual = json.loads(result.stdout)
+            if isinstance(actual, list):
+                last_actual = actual
+                found = {m.get("name"): m for m in actual if isinstance(m, dict)}
+                mismatches = []
+                for name, (width, height, refresh) in expected.items():
+                    monitor = found.get(name)
+                    if monitor is None:
+                        mismatches.append(f"{name}: monitor not present")
+                        continue
+                    current = (
+                        int(monitor.get("width", 0)),
+                        int(monitor.get("height", 0)),
+                        float(monitor.get("refreshRate", 0)),
+                    )
+                    if current[0] != width or current[1] != height or abs(current[2] - refresh) > 1.0:
+                        mismatches.append(
+                            f"{name}: current {current[0]}x{current[1]}@{current[2]:.3f}Hz; "
+                            f"expected {width}x{height}@{refresh:.3f}Hz"
+                        )
+                if not mismatches:
+                    print("Verified all selected monitor modes after the compositor modeset.")
+                    raise SystemExit(0)
+                last_error = "; ".join(mismatches)
+        except (json.JSONDecodeError, TypeError, ValueError) as exc:
+            last_error = f"invalid monitor verification response: {exc}"
+    else:
+        last_error = result.stderr.strip() or f"hyprctl exited {result.returncode}"
+    time.sleep(0.25)
 
-for monitor in actual:
-    name = monitor.get("name")
-    if name not in expected:
-        continue
-    width, height, refresh = expected[name]
-    if int(monitor.get("width", 0)) != width or int(monitor.get("height", 0)) != height:
-        raise SystemExit(f"{name} did not retain the selected resolution.")
-    if abs(float(monitor.get("refreshRate", 0)) - refresh) > 1.0:
-        raise SystemExit(f"{name} did not retain the selected refresh rate.")
-if set(expected) - {m.get("name") for m in actual}:
-    raise SystemExit("A configured monitor disappeared before verification.")
+raise SystemExit(
+    "Timed out waiting for Hyprland to apply the selected display mode. "
+    + (last_error or "No monitor status was available.")
+)
 PY
 
 temporary="$(mktemp "$STATE_ROOT/.display-configured.XXXXXXXX")" ||
