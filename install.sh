@@ -127,7 +127,8 @@ if [[ -n "$STORED_REVISION" && "$STORED_REVISION" != "$LATEST_REVISION" ]]; then
     for marker in "${existing_markers[@]}"; do
       [[ -f "$marker" && ! -L "$marker" ]] ||
         fail "installer completion marker is not a regular file; it was preserved: $marker"
-      case "$(basename -- "$marker")" in
+      marker_name="${marker##*/}"
+      case "$marker_name" in
         packages.done|timeshift-config.done|pre-desktop-snapshot.done|base-services.done|storage.done|firewall.done|sddm-theme.done|user-config.done|dms-session.done|flatpak.done|sddm-enable.done|sddm-repair.done|complete.done) ;;
         *) fail "unknown installer completion marker under $STORED_REVISION; it was preserved: $marker" ;;
       esac
