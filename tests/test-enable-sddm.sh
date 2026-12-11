@@ -226,12 +226,13 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   fi
   [[ "$(cat "$APPROVED/state/sddm.service.enabled")" == enabled ]] || fail "SDDM was not enabled"
   [[ "$(cat "$APPROVED/default-target")" == graphical.target ]] || fail "graphical.target was not selected"
-  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 3 ]] || fail "the helper issued unexpected systemd commands"
+  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 2 ]] || fail "the helper issued unexpected systemd commands"
   grep -Fxq 'enable sddm.service' "$APPROVED/actions.log" || fail "SDDM was not enabled"
   grep -Fxq 'set-default graphical.target' "$APPROVED/actions.log" || fail "graphical target was not set"
-  grep -Fxq 'start sddm.service' "$APPROVED/actions.log" || fail "SDDM greeter was not started"
-  [[ "$(cat "$APPROVED/state/sddm.service.active")" == active ]] || fail "SDDM did not become active"
-  pass "approved setup enables SDDM and starts the greeter when no graphical session exists"
+  ! grep -Fxq 'start sddm.service' "$APPROVED/actions.log" || fail "SDDM greeter was started before reboot"
+  [[ "$(cat "$APPROVED/state/sddm.service.active")" == inactive ]] || fail "SDDM was unexpectedly started in the installer session"
+  grep -Fq 'Reboot the computer to enter Cronos' "$TMP/success.log" || fail "reboot instruction was not shown"
+  pass "approved setup enables SDDM and graphical.target but leaves the TTY session untouched until reboot"
 
   # Repeat setup must not re-enable the unit or change the graphical target.
   before="$(sha256sum "$APPROVED/default-target" | awk '{print $1}')"
@@ -239,20 +240,18 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
     fail "idempotent SDDM setup failed"
   fi
   [[ "$before" == "$(sha256sum "$APPROVED/default-target" | awk '{print $1}')" ]] || fail "repeat setup changed the default target"
-  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 3 ]] || fail "repeat setup performed additional systemd actions"
+  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 2 ]] || fail "repeat setup performed additional systemd actions"
   pass "repeat SDDM setup is idempotent"
 
-  # An existing active graphical session must not be interrupted by setup.
+  # An already-running SDDM service must be preserved without restart.
   GRAPHICAL="$(make_state existing-graphical)"
+  printf 'active\\n' > "$GRAPHICAL/state/sddm.service.active"
   if ! unshare --user --map-root-user -- env \
       PATH="$BIN:$PATH" \
       MOCK_STATE_DIR="$GRAPHICAL/state" \
       MOCK_ACTIONS="$GRAPHICAL/actions.log" \
       MOCK_DEFAULT="$GRAPHICAL/default-target" \
       MOCK_DEFAULT_TARGET_PATH="$GRAPHICAL/system/default.target" \
-      MOCK_GRAPHICAL_SESSION=1 \
-      MOCK_SESSION_UID="$TEST_UID" \
-      SUDO_UID="$TEST_UID" \
       CRONOS_SDDM_ENABLE_TEST_MODE=1 \
       CRONOS_SDDM_ENABLE_SYSTEMCTL="$BIN/systemctl" \
       CRONOS_SDDM_ENABLE_LOGINCTL="$BIN/loginctl" \
@@ -264,10 +263,10 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
       bash "$SCRIPT" --apply --yes > "$TMP/graphical.log"; then
     fail "setup failed with an existing graphical session"
   fi
-  ! grep -Fxq 'start sddm.service' "$GRAPHICAL/actions.log" || fail "existing graphical session was interrupted"
-  [[ "$(cat "$GRAPHICAL/state/sddm.service.active")" == inactive ]] || fail "SDDM was unexpectedly started over an existing graphical session"
-  grep -Fq 'active graphical session already exists' "$TMP/graphical.log" || fail "existing graphical session preservation was not reported"
-  pass "existing active Wayland/X11 session is preserved without starting SDDM"
+  ! grep -Fxq 'start sddm.service' "$GRAPHICAL/actions.log" || fail "already-running SDDM was restarted"
+  [[ "$(cat "$GRAPHICAL/state/sddm.service.active")" == active ]] || fail "an already-running SDDM service was interrupted"
+  grep -Fq 'SDDM was already active; it was left untouched' "$TMP/graphical.log" || fail "active SDDM preservation was not reported"
+  pass "an already-running SDDM service is preserved without restart"
 
   # If graphical target selection fails after enablement, the SDDM unit is
   # disabled again and the existing multi-user target is restored.
