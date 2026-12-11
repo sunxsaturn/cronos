@@ -83,22 +83,22 @@ print(os.path.join(state, "cronos", "installer", "source-revision"))
 PY
 )" || fail "could not resolve the safe installer state path."
 
-SOURCE_REVISION=""
+STORED_REVISION=""
 if [[ -e "$REVISION_FILE" || -L "$REVISION_FILE" ]]; then
   [[ -f "$REVISION_FILE" && ! -L "$REVISION_FILE" ]] ||
     fail "the stored installer source revision is not a regular file; it was preserved."
-  SOURCE_REVISION="$(<"$REVISION_FILE")"
-  [[ "$SOURCE_REVISION" =~ ^[0-9a-f]{40}$ ]] ||
+  STORED_REVISION="$(<"$REVISION_FILE")"
+  [[ "$STORED_REVISION" =~ ^[0-9a-f]{40}$ ]] ||
     fail "the stored installer source revision is invalid; it was preserved."
-  say "Found an installation pinned to $SOURCE_REVISION; resuming that exact revision."
-else
-  say "Resolving the current main-branch commit from GitHub."
-  if ! curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 15 --max-time 120 \
-    -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
-    -o "$COMMIT_JSON" "https://api.github.com/repos/sunxsaturn/cronos/commits/main"; then
-    fail "could not resolve the Cronos main-branch commit."
-  fi
-  SOURCE_REVISION="$(python - "$COMMIT_JSON" <<'PY'
+fi
+
+say "Resolving the current main-branch commit from GitHub."
+if ! curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 15 --max-time 120 \
+  -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
+  -o "$COMMIT_JSON" "https://api.github.com/repos/sunxsaturn/cronos/commits/main"; then
+  fail "could not resolve the Cronos main-branch commit."
+fi
+LATEST_REVISION="$(python - "$COMMIT_JSON" <<'PY'
 import json, re, sys
 try:
     with open(sys.argv[1], encoding="utf-8") as stream:
@@ -110,7 +110,31 @@ if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
     raise SystemExit("GitHub did not return a valid 40-character commit SHA.")
 print(sha)
 PY
-  )" || fail "GitHub returned invalid commit metadata."
+)" || fail "GitHub returned invalid commit metadata."
+
+SOURCE_REVISION="$LATEST_REVISION"
+MIGRATE_INSTALL_STATE=0
+if [[ -n "$STORED_REVISION" && "$STORED_REVISION" != "$LATEST_REVISION" ]]; then
+  STATE_DIR="$(dirname -- "$REVISION_FILE")"
+  MARKER_DIR="$STATE_DIR/completed"
+  [[ ! -L "$STATE_DIR" && ! -L "$MARKER_DIR" ]] ||
+    fail "installer state contains a symlink; it was preserved."
+  if [[ -e "$MARKER_DIR" ]]; then
+    [[ -d "$MARKER_DIR" ]] || fail "installer completion-marker path is not a directory; it was preserved."
+    shopt -s nullglob
+    existing_markers=("$MARKER_DIR"/*.done)
+    shopt -u nullglob
+    for marker in "${existing_markers[@]}"; do
+      [[ -f "$marker" && ! -L "$marker" ]] ||
+        fail "installer completion marker is not a regular file; it was preserved: $marker"
+      [[ "$(basename -- "$marker")" == "packages.done" ]] ||
+        fail "installation has completed system stages under $STORED_REVISION; automatic revision migration is unsafe."
+    done
+  fi
+  say "A newer Cronos revision is available. Only the package stage may be retained; it will be safely re-applied after CI verification."
+  MIGRATE_INSTALL_STATE=1
+elif [[ -n "$STORED_REVISION" ]]; then
+  say "Found an installation pinned to the current main revision $STORED_REVISION."
 fi
 
 say "Verifying that this exact revision has a successful owner-machine CI run: $SOURCE_REVISION"
@@ -148,6 +172,23 @@ print(f"Verified successful Cronos CI run #{latest.get('run_number')} (attempt {
 PY
 then
   fail "the exact Cronos revision has not passed CI; no installation stage was started."
+fi
+
+if [[ "$MIGRATE_INSTALL_STATE" -eq 1 ]]; then
+  STATE_DIR="$(dirname -- "$REVISION_FILE")"
+  MARKER_DIR="$STATE_DIR/completed"
+  revision_temp="$(mktemp "$STATE_DIR/.source-revision.XXXXXXXX")" ||
+    fail "could not stage the verified revision migration."
+  printf '%s\\n' "$SOURCE_REVISION" > "$revision_temp"
+  chmod 0600 "$revision_temp"
+  mv -fT -- "$revision_temp" "$REVISION_FILE" ||
+    { rm -f -- "$revision_temp"; fail "could not atomically update the installer revision."; }
+  if [[ -e "$MARKER_DIR/packages.done" || -L "$MARKER_DIR/packages.done" ]]; then
+    [[ -f "$MARKER_DIR/packages.done" && ! -L "$MARKER_DIR/packages.done" ]] ||
+      fail "the package completion marker is unsafe; it was preserved."
+    rm -- "$MARKER_DIR/packages.done"
+  fi
+  say "Safely migrated the interrupted installation to $SOURCE_REVISION; the idempotent package stage will run again."
 fi
 
 say "Downloading the immutable source archive for the verified commit."
