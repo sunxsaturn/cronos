@@ -123,6 +123,9 @@ system_acceptance() {
   grep -Fqx '[Theme]' /etc/sddm.conf.d/50-cronos-theme.conf || fail "SDDM theme section missing."
   grep -Fqx 'Current=cronos' /etc/sddm.conf.d/50-cronos-theme.conf || fail "Cronos SDDM theme is not selected."
   [[ -f /usr/share/sddm/themes/cronos/Main.qml ]] || fail "Cronos SDDM QML entry point is missing."
+  HYPRLAND_SESSION_ENTRY="/usr/share/wayland-sessions/hyprland.desktop"
+  [[ -s "$HYPRLAND_SESSION_ENTRY" && ! -L "$HYPRLAND_SESSION_ENTRY" ]] ||
+    fail "SDDM's Hyprland Wayland session entry is missing; automatic graphical login cannot start Hyprland."
 
   USER_CONFIG="$HOME/.config"
   if printenv XDG_CONFIG_HOME >/dev/null 2>&1; then
@@ -141,8 +144,9 @@ system_acceptance() {
     fail "the DMS-managed Hyprland Lua configuration is missing or unsafe."
   grep -Fq 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")' "$HYPRLAND_LUA" ||
     fail "Hyprland does not import its graphical environment into the systemd user manager."
-  grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_LUA" ||
-    fail "Hyprland does not activate its native systemd session target."
+  if grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_LUA"; then
+    fail "the obsolete manual session-target start remains; Hyprland 0.57+ starts this target itself."
+  fi
   if grep -Fq 'hl.exec_cmd("dms run")' "$HYPRLAND_LUA"; then
     fail "the obsolete standalone DMS launch hook remains alongside dms.service."
   fi
@@ -186,6 +190,15 @@ for item in monitors:
     if not isinstance(item, dict) or not item.get("name") or int(item.get("width", 0)) < 1 or int(item.get("height", 0)) < 1:
         raise SystemExit("Hyprland returned an invalid active monitor.")
 PY
+  HYPRLAND_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
+  [[ -f "$HYPRLAND_CONFIG" && ! -L "$HYPRLAND_CONFIG" ]] ||
+    fail "the DMS-managed Hyprland Lua configuration is missing or unsafe."
+  grep -Fq 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")' "$HYPRLAND_CONFIG" ||
+    fail "Hyprland does not import its graphical environment into the systemd user manager."
+  if grep -Fq 'hl.exec_cmd("systemctl --user start hyprland-session.target")' "$HYPRLAND_CONFIG" ||
+     grep -Fq 'hl.exec_cmd("dms run")' "$HYPRLAND_CONFIG"; then
+    fail "a duplicate DMS or Hyprland session-target launch hook remains."
+  fi
   systemctl --user is-active --quiet dms.service || fail "DMS is not active."
   imported_environment="$(systemctl --user show-environment 2>&1)" ||
     fail "could not inspect the systemd user-session environment."
