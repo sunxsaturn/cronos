@@ -161,6 +161,11 @@ jobs:
           systemctl --user reset-failed cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
           systemctl --user start cronos-display-setup.service
           systemctl --user start cronos-thunar-setup.service
-          systemctl --user start cronos-acceptance-session.service
+          if ! systemctl --user start cronos-acceptance-session.service; then
+            printf '%s\\n' 'Graphical acceptance service failed; collecting user-unit diagnostics.'
+            systemctl --user status --no-pager -l cronos-acceptance-session.service || true
+            journalctl --user -u cronos-acceptance-session.service --no-pager -n 120 || true
+            exit 1
+          fi
           install -Dm 0600 /dev/null "$MARKER"
           printf '%s\\n' 'Live graphical acceptance passed; the stale installed helper was repaired and Cronos completion is recorded.'
