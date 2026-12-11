@@ -76,15 +76,15 @@ chmod +x "$BIN/su"
 cat > "$BIN/hyprctl" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-printf 'GRAPHICAL:hyprctl:%s\n' "$*" >> "\${CRONOS_TEST_LOG:?}"
+printf 'GRAPHICAL:hyprctl:%s\n' "$*" >> "${CRONOS_TEST_LOG:?}"
 MOCK
 chmod +x "$BIN/hyprctl"
 cat > "$BIN/systemctl" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-[[ "\${1:-}" == "--user" ]] || exit 92
+[[ "${1:-}" == "--user" ]] || exit 92
 shift
-printf 'GRAPHICAL:systemctl:%s\n' "$*" >> "\${CRONOS_TEST_LOG:?}"
+printf 'GRAPHICAL:systemctl:%s\n' "$*" >> "${CRONOS_TEST_LOG:?}"
 MOCK
 chmod +x "$BIN/systemctl"
 

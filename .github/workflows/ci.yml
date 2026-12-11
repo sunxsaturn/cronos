@@ -87,6 +87,9 @@ jobs:
       - name: Reproduce and validate base-service approval gate
         run: bash tests/test-configure-base-services.sh
 
+      - name: Validate approval-gated runtime package repair
+        run: bash tests/test-install-runtime-requirements.sh
+
       - name: Validate installer orchestration and resume behavior
         run: bash tests/test-install-cronos.sh
 
