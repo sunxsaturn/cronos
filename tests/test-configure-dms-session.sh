@@ -9,7 +9,10 @@ trap 'rm -rf -- "$TEMP_ROOT"' EXIT
 fail() { printf 'TEST FAILURE: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
 
-mkdir -p "$TEMP_ROOT/bin" "$TEMP_ROOT/home/.config/hypr"
+mkdir -p "$TEMP_ROOT/bin" "$TEMP_ROOT/home/.config/hypr" "$TEMP_ROOT/home/.local/bin"
+# deploy-user-config owns creation of the acceptance helper; the session helper
+# must leave an existing file to the dedicated backup-first repair path.
+install -m 0755 "$ROOT/scripts/accept-cronos.sh" "$TEMP_ROOT/home/.local/bin/cronos-acceptance"
 
 # Simulate a config previously emitted by DMS's --no-systemd mode. The
 # installer must migrate only the marked DMS startup block and keep a backup.
@@ -392,7 +395,8 @@ grep -q "Thunar preferences configured successfully" "$TEMP_ROOT/output.log" &&
   fail "Thunar preferences were applied from the TTY installer instead of the graphical session"
 
 EXISTING_HOME="$TEMP_ROOT/existing-home"
-mkdir -p "$EXISTING_HOME/.config/dms" "$EXISTING_HOME/.local/state"
+mkdir -p "$EXISTING_HOME/.config/dms" "$EXISTING_HOME/.local/state" "$EXISTING_HOME/.local/bin"
+install -m 0755 "$ROOT/scripts/accept-cronos.sh" "$EXISTING_HOME/.local/bin/cronos-acceptance"
 printf '{"userSetting":true}\n' > "$EXISTING_HOME/.config/dms/settings.json"
 mkdir -p "$EXISTING_HOME/.config/hypr"
 cat > "$EXISTING_HOME/.config/hypr/hyprland.lua" <<'LUA'
