@@ -136,6 +136,8 @@ if ! run_in_pty 0 > "$TMP/success.out" 2>&1; then
 fi
 grep -Fq "Verified successful Cronos CI run #999" "$TMP/success.out" || fail "successful exact-revision CI was not reported"
 grep -Fq "Pinned and CI-verified source revision: $EXPECTED_SHA" "$TMP/success.out" || fail "pinned source revision was not reported"
+grep -Fq "CRONOS INSTALLATION COMPLETE" "$TMP/success.out" || fail "the installer did not show a clear completion message"
+grep -Fq "You may now safely reboot your computer" "$TMP/success.out" || fail "the installer did not tell the user they can reboot"
 grep -Fq "REVISION:$EXPECTED_SHA" "$LOG" || fail "the exact source revision was not passed to the staged installer"
 grep -Fq "codeload.github.com/sunxsaturn/cronos/tar.gz/$EXPECTED_SHA" "$REQUESTS" ||
   fail "the source archive was not downloaded by immutable commit SHA"
