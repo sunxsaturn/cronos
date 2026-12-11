@@ -1,5 +1,7 @@
 package	repository	status	purpose
 accountsservice	extra	required	DMS user and account integration dependency
+rtkit	extra	required	Realtime scheduling policy service for PipeWire and WirePlumber
+wireless-regdb	core	required	Kernel wireless regulatory database for cfg80211
 procps-ng	core	required	Provide pgrep for duplicate-safe application autostart
 wl-clipboard	extra	required	Send the exact Hyprshot PNG to the Wayland clipboard; not a history daemon
 wtype	extra	required	DMS clipboard-history paste and supported plugin text input

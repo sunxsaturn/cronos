@@ -4,3 +4,4 @@ guitarix	extra	required	Guitar amplifier and effects
 qpwgraph	extra	required	PipeWire graph management
 easyeffects	extra	required	Audio effects; starts in background
 calf	extra	required	Calf audio plugins
+lsp-plugins-lv2	extra	required	LV2 compressor/effect plugin used by the Easy Effects preset
