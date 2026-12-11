@@ -89,18 +89,21 @@ run_repair fresh > "$TMP/fresh.log" || fail "fresh TTY recovery failed"
 grep -Fqx 'QtVersion=6' "$THEME/metadata.desktop" || fail "installed metadata was not upgraded to Qt 6"
 [[ "$(cat "$TMP/fresh/enabled")" == enabled ]] || fail "SDDM was not enabled"
 [[ "$(cat "$TMP/fresh/default")" == graphical.target ]] || fail "graphical.target was not selected"
-[[ "$(cat "$TMP/fresh/active")" == active ]] || fail "SDDM was not started from the TTY"
-grep -Fq 'start sddm.service' "$TMP/fresh/actions.log" || fail "no greeter start was requested"
-pass "managed Qt 6 metadata, boot target and TTY greeter startup are repaired"
+[[ "$(cat "$TMP/fresh/active")" == inactive ]] || fail "SDDM was unexpectedly started from the TTY"
+! grep -Fq 'start sddm.service' "$TMP/fresh/actions.log" || fail "the greeter was started before reboot"
+grep -Fq 'Reboot the computer to enter Cronos' "$TMP/fresh.log" || fail "reboot instruction was not shown"
+pass "managed Qt 6 metadata and graphical boot are repaired while the installer remains in TTY until reboot"
 
 make_state existing-session
-env PATH="$BIN:$PATH" MOCK_STATE="$TMP/existing-session" MOCK_LOG="$TMP/existing-session/actions.log" MOCK_UID="$(id -u)" SUDO_UID="$(id -u)" MOCK_GRAPHICAL_SESSION=1 \
-  CRONOS_GRAPHICAL_BOOT_TEST_MODE=1 CRONOS_GRAPHICAL_BOOT_SYSTEMCTL="$BIN/systemctl" CRONOS_GRAPHICAL_BOOT_LOGINCTL="$BIN/loginctl" \
+printf 'active\\n' > "$TMP/existing-session/active"
+env PATH="$BIN:$PATH" MOCK_STATE="$TMP/existing-session" MOCK_LOG="$TMP/existing-session/actions.log" MOCK_UID="$(id -u)" \
+  CRONOS_GRAPHICAL_BOOT_TEST_MODE=1 CRONOS_GRAPHICAL_BOOT_SYSTEMCTL="$BIN/systemctl" \
   CRONOS_GRAPHICAL_BOOT_THEME="$THEME" CRONOS_GRAPHICAL_BOOT_CONFIG="$CONFIG" CRONOS_GRAPHICAL_BOOT_METADATA="$ROOT/config/sddm/cronos/metadata.desktop" CRONOS_GRAPHICAL_BOOT_LOCK="$TMP/lock/existing-session.lock" \
   bash "$SCRIPT" --apply --yes > "$TMP/existing-session.log" || fail "existing graphical session was not preserved"
-! grep -Fq 'start sddm.service' "$TMP/existing-session/actions.log" || fail "SDDM was started over an existing graphical session"
-grep -Fq 'active graphical session already exists' "$TMP/existing-session.log" || fail "session preservation was not reported"
-pass "an existing graphical session is never interrupted"
+! grep -Fq 'start sddm.service' "$TMP/existing-session/actions.log" || fail "already-running SDDM was restarted"
+[[ "$(cat "$TMP/existing-session/active")" == active ]] || fail "already-running SDDM was interrupted"
+grep -Fq 'SDDM was already active; it was left untouched' "$TMP/existing-session.log" || fail "active SDDM preservation was not reported"
+pass "an already-running SDDM service is preserved without restart"
 
 make_state custom-target
 printf 'custom.target\n' > "$TMP/custom-target/default"
