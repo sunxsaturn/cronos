@@ -168,8 +168,18 @@ jobs:
           hyprctl reload
           systemctl --user daemon-reload
           systemctl --user reset-failed cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
-          systemctl --user start cronos-display-setup.service
-          systemctl --user start cronos-thunar-setup.service
+          if ! systemctl --user start cronos-display-setup.service; then
+            printf '%s\\n' 'Display setup service failed; collecting user-unit diagnostics.'
+            systemctl --user status --no-pager -l cronos-display-setup.service || true
+            journalctl --user -u cronos-display-setup.service --no-pager -n 120 || true
+            exit 1
+          fi
+          if ! systemctl --user start cronos-thunar-setup.service; then
+            printf '%s\\n' 'Thunar setup service failed; collecting user-unit diagnostics.'
+            systemctl --user status --no-pager -l cronos-thunar-setup.service || true
+            journalctl --user -u cronos-thunar-setup.service --no-pager -n 120 || true
+            exit 1
+          fi
           if ! systemctl --user start cronos-acceptance-session.service; then
             printf '%s\\n' 'Graphical acceptance service failed; collecting user-unit diagnostics.'
             systemctl --user status --no-pager -l cronos-acceptance-session.service || true
