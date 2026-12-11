@@ -319,7 +319,7 @@ if ! bash "$ROOT/scripts/accept-cronos.sh" --automated; then
 fi
 
 if is_done complete; then
-  say "The system was already marked complete. Running only the guarded graphical-boot repair; installed desktop and user configuration stages will not be replayed."
+  say "The system already has a complete-stage marker. Running only the guarded graphical-boot repair; installed desktop and user configuration stages will not be replayed."
   run_root_maintenance repair-graphical-boot.sh --apply --yes
   say "The managed SDDM theme metadata, boot target and display-manager state were checked."
   exit 0
