@@ -6,7 +6,7 @@ say() { printf 'cronos public installer: %s\n' "$*"; }
 
 [[ "$EUID" -ne 0 ]] || fail "run as the intended desktop user, not root."
 [[ -t 1 && -r /dev/tty ]] || fail "the public installer requires a terminal. Run the command directly in your terminal."
-for required in curl mktemp mkdir rm chmod; do
+for required in curl mktemp mkdir rm chmod dirname mv; do
   command -v "$required" >/dev/null 2>&1 || fail "required bootstrap command '$required' is missing. curl is inherently required to retrieve install.sh; use the documented Pacman wrapper when curl is absent."
 done
 
