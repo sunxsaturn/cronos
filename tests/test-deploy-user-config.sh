@@ -101,9 +101,9 @@ grep -q 'skip-nonempty.*config/hypr/dms/binds-user.lua' "$TEMP_ROOT/repeat.log" 
   fail "a later personal shortcut edit was not preserved"
 after="$(sha256sum "$TEMP_ROOT/home/.zshrc" | cut -d ' ' -f 1)"
 [[ "$before" == "$after" ]] || fail "repeat deployment changed a non-empty managed file"
-grep -q 'skip-nonempty.*\.zshrc' "$TEMP_ROOT/repeat.log" ||
+grep -q 'skip-current.*\.zshrc' "$TEMP_ROOT/repeat.log" ||
   fail "repeat deployment did not preserve the non-empty .zshrc"
-grep -q 'skip-nonempty.*config/fastfetch/config.jsonc' "$TEMP_ROOT/repeat.log" ||
+grep -q 'skip-current.*config/fastfetch/config.jsonc' "$TEMP_ROOT/repeat.log" ||
   fail "repeat deployment did not preserve the installed Fastfetch profile"
 pass "repeat deployment is idempotent and preserves later user edits"
 
