@@ -425,6 +425,10 @@ if is_done complete; then
   say "The system already has a complete-stage marker. Repairing missing Cronos user defaults and graphical boot without replaying completed installation stages."
   run_user_maintenance deploy-user-config.sh --apply --yes
   run_root_maintenance install-runtime-requirements.sh --apply --yes
+  # Repair the DMS startup block even on completed installations. This is
+  # important after an earlier --no-systemd deployment left "dms run" in the
+  # compositor config while Cronos also enabled dms.service on the session target.
+  run_user_maintenance configure-dms-session.sh
   run_graphical_session_recovery
   run_root_maintenance repair-graphical-boot.sh --apply --yes
   say "The managed SDDM theme metadata, boot target and display-manager state were checked."
