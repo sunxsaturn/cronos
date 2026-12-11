@@ -5,6 +5,7 @@ hl.window_rule({
     name = "cronos-kitty-start-tiled",
     match = { class = "^(kitty)$" },
     fullscreen = false,
+    maximize = false,
     tile = true,
 })
 
