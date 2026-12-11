@@ -10,6 +10,7 @@ fail() { printf 'SDDM enable test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
 
 BIN="$TMP/bin"
+TEST_UID="$(id -u)"
 THEME="$TMP/theme"
 CONFIG="$TMP/etc/sddm.conf.d/50-cronos-theme.conf"
 mkdir -p "$BIN" "$THEME" "$(dirname "$CONFIG")"
@@ -64,15 +65,43 @@ case "$action" in
     printf 'disabled\n' > "$file.enabled"
     ;;
   set-default)
-    printf '%s\n' "$*" >> "$MOCK_ACTIONS"
-    printf '%s\n' "$2" > "$MOCK_DEFAULT"
+    printf '%s\\n' "$*" >> "$MOCK_ACTIONS"
+    printf '%s\\n' "$2" > "$MOCK_DEFAULT"
     rm -f -- "$MOCK_DEFAULT_TARGET_PATH"
     ln -s -- "/usr/lib/systemd/system/$2" "$MOCK_DEFAULT_TARGET_PATH"
+    ;;
+  start)
+    printf '%s\\n' "$*" >> "$MOCK_ACTIONS"
+    [[ "$unit" == sddm.service ]] || exit 95
+    [[ "${MOCK_FAIL_SDDM_START:-0}" != 1 ]] || exit 96
+    printf 'active\\n' > "$file.active"
     ;;
   *) exit 94 ;;
 esac
 MOCK
 chmod +x "$BIN/systemctl"
+
+cat > "$BIN/loginctl" <<'MOCK'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+case "$1" in
+  list-sessions)
+    if [[ "${MOCK_GRAPHICAL_SESSION:-0}" == 1 ]]; then
+      printf '7 %s cronos-user seat0 tty1\\n' "$MOCK_SESSION_UID"
+    fi
+    ;;
+  show-session)
+    [[ "$2" == 7 ]] || exit 97
+    case "$3" in
+      --property=Type) printf 'wayland\\n' ;;
+      --property=Active) printf 'yes\\n' ;;
+      *) exit 98 ;;
+    esac
+    ;;
+  *) exit 99 ;;
+esac
+MOCK
+chmod +x "$BIN/loginctl"
 
 make_state() {
   local name="$1"
@@ -99,6 +128,9 @@ run_enable() {
     MOCK_DEFAULT_TARGET_PATH="$dir/system/default.target" \
     CRONOS_SDDM_ENABLE_TEST_MODE=1 \
     CRONOS_SDDM_ENABLE_SYSTEMCTL="$BIN/systemctl" \
+    CRONOS_SDDM_ENABLE_LOGINCTL="$BIN/loginctl" \
+    MOCK_SESSION_UID="$TEST_UID" \
+    SUDO_UID="$TEST_UID" \
     CRONOS_SDDM_ENABLE_CONFIG="$CONFIG" \
     CRONOS_SDDM_ENABLE_THEME="$theme" \
     CRONOS_SDDM_ENABLE_DISPLAY_ALIAS="$dir/system/display-manager.service" \
@@ -177,6 +209,9 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
       MOCK_DEFAULT_TARGET_PATH="$dir/system/default.target" \
       CRONOS_SDDM_ENABLE_TEST_MODE=1 \
       CRONOS_SDDM_ENABLE_SYSTEMCTL="$BIN/systemctl" \
+      CRONOS_SDDM_ENABLE_LOGINCTL="$BIN/loginctl" \
+      MOCK_SESSION_UID="$TEST_UID" \
+      SUDO_UID="$TEST_UID" \
       CRONOS_SDDM_ENABLE_CONFIG="$CONFIG" \
       CRONOS_SDDM_ENABLE_THEME="$THEME" \
       CRONOS_SDDM_ENABLE_DISPLAY_ALIAS="$dir/system/display-manager.service" \
@@ -191,11 +226,12 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
   fi
   [[ "$(cat "$APPROVED/state/sddm.service.enabled")" == enabled ]] || fail "SDDM was not enabled"
   [[ "$(cat "$APPROVED/default-target")" == graphical.target ]] || fail "graphical.target was not selected"
-  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 2 ]] || fail "the helper issued unexpected systemd commands"
-  grep -Fxq 'enable sddm.service' "$APPROVED/actions.log" || fail "SDDM was not enabled for next boot"
+  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 3 ]] || fail "the helper issued unexpected systemd commands"
+  grep -Fxq 'enable sddm.service' "$APPROVED/actions.log" || fail "SDDM was not enabled"
   grep -Fxq 'set-default graphical.target' "$APPROVED/actions.log" || fail "graphical target was not set"
-  ! grep -Eq '^(start|restart|try-restart|reload|stop)([[:space:]]|$)' "$APPROVED/actions.log" || fail "the helper started or interrupted the greeter"
-  pass "approved setup enables SDDM and graphical boot without starting the greeter"
+  grep -Fxq 'start sddm.service' "$APPROVED/actions.log" || fail "SDDM greeter was not started"
+  [[ "$(cat "$APPROVED/state/sddm.service.active")" == active ]] || fail "SDDM did not become active"
+  pass "approved setup enables SDDM and starts the greeter when no graphical session exists"
 
   # Repeat setup must not re-enable the unit or change the graphical target.
   before="$(sha256sum "$APPROVED/default-target" | awk '{print $1}')"
@@ -203,8 +239,35 @@ if command -v unshare >/dev/null 2>&1 && unshare --user --map-root-user true >/d
     fail "idempotent SDDM setup failed"
   fi
   [[ "$before" == "$(sha256sum "$APPROVED/default-target" | awk '{print $1}')" ]] || fail "repeat setup changed the default target"
-  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 2 ]] || fail "repeat setup performed additional systemd actions"
+  [[ "$(wc -l < "$APPROVED/actions.log")" -eq 3 ]] || fail "repeat setup performed additional systemd actions"
   pass "repeat SDDM setup is idempotent"
+
+  # An existing active graphical session must not be interrupted by setup.
+  GRAPHICAL="$(make_state existing-graphical)"
+  if ! unshare --user --map-root-user -- env \
+      PATH="$BIN:$PATH" \
+      MOCK_STATE_DIR="$GRAPHICAL/state" \
+      MOCK_ACTIONS="$GRAPHICAL/actions.log" \
+      MOCK_DEFAULT="$GRAPHICAL/default-target" \
+      MOCK_DEFAULT_TARGET_PATH="$GRAPHICAL/system/default.target" \
+      MOCK_GRAPHICAL_SESSION=1 \
+      MOCK_SESSION_UID="$TEST_UID" \
+      SUDO_UID="$TEST_UID" \
+      CRONOS_SDDM_ENABLE_TEST_MODE=1 \
+      CRONOS_SDDM_ENABLE_SYSTEMCTL="$BIN/systemctl" \
+      CRONOS_SDDM_ENABLE_LOGINCTL="$BIN/loginctl" \
+      CRONOS_SDDM_ENABLE_CONFIG="$CONFIG" \
+      CRONOS_SDDM_ENABLE_THEME="$THEME" \
+      CRONOS_SDDM_ENABLE_DISPLAY_ALIAS="$GRAPHICAL/system/display-manager.service" \
+      CRONOS_SDDM_ENABLE_LOCK="$GRAPHICAL/lock/enable.lock" \
+      CRONOS_SDDM_ENABLE_DEFAULT_TARGET="$GRAPHICAL/system/default.target" \
+      bash "$SCRIPT" --apply --yes > "$TMP/graphical.log"; then
+    fail "setup failed with an existing graphical session"
+  fi
+  ! grep -Fxq 'start sddm.service' "$GRAPHICAL/actions.log" || fail "existing graphical session was interrupted"
+  [[ "$(cat "$GRAPHICAL/state/sddm.service.active")" == inactive ]] || fail "SDDM was unexpectedly started over an existing graphical session"
+  grep -Fq 'active graphical session already exists' "$TMP/graphical.log" || fail "existing graphical session preservation was not reported"
+  pass "existing active Wayland/X11 session is preserved without starting SDDM"
 
   # If graphical target selection fails after enablement, the SDDM unit is
   # disabled again and the existing multi-user target is restored.
