@@ -93,6 +93,9 @@ hl.bind("SUPER + T", hl.dsp.exec_cmd("my-personal-terminal"), {
 })
 GENERIC
 python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/dms-generated-binds.lua" > "$TMP/dms-generated-binds.fixed.lua"
+python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/dms-generated-binds.fixed.lua" > "$TMP/dms-generated-binds.rule-migrated.lua"
+cmp -s "$TMP/dms-generated-binds.fixed.lua" "$TMP/dms-generated-binds.rule-migrated.lua" ||
+  fail "a generic DMS-generated file was changed by the Cronos Kitty rule migration"
 grep -Fq 'CTRL + ALT + Escape' "$TMP/dms-generated-binds.fixed.lua" ||
   fail "an invalid Escape keysym in a DMS-generated file without a Cronos header was not repaired"
 grep -Fq 'SUPER + RETURN' "$TMP/dms-generated-binds.fixed.lua" ||
@@ -112,7 +115,8 @@ hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd("kitty --start-as=normal"), {
     description = "Open a normal Kitty window",
 })
 LEGACY_KITTY
-python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.lua" > "$TMP/cronos-kitty-bind.fixed.lua"
+python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.lua" > "$TMP/cronos-kitty-bind.bindings.lua"
+python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-bind.bindings.lua" > "$TMP/cronos-kitty-bind.fixed.lua"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "an older Cronos profile did not receive the persistent Kitty window-state rule"
 grep -Fq 'tile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
@@ -127,10 +131,30 @@ grep -Fq 'hl.unbind("SUPER + T")' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the legacy Cronos fragment did not replace DMS's separate Super+T shortcut"
 grep -Fq 'hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal")' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the migrated Super+T shortcut does not use the isolated normal Kitty command"
-python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.fixed.lua" > "$TMP/cronos-kitty-bind.idempotent.lua"
+python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.fixed.lua" > "$TMP/cronos-kitty-bind.second-bindings.lua"
+python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-bind.second-bindings.lua" > "$TMP/cronos-kitty-bind.idempotent.lua"
 cmp -s "$TMP/cronos-kitty-bind.fixed.lua" "$TMP/cronos-kitty-bind.idempotent.lua" ||
-  fail "the Super+T migration is not idempotent"
-pass "both DMS terminal shortcuts migrate to isolated normal Kitty windows"
+  fail "the combined shortcut and Kitty rule migration is not idempotent"
+cat > "$TMP/cronos-kitty-guard-false.lua" <<'OLD_RULE'
+-- Cronos old user config.
+hl.bind("CTRL + ALT + Z", hl.dsp.exec_cmd("true"), {})
+hl.window_rule({
+    name = "cronos-kitty-window-state-guard",
+    match = { class = "^(kitty)$" },
+    fullscreen = false,
+    fullscreen_state = "0 0",
+    maximize = false,
+    tile = true,
+    pseudo = false,
+    suppress_event = "fullscreen maximize fullscreenoutput",
+})
+OLD_RULE
+python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-guard-false.lua" > "$TMP/cronos-kitty-guard-fixed.lua"
+grep -Fq 'pseudo = true' "$TMP/cronos-kitty-guard-fixed.lua" ||
+  fail "an existing Cronos Kitty rule with pseudo disabled was not upgraded"
+! grep -Fq 'pseudo = false' "$TMP/cronos-kitty-guard-fixed.lua" ||
+  fail "an existing Cronos Kitty rule still disables pseudotiling"
+pass "both DMS terminal shortcuts and the persistent Kitty pseudotile rule migrate idempotently"
 
 grep -Fq 'hl.unbind("SUPER + Return")' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated user config did not unbind DMS's default terminal shortcut"
