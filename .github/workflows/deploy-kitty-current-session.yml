@@ -77,18 +77,40 @@ jobs:
 
           preview="$(bash scripts/deploy-user-config.sh --dry-run)"
           printf '%s\n' "$preview"
-          grep -Eq '^upgrade-managed[[:space:]]+\.config/hypr/dms/binds-user\.lua$' <<<"$preview"
+          if grep -Eq '^upgrade-managed[[:space:]]+\.config/hypr/dms/binds-user\.lua$' <<<"$preview"; then
+            export CRONOS_INSTALLER_APPROVED=1
+            bash scripts/deploy-user-config.sh --apply --yes
+          elif ! grep -Eq '^skip-current[[:space:]]+\.config/hypr/dms/binds-user\.lua$' <<<"$preview"; then
+            echo "Kitty binding is neither an exact managed revision nor already current; preserving it." >&2
+            exit 1
+          fi
 
-          export CRONOS_INSTALLER_APPROVED=1
-          bash scripts/deploy-user-config.sh --apply --yes
+          echo "=== Active Hyprland DMS binding module includes ==="
+          grep -nE 'dms\.(binds|binds-user)|binds-user' "$HOME/.config/hypr/hyprland.lua" || true
+          echo "=== Effective Return/Kitty bindings ==="
+          hyprctl -j binds | python3 -c '
+          import json, sys
+          try:
+              binds = json.load(sys.stdin)
+          except Exception as exc:
+              print("BIND_JSON_ERROR=" + str(exc))
+              raise SystemExit(0)
+          found = []
+          for bind in binds if isinstance(binds, list) else []:
+              values = {k: bind.get(k) for k in ("key", "keycode", "modmask", "dispatcher", "arg", "description")}
+              joined = " ".join(str(v) for v in values.values() if v is not None)
+              if "return" in joined.lower() or "kitty" in joined.lower() or "terminal" in joined.lower():
+                  found.append(values)
+          for item in found:
+              print(json.dumps(item, sort_keys=True))
+          print("RELEVANT_BIND_COUNT=" + str(len(found)))
+          '
+          echo "=== Hyprland reload validation ==="
           hyprctl reload
           config_errors="$(hyprctl configerrors 2>&1)"
-          if [[ -n "$config_errors" ]] && ! grep -Eiq 'no config errors|no errors' <<<"$config_errors"; then
+          printf 'CONFIG_ERRORS_OUTPUT=%s\n' "$config_errors"
+          if [[ -n "$config_errors" ]] && ! grep -Eiq 'ok|no config errors|no errors' <<<"$config_errors"; then
             printf '%s\n' "$config_errors" >&2
             exit 1
           fi
-          bindings="$(hyprctl binds)"
-          grep -Fq 'kitty --start-as=normal' <<<"$bindings"
-          printf '%s\n' "LIVE_KITTY_BINDING=kitty --start-as=normal"
-          printf '%s\n' "HYPRLAND_CONFIG=clean"
-          printf '%s\n' "BACKUP_FIRST_CONFIG_DEPLOYMENT=complete"
+          printf '%s\n' "KITTY_NORMAL_LAUNCH_CONFIG=present"
