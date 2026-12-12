@@ -1,0 +1,92 @@
+name: Cronos requested Kitty session diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - diagnostics/REQUEST
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, cronos-arch]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          clean: true
+
+      - name: Read live Kitty and Hyprland state
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          import_session_environment() {
+            local entry key value pid
+            while IFS='=' read -r key value; do
+              case "$key" in
+                WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
+                  export "$key=$value"
+                  ;;
+              esac
+            done < <(systemctl --user show-environment 2>/dev/null || true)
+            if [[ -z "${WAYLAND_DISPLAY:-}" || -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+              while read -r pid; do
+                [[ -r "/proc/$pid/environ" ]] || continue
+                while IFS= read -r -d '' entry; do
+                  key="${entry%%=*}"
+                  value="${entry#*=}"
+                  case "$key" in
+                    WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
+                      [[ -n "${!key:-}" ]] || export "$key=$value"
+                      ;;
+                  esac
+                done < "/proc/$pid/environ"
+                [[ -n "${WAYLAND_DISPLAY:-}" && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && return 0
+              done < <(pgrep -u "$(id -u)" -x Hyprland 2>/dev/null || true)
+            fi
+          }
+          import_session_environment
+          printf 'KITTY_VERSION='
+          kitty --version || true
+          printf 'HYPRLAND_VERSION='
+          Hyprland --version || true
+          printf '%s\n' '=== KITTY PROCESS COMMAND LINES ==='
+          while read -r pid; do
+            [[ -r "/proc/$pid/cmdline" ]] || continue
+            printf 'PID=%s CMD=' "$pid"
+            tr '\0' ' ' < "/proc/$pid/cmdline"
+            printf '\n'
+          done < <(pgrep -u "$(id -u)" -x kitty 2>/dev/null || true)
+          printf '%s\n' '=== KITTY CONFIG SETTINGS ==='
+          grep -nE '^[[:space:]]*(single_instance|start_as|remember_window_size|initial_window_width|initial_window_height|enabled_layouts|linux_display_server|hide_window_decorations|confirm_os_window_close)[[:space:]]' "$HOME/.config/kitty/kitty.conf" "$HOME/.config/kitty/"*.conf 2>/dev/null || true
+          printf '%s\n' '=== KITTY START-AS CLI DOCUMENTATION ==='
+          kitty --help 2>&1 | grep -A3 -B2 -- '--start-as' | head -12 || true
+          printf '%s\n' '=== ACTIVE KITTY CLIENT STATE ==='
+          hyprctl -j clients | python3 -c '
+          import json, sys
+          clients=json.load(sys.stdin)
+          rows=[]
+          for c in clients:
+              if "kitty" in str(c.get("class","")).lower() or "kitty" in str(c.get("initialClass","")).lower():
+                  rows.append({k:c.get(k) for k in ("class","initialClass","title","pid","fullscreen","fullscreenMode","floating","pinned","size","at","mapped","focusHistoryID","workspace")})
+          print(json.dumps(rows, indent=2, sort_keys=True))
+          print("KITTY_CLIENT_COUNT=" + str(len(rows)))
+          '
+          printf '%s\n' '=== EFFECTIVE SUPER+RETURN BINDING ==='
+          hyprctl -j binds | python3 -c '
+          import json, sys
+          binds=json.load(sys.stdin)
+          rows=[]
+          for b in binds:
+              if str(b.get("key","")).lower()=="return" and int(b.get("modmask",0)) & 64:
+                  rows.append({k:b.get(k) for k in ("key","modmask","dispatcher","arg","description")})
+          print(json.dumps(rows, indent=2, sort_keys=True))
+          '
+          printf '%s\n' '=== DMS USER BINDING SOURCE ==='
+          grep -n -A4 -B2 'SUPER + Return\|kitty --start-as' "$HOME/.config/hypr/dms/binds-user.lua" || true
+          printf '%s\n' '=== HYPRLAND CONFIG ERRORS ==='
+          hyprctl configerrors 2>&1 || true
