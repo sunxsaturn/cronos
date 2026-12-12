@@ -189,22 +189,19 @@ def main() -> None:
             "hl.dispatch(hl.dsp.window.close())",
         )
 
-    # DMS ships two independent terminal shortcuts. Older Cronos installs
-    # replaced Super+Return but left the stock Super+T path untouched. Add the
-    # same isolated normal Kitty launch only when the user has not declared a
-    # personal Super+T binding or an explicit unbind in binds-user.lua.
+    # DMS ships two independent terminal shortcuts. Cronos uses Super+Return
+    # for a normal Kitty window, while the owner's DMS profile intentionally
+    # leaves Super+T unused. Preserve explicit user bindings/unbindings; when
+    # an older Cronos fragment has no Super+T override, disable DMS's stock bind.
     has_super_t_override = re.search(
-        r'hl\.(?:bind|unbind)\s*\(\s*["\']\s*SUPER\s*\+\s*T\s*["\']',
+        r'hl\\.(?:bind|unbind)\\s*\\(\\s*["\\']\\s*SUPER\\s*\\+\\s*T\\s*["\\']',
         updated,
         re.IGNORECASE,
     ) is not None
     if is_cronos_fragment and not has_super_t_override:
         updated = updated.rstrip() + (
-            '\n\n-- Keep DMS Super+T on the same isolated normal Kitty launch path.\n'
-            'hl.unbind("SUPER + T")\n'
-            'hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal"), {\n'
-            '    description = "Open a normal Kitty window",\n'
-            '})\n'
+            '\\n\\n-- Keep DMS Super+T unbound, matching the Cronos DMS profile.\\n'
+            'hl.unbind("SUPER + T")\\n'
         )
 
     # Fail closed if any exact old binding survived transformation.
