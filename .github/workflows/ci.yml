@@ -422,7 +422,25 @@ jobs:
           # to touch an existing helper path.
           bash scripts/repair-user-session.sh --apply --yes
           bash scripts/configure-dms-session.sh
+          USER_BINDS="$HOME/.config/hypr/dms/binds-user.lua"
+          [[ -f "$USER_BINDS" && ! -L "$USER_BINDS" ]] || {
+            printf '%s\\n' 'The deployed DMS user bindings file is missing or unsafe.'
+            exit 1
+          }
+          grep -Fq 'name = "cronos-kitty-window-state-guard"' "$USER_BINDS" || {
+            printf '%s\\n' 'The deployed Kitty window-state rule is missing.'
+            exit 1
+          }
+          grep -Fq 'tile = true' "$USER_BINDS" && grep -Fq 'pseudo = true' "$USER_BINDS" || {
+            printf '%s\\n' 'The deployed Kitty rule is not both tiled and pseudotiled.'
+            exit 1
+          }
           hyprctl reload
+          config_errors="$(hyprctl configerrors 2>&1 || true)"
+          if [[ -n "$config_errors" ]] && ! grep -Eiq 'no config errors|no errors' <<<"$config_errors"; then
+            printf 'Hyprland rejected the Kitty window rule: %s\\n' "$config_errors"
+            exit 1
+          fi
           live_binds="$(hyprctl -j binds)"
           python3 - "$live_binds" <<'PY'
           import json, sys
