@@ -161,8 +161,16 @@ grep -Fq 'Include = /etc/pacman.d/mirrorlist' "$INSTALLER" ||
   fail "the public prerequisite bootstrap must not remove packages"
 grep -Fq -- '--noconfirm' "$INSTALLER" ||
   fail "the public prerequisite bootstrap must automatically confirm its fixed package transaction"
-grep -Fq 'curl tar python' "$ROOT/README.md" ||
-  fail "the documented outer wrapper must bootstrap curl, tar and Python when needed"
+for install_doc in "$ROOT/README.md" "$ROOT/docs/INSTALLATION.md" "$ROOT/docs/PROJECT_SPEC.md"; do
+  grep -Fq 'curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash' "$install_doc" ||
+    fail "the canonical one-line install command is missing from $install_doc"
+done
+! grep -Fq 'bootstrap_conf' "$ROOT/README.md" ||
+  fail "README must not document an alternative bootstrap wrapper"
+! grep -Fq 'bootstrap_conf' "$ROOT/docs/INSTALLATION.md" ||
+  fail "installation guide must not document an alternative bootstrap wrapper"
+grep -Fq 'curl must already be installed' "$ROOT/README.md" ||
+  fail "README must state curl is required to retrieve the one-line installer"
 for helper in \
   scripts/configure-base-services.sh \
   scripts/configure-firewall.sh \
