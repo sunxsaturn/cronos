@@ -145,7 +145,7 @@ def main() -> None:
             and uses_super
             and re.search(r"(?:RETURN|ENTER)", compact) is not None
             and re.search(
-                r'hl\\.dsp\\.exec_cmd\\s*\\(\\s*["\\\'](?:/usr/bin/)?kitty --start-as=normal["\\\']\\s*\\)',
+                r"""hl\.dsp\.exec_cmd\s*\(\s*["'](?:/usr/bin/)?kitty --start-as=normal["']\s*\)""",
                 call,
                 re.IGNORECASE,
             ) is not None
@@ -165,15 +165,15 @@ def main() -> None:
 
         if kitty_normal_launch:
             command_match = re.search(
-                r'(["\\\'])(?:/usr/bin/)?kitty --start-as=normal(["\\\'])',
+                r"""(?P<quote>["'])(?P<command>(?:/usr/bin/)?kitty --start-as=normal)(?P=quote)""",
                 call,
                 re.IGNORECASE,
             )
             if command_match is None:
                 fail("could not locate the exact legacy Kitty command for migration.")
-            old_command = command_match.group(0)
-            quote = command_match.group(1)
-            executable = "/usr/bin/kitty" if old_command.startswith(quote + "/usr/bin/") else "kitty"
+            command = command_match.group("command")
+            executable = "/usr/bin/kitty" if command.startswith("/usr/bin/") else "kitty"
+            quote = command_match.group("quote")
             new_command = quote + executable + " --single-instance=no --start-as=normal" + quote
             edits.append((
                 start + command_match.start(),
