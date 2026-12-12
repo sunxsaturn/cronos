@@ -23,7 +23,7 @@ SAFE_KEY_PARTS = (
     "width", "shadow", "interface", "style", "active", "inactive", "focus",
     "keyboard", "input", "border", "outline", "monitor", "launcher", "dock",
     "notification", "island", "taskbar", "panel", "separator", "gesture",
-    "fullscreen", "enabled", "visible", "show", "hide", "auto",
+    "fullscreen", "enabled", "visible", "show", "hide", "auto", "id", "type",
 )
 SENSITIVE_KEY_PARTS = (
     "password", "secret", "token", "credential", "api", "auth", "email",
