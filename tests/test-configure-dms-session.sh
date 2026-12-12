@@ -437,9 +437,8 @@ pass "fresh DMS profile enables the wallpaper-derived Dynamic theme, Matugen app
 pass "fresh DMS profile enables native Power Menu, centered clock and built-in bar widgets"
 
 for entry in \
-  'local screenshot_command = home .. "/.local/bin/cronos-screenshot"' \
   'hl.unbind("SUPER + PRINT")' \
-  'hl.bind("SUPER + PRINT", hl.dsp.exec_cmd(screenshot_command)' \
+  'hl.bind("SUPER + PRINT", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/cronos-screenshot")' \
   'hl.unbind("SUPER + T")' \
   'hl.bind("CTRL + ALT + F"' \
   'hl.bind("CTRL + ALT + N"' \
