@@ -431,6 +431,7 @@ jobs:
             printf '%s\\n' 'The deployed Kitty window-state rule is missing.'
             exit 1
           }
+          # pseudo=false is intentional: Kitty must fill its ordinary Dwindle tile.
           grep -Fq 'tile = true' "$USER_BINDS" && grep -Fq 'pseudo = false' "$USER_BINDS" || {
             printf '%s\\n' 'The deployed Kitty rule is not configured for ordinary tiling.'
             exit 1
