@@ -86,9 +86,8 @@ def safe_lua(path: Path) -> str:
 
 
 def write(text: str) -> None:
-    if SUMMARY == Path("/dev/stdout"):
-        print(text)
-    else:
+    print(text)
+    if SUMMARY != Path("/dev/stdout"):
         with SUMMARY.open("a", encoding="utf-8") as stream:
             stream.write(text)
             stream.write("\n")
