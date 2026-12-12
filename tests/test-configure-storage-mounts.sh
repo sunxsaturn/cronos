@@ -221,7 +221,7 @@ export MOCK_SYSTEMCTL_FAIL=0
 rm -rf "$BACKUPS"
 printf 'PASS: failed systemd reload restores fstab and cleans up new directories\n'
 
-"$SCRIPT" --apply --yes > "$TMP/apply.log"
+(umask 077; "$SCRIPT" --apply --yes > "$TMP/apply.log")
 assert_contains "$TMP/apply.log" "MOUNTED $GAMES_MOUNT" "NTFS volume was not mounted and verified"
 assert_contains "$TMP/apply.log" "MOUNTED $PROJECTS_MOUNT" "ext4 volume was not mounted and verified"
 assert_contains "$TMP/apply.log" "MOUNTED $LVM_MOUNT" "LVM logical volume was not mounted and verified"
@@ -232,14 +232,18 @@ assert_contains "$FSTAB" "UUID=$EXFAT_UUID $EXFAT_MOUNT exfat defaults,rw,nofail
 assert_contains "$FSTAB" "UUID=$EXISTING_UUID $MOUNT_ROOT/Existing ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2" "existing noauto/automount data entry was not converted to a boot mount"
 assert_contains "$FSTAB" "UUID=$PROJECTS_UUID $PROJECTS_MOUNT ext4 defaults,rw,nofail,x-systemd.device-timeout=10s 0 2" "ext4 fstab line was wrong"
 [[ -d "$GAMES_MOUNT" && -d "$PROJECTS_MOUNT" ]] || fail "mountpoint directories were not created"
+[[ "$(stat -c '%a' "$MOUNT_ROOT/cronos")" == 755 ]] || fail "Cronos mount namespace must remain traversable despite a restrictive installer umask"
 [[ -s "$SYSTEMCTL_LOG" ]] || fail "systemd manager was not reloaded after fstab changes"
 [[ "$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)" -eq 1 ]] || fail "the original fstab was not backed up"
 [[ "$(wc -l < "$MOUNT_LOG")" -eq 5 ]] || fail "the expected filesystems were not mounted exactly once"
 printf 'PASS: apply writes UUID-based entries, private backup, and verified mounts\n'
 
 before="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)"
+chmod 700 "$MOUNT_ROOT/cronos"
 "$SCRIPT" --apply --yes > "$TMP/repeat.log"
 assert_contains "$TMP/repeat.log" "no eligible fixed local data filesystem needs a new fstab entry" "repeat apply was not idempotent"
+assert_contains "$TMP/repeat.log" "restored Cronos mount namespace access" "repeat apply did not repair restrictive permissions on the existing mount namespace"
+[[ "$(stat -c '%a' "$MOUNT_ROOT/cronos")" == 755 ]] || fail "repeat apply did not repair the existing Cronos mount namespace permissions"
 after="$(find "$BACKUPS" -maxdepth 1 -type f -name 'fstab-before-storage-*' | wc -l)"
 [[ "$before" -eq "$after" ]] || fail "repeat apply made a redundant backup"
 [[ "$(wc -l < "$MOUNT_LOG")" -eq 5 ]] || fail "repeat apply remounted existing entries"
