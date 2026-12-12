@@ -526,7 +526,13 @@ jobs:
               raise SystemExit(f"Hyprland returned invalid live bindings: {exc}")
           if not isinstance(binds, list):
               raise SystemExit("Hyprland live bindings response is not an array.")
-          for key in ("RETURN", "T"):
+          expected = {
+              "RETURN": "Open a normal Kitty window",
+              "D": "Open the application launcher",
+              "E": "Open Thunar",
+              "R": "Open Firefox",
+          }
+          for key, description in expected.items():
               matches = [
                   item for item in binds
                   if isinstance(item, dict)
@@ -536,11 +542,18 @@ jobs:
               if len(matches) != 1:
                   raise SystemExit(f"Expected exactly one Super+{key} binding; found {len(matches)}.")
               binding = matches[0]
-              if binding.get("description") != "Open a normal Kitty window":
-                  raise SystemExit(f"Super+{key} does not use the Cronos normal Kitty launch.")
+              if binding.get("description") != description:
+                  raise SystemExit(f"Super+{key} does not match the requested {description!r} action.")
               if "exec_cmd" not in str(binding.get("dispatcher", "")):
                   raise SystemExit(f"Super+{key} is not an application launch dispatcher.")
-          print("Verified live Super+Return and Super+T both launch Kitty as isolated normal windows.")
+          if any(
+              isinstance(item, dict)
+              and str(item.get("key", "")).upper() == "T"
+              and item.get("modmask") == 64
+              for item in binds
+          ):
+              raise SystemExit("Super+T must remain unbound in the requested DMS profile.")
+          print("Verified live Super+Return=Kitty, Super+D=app launcher, Super+E=Thunar, Super+R=Firefox, and Super+T=unbound.")
           PY
           systemctl --user daemon-reload
           systemctl --user reset-failed cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
