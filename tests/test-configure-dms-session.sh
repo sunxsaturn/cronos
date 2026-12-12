@@ -178,10 +178,10 @@ KITTY_BINDINGS="$ROOT/config/hypr/dms/binds-user.lua"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$KITTY_BINDINGS" || fail "the durable Kitty window-state rule is missing"
 grep -Fq 'fullscreen_state = "0 0"' "$KITTY_BINDINGS" || fail "Kitty client/compositor fullscreen state is not cleared"
 grep -Fq 'suppress_event = "fullscreen maximize fullscreenoutput"' "$KITTY_BINDINGS" || fail "Kitty fullscreen/maximize events are not suppressed"
-grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$KITTY_BINDINGS" ||
-  fail "the DMS user-binding module does not contain the persistent Dwindle pseudotile override"
-grep -Fq 'pseudotile = true' "$KITTY_BINDINGS" ||
-  fail "the DMS user-binding module does not enable Dwindle pseudotiling after DMS layout"
+grep -Fq 'pseudo = true' "$KITTY_BINDINGS" ||
+  fail "the DMS user-binding module does not pseudotile Kitty per-window"
+! grep -Fq 'pseudotile = true' "$ROOT/config/hypr/dms/layout.lua" ||
+  fail "the DMS layout contains the removed global Dwindle pseudotile option"
 pass "the DMS input and Cronos-owned user-binding modules provide focus and durable tiled Kitty defaults"
 
 # Also migrate the DMS 2.1 systemd template, which still adds an explicit
