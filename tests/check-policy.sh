@@ -115,8 +115,12 @@ grep -Fq 'type: boolean' "$WORKFLOW" ||
   fail "the live desktop maintenance input must be a boolean"
 grep -Fq 'default: false' "$WORKFLOW" ||
   fail "live desktop maintenance must be disabled by default"
-grep -Fq "if: github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true" "$WORKFLOW" ||
-  fail "live desktop maintenance must run only after explicit manual opt-in"
+grep -Fq "github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true" "$WORKFLOW" ||
+  fail "live desktop maintenance must retain the explicit workflow-dispatch approval path"
+grep -Fq "github.event_name == 'push' && contains(github.event.head_commit.message, '[cronos-deploy]')" "$WORKFLOW" ||
+  fail "live desktop maintenance must require the explicit trusted-push deployment marker"
+grep -Fq "github.ref == 'refs/heads/main'" "$WORKFLOW" ||
+  fail "live desktop maintenance must remain restricted to the trusted main branch"
 grep -Fq 'follow_mouse = 1' "$ROOT/config/hypr/dms/input.lua" || fail "the fresh DMS input profile must enable focus-follows-mouse"
 grep -Fq 'focus-follows-mouse-default.done' "$ROOT/scripts/repair-user-session.sh" || fail "the first-run focus default must preserve later DMS GUI choices"
 grep -Fq 'repair-sddm-access.sh' "$ROOT/scripts/install-cronos.sh" || fail "the installer does not repair restrictive Cronos-created SDDM directories"
