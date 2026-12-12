@@ -134,8 +134,12 @@ grep -Fq 'hl.unbind("SUPER + T")' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated user config did not replace DMS's stock Super+T terminal shortcut"
 grep -Fq 'hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal")' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated Super+T shortcut is not an isolated normal Kitty launch"
-grep -Fq 'name = "cronos-kitty-window-state-guard"' "$CONFIG/hypr/dms/binds-user.lua" ||
-  fail "the mandatory Kitty non-fullscreen window rule is missing"
+grep -Fq 'name = "cronos-kitty-window-state-guard"' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "the canonical Cronos Kitty non-fullscreen window rule is missing"
+grep -Fq 'fullscreen = false' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "the canonical Kitty window rule does not disable fullscreen"
+grep -Fq 'suppress_event = "fullscreen maximize fullscreenoutput"' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "the canonical Kitty window rule does not suppress fullscreen/maximize requests"
 ! grep -Fq 'mod .. " + RETURN"' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the duplicate Super+Enter Kitty binding remains"
 ! grep -Fq 'hyprctl dispatch killactive' "$CONFIG/hypr/dms/binds-user.lua" ||
