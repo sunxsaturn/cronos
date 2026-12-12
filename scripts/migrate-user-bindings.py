@@ -224,13 +224,13 @@ def main() -> None:
     if start != -1 or end != -1:
         if start < 0 or end < start or updated.find(start_marker, start + len(start_marker)) != -1:
             fail("the requested Super+D/E/R shortcut block is malformed; the original file was preserved.")
-        end_line = updated.find("\\n", end)
+        end_line = updated.find("\n", end)
         updated = updated[:start] + (updated[end_line + 1:] if end_line >= 0 else "")
 
     present_lines = {line.strip() for line in updated.splitlines()}
     if not all(line in present_lines for line in shortcut_lines[1:-1]):
-        shortcut_block = "\\n".join(shortcut_lines)
-        updated = updated.rstrip() + "\\n\\n" + shortcut_block + "\\n"
+        shortcut_block = "\n".join(shortcut_lines)
+        updated = updated.rstrip() + "\n\n" + shortcut_block + "\n"
         print("Applied requested Super+D (app launcher), Super+E (Thunar) and Super+R (Firefox) shortcuts.", file=sys.stderr)
 
     # Fail closed if any exact old binding survived transformation.
