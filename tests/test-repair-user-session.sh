@@ -106,10 +106,16 @@ hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd("kitty --start-as=normal"), {
 })
 LEGACY_KITTY
 python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.lua" > "$TMP/cronos-kitty-bind.fixed.lua"
+grep -Fq 'hl.unbind("SUPER + Return")' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the prior Cronos shortcut did not replace DMS's default terminal binding"
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the exact prior Cronos Super+Return Kitty command was not upgraded"
 pass "the prior Cronos Kitty shortcut is migrated to a fresh normal OS window"
 
+grep -Fq 'hl.unbind("SUPER + Return")' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the migrated user config did not unbind DMS's default terminal shortcut"
+grep -Fq 'kitty --single-instance=no --start-as=normal' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the migrated user config did not install an isolated normal Kitty terminal shortcut"
 ! grep -Fq 'mod .. " + RETURN"' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the duplicate Super+Enter Kitty binding remains"
 ! grep -Fq 'hyprctl dispatch killactive' "$CONFIG/hypr/dms/binds-user.lua" ||
