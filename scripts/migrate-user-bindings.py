@@ -204,6 +204,35 @@ def main() -> None:
             'hl.unbind("SUPER + T")\n'
         )
 
+    # The user explicitly requested these three shortcuts. DMS loads this
+    # user fragment after its stock binds.lua, so hl.unbind removes the stock
+    # actions before the requested app command is registered.
+    shortcut_lines = [
+        "-- CRONOS_REQUESTED_SHORTCUTS_BEGIN",
+        'hl.unbind("SUPER + D")',
+        'hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call launcher toggleWith apps"), { description = "Open the application launcher" })',
+        'hl.unbind("SUPER + E")',
+        'hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar"), { description = "Open Thunar" })',
+        'hl.unbind("SUPER + R")',
+        'hl.bind("SUPER + R", hl.dsp.exec_cmd("firefox"), { description = "Open Firefox" })',
+        "-- CRONOS_REQUESTED_SHORTCUTS_END",
+    ]
+    start_marker = shortcut_lines[0]
+    end_marker = shortcut_lines[-1]
+    start = updated.find(start_marker)
+    end = updated.find(end_marker)
+    if start != -1 or end != -1:
+        if start < 0 or end < start or updated.find(start_marker, start + len(start_marker)) != -1:
+            fail("the requested Super+D/E/R shortcut block is malformed; the original file was preserved.")
+        end_line = updated.find("\\n", end)
+        updated = updated[:start] + (updated[end_line + 1:] if end_line >= 0 else "")
+
+    present_lines = {line.strip() for line in updated.splitlines()}
+    if not all(line in present_lines for line in shortcut_lines[1:-1]):
+        shortcut_block = "\\n".join(shortcut_lines)
+        updated = updated.rstrip() + "\\n\\n" + shortcut_block + "\\n"
+        print("Applied requested Super+D (app launcher), Super+E (Thunar) and Super+R (Firefox) shortcuts.", file=sys.stderr)
+
     # Fail closed if any exact old binding survived transformation.
     if is_cronos_fragment and re.search(
         r'hl\.bind\s*\([^,\n]*(?:SUPER|mod)[^,\n]*(?:RETURN|ENTER)[^,\n]*,'
