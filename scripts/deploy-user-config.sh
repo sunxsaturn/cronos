@@ -108,14 +108,19 @@ git_blob_sha() {
 
 legacy_managed_blob_sha() {
   case "$1" in
-    .config/hypr/dms/binds-user.lua) printf '%s\n' 'e5dfc4dccc296ec29fea7b3ef5e8473c119bd101' ;;
+    .config/hypr/dms/binds-user.lua)
+      printf '%s\n' \
+        'e5dfc4dccc296ec29fea7b3ef5e8473c119bd101' \
+        'f47d3d206d42ecb614284ea7930d5a7bc9168878'
+      ;;
     .config/hypr/dms/layout.lua) printf '%s\\n' 'eb53328703a9e2f3bbd3cb604908e0216122846b' ;;
     .local/libexec/cronos/configure-thunar.sh) printf '%s\\n' '7db4ddfae0788a1f467c43f2759260c91d945124' ;;
     .local/bin/cronos-acceptance) printf '%s\\n' 'ba36279fca05dd89cd411c11c22e4cc0cca54daa' ;;
     .config/hypr/dms/windowrules.lua)
       printf '%s\n' \
         '146fe1eea20ac0ea5bc7ea9b5b72527d20e6abdb' \
-        '5298fbfe1f3f79da792b129db3dad8c3c7ce9c11'
+        '5298fbfe1f3f79da792b129db3dad8c3c7ce9c11' \
+        'd14302a86fb910d4534e018cd2c16c60553f40c3'
       ;;
     *) return 1 ;;
   esac

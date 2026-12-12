@@ -2,6 +2,8 @@
 
 ## 2026-12-11
 
+- Fixed repeat Kitty launches opening fullscreen: Cronos now owns Super+Return, passes Kitty's explicit `--start-as=normal` flag, clears both client/compositor fullscreen state, and suppresses app-originated fullscreen/maximize events. The exact prior owner-machine bindings and rules are recognized for backup-first migration; regression tests cover the launch binding and safe upgrade.
+
 - Added the exact Git-provenance blob for the previously installed owner-machine acceptance helper to the backup-first session migrator, with regression coverage for its byte-for-byte backup before upgrade.
 
 - Hardened owner-machine CI: ordinary pushes to `main` now run the complete automated test suite (all 43 `tests/test-*.sh` scripts), rather than a hand-picked subset. Live installer-state migration and desktop repair/acceptance now require a manual `workflow_dispatch` opt-in that defaults to disabled; workflow jobs are restricted to `main`.

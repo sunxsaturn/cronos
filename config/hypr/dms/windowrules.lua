@@ -1,14 +1,17 @@
 -- DMS Settings -> Applications -> Window rules can edit these graphically.
 
--- Kitty starts as a normal tiled window. Fullscreen remains available manually.
+-- Kitty starts as a normal tiled window, including subsequent OS windows.
+-- Keep both the compositor and client fullscreen states clear, and ignore
+-- app-originated fullscreen/maximize requests. Manual compositor shortcuts
+-- remain available.
 hl.window_rule({
     name = "cronos-kitty-start-tiled",
     match = { class = "^(kitty)$" },
     fullscreen = false,
+    fullscreen_state = "0 0",
     maximize = false,
     tile = true,
-    -- Ignore Kitty's own fullscreen/maximize requests on every new OS window.
-    suppress_event = "fullscreen maximize",
+    suppress_event = "fullscreen maximize fullscreenoutput",
 })
 
 hl.window_rule({

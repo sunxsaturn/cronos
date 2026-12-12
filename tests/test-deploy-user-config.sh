@@ -140,6 +140,29 @@ kitty_windowrules_backup="$(find "$KITTY_UPGRADE_HOME/.state/cronos" -type f -pa
 cmp -s "$TEMP_ROOT/kitty-windowrules.original" "$kitty_windowrules_backup" || fail "the Kitty window-rule backup was not byte-for-byte exact"
 pass "the immediately previous Kitty tiled-window rule is upgraded with a private exact backup"
 
+
+# Upgrade the exact currently deployed pre-fix bindings and window rules.
+CURRENT_HOME="$TEMP_ROOT/current-managed-home"
+mkdir -p "$CURRENT_HOME/.config/hypr/dms"
+cp "$ROOT/tests/fixtures/legacy-binds-user-before-kitty-fix.lua" "$CURRENT_HOME/.config/hypr/dms/binds-user.lua"
+cp "$ROOT/tests/fixtures/legacy-windowrules-before-kitty-fix.lua" "$CURRENT_HOME/.config/hypr/dms/windowrules.lua"
+current_bind_blob="$( { printf 'blob %s\\0' "$(stat -c %s "$CURRENT_HOME/.config/hypr/dms/binds-user.lua")"; cat "$CURRENT_HOME/.config/hypr/dms/binds-user.lua"; } | sha1sum | awk '{print $1}')"
+[[ "$current_bind_blob" == f47d3d206d42ecb614284ea7930d5a7bc9168878 ]] || fail "the prior deployed binding fixture does not match its exact Git blob"
+current_rules_blob="$( { printf 'blob %s\\0' "$(stat -c %s "$CURRENT_HOME/.config/hypr/dms/windowrules.lua")"; cat "$CURRENT_HOME/.config/hypr/dms/windowrules.lua"; } | sha1sum | awk '{print $1}')"
+[[ "$current_rules_blob" == d14302a86fb910d4534e018cd2c16c60553f40c3 ]] || fail "the prior deployed window-rule fixture does not match its exact Git blob"
+HOME="$CURRENT_HOME" XDG_STATE_HOME="$CURRENT_HOME/.state" CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --dry-run > "$TEMP_ROOT/current-managed-dry-run.log"
+grep -q 'upgrade-managed.*config/hypr/dms/binds-user.lua' "$TEMP_ROOT/current-managed-dry-run.log" || fail "the exact pre-fix bindings were not recognized as safely upgradeable"
+grep -q 'upgrade-managed.*config/hypr/dms/windowrules.lua' "$TEMP_ROOT/current-managed-dry-run.log" || fail "the exact pre-fix Kitty rule was not recognized as safely upgradeable"
+HOME="$CURRENT_HOME" XDG_STATE_HOME="$CURRENT_HOME/.state" CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/current-managed-apply.log"
+cmp -s "$ROOT/config/hypr/dms/binds-user.lua" "$CURRENT_HOME/.config/hypr/dms/binds-user.lua" || fail "the current managed Kitty binding was not deployed"
+cmp -s "$ROOT/config/hypr/dms/windowrules.lua" "$CURRENT_HOME/.config/hypr/dms/windowrules.lua" || fail "the current managed Kitty rule was not deployed"
+current_bind_backup="$(find "$CURRENT_HOME/.state/cronos" -type f -path '*/config-backups-*/.config/hypr/dms/binds-user.lua' -print -quit)"
+current_rules_backup="$(find "$CURRENT_HOME/.state/cronos" -type f -path '*/config-backups-*/.config/hypr/dms/windowrules.lua' -print -quit)"
+[[ -n "$current_bind_backup" && -n "$current_rules_backup" ]] || fail "the current managed binding/rule migration did not create both backups"
+cmp -s "$ROOT/tests/fixtures/legacy-binds-user-before-kitty-fix.lua" "$current_bind_backup" || fail "the pre-fix binding backup is not byte-for-byte exact"
+cmp -s "$ROOT/tests/fixtures/legacy-windowrules-before-kitty-fix.lua" "$current_rules_backup" || fail "the pre-fix window-rules backup is not byte-for-byte exact"
+pass "the exact owner-machine pre-fix Kitty bindings and rules migrate with private rollback backups"
+
 for app in firefox spotify steam discord easyeffects thunar-volman; do
   [[ -s "$TEMP_ROOT/home/.config/autostart/cronos-$app.desktop" ]] ||
     fail "autostart entry was not installed for $app"
