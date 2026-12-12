@@ -436,6 +436,11 @@ jobs:
             exit 1
           }
           hyprctl reload
+          dwindle_pseudotile="$(hyprctl getoption dwindle:pseudotile 2>/dev/null | awk '/int:/ {print $2; exit}')"
+          [[ "$dwindle_pseudotile" == "1" ]] || {
+            printf 'Hyprland Dwindle pseudotile is not active (got: %s).\\n' "${dwindle_pseudotile:-unavailable}"
+            exit 1
+          }
           config_errors="$(hyprctl configerrors 2>&1 || true)"
           if [[ -n "$config_errors" ]] && ! grep -Eiq 'no config errors|no errors' <<<"$config_errors"; then
             printf 'Hyprland rejected the Kitty window rule: %s\\n' "$config_errors"
