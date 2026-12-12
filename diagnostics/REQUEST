@@ -1,1 +1,1 @@
-Read-only diagnostics requested 2026-12-11: capture active Kitty clients, compositor fullscreen flags, effective Super+Return binding, Kitty CLI/config and the current DMS window rules. Do not modify the live desktop.
+Read-only diagnostics requested 2026-12-11 22:xx - capture currently open Kitty clients, compositor fullscreen flags, window dimensions/workspace, Kitty CLI/config and current DMS rules. Do not modify the live desktop.
