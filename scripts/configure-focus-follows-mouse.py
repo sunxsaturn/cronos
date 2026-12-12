@@ -215,30 +215,33 @@ def main() -> None:
 
     marker_text, marker_info = read_text(marker, "focus preference marker", uid)
     marker_version = marker_text.strip() if marker_text is not None else None
-    # repair-user-session from earlier Cronos revisions wrote a zero-byte
-    # marker only after successfully applying the complete input defaults.
-    # Treat that legacy marker as v2: preserve any subsequent DMS GUI choices
-    # and migrate only its on-disk format.
+    # v1/v2 wrote defaults only to the DMS input fragment. The generated
+    # hyprland.lua still retained DMS's conflicting follow_mouse=0 and empty
+    # keyboard layout. v3 migrates that authoritative main input table once.
+    # A zero-byte marker is the old repair-user-session marker: preserve any
+    # explicit DMS-fragment values, but repair the stale main-config defaults.
     legacy_empty_marker = marker_text is not None and not marker_version
     if legacy_empty_marker:
         marker_version = "focus-follows-mouse-default-v2"
     known_markers = {
         "focus-follows-mouse-default-v1",
         "focus-follows-mouse-default-v2",
+        "focus-follows-mouse-default-v3",
     }
     if marker_version is not None and marker_version not in known_markers:
         fail("the focus preference marker has an unknown version; it was preserved.")
-    # v1 recorded only a mouse-focus default. Upgrade it once to also apply
-    # the requested US-International dead-key keyboard layout. v2 protects
-    # later choices made through DMS Settings across maintenance installs.
-    apply_defaults = marker_version != "focus-follows-mouse-default-v2"
-    write_marker = apply_defaults or legacy_empty_marker
+    restore_main_defaults = marker_version != "focus-follows-mouse-default-v3"
+    apply_input_defaults = marker_version not in {
+        "focus-follows-mouse-default-v2",
+        "focus-follows-mouse-default-v3",
+    }
+    write_marker = restore_main_defaults or apply_input_defaults or legacy_empty_marker
 
     old_input, input_info = read_text(input_config, "DMS input configuration", uid)
     if old_input is None or not old_input.strip():
         input_base, fill_missing = template_text, False
     else:
-        input_base, fill_missing = old_input, not apply_defaults
+        input_base, fill_missing = old_input, not apply_input_defaults
 
     migrator = Path(__file__).resolve().parent / "migrate-focus-follows-mouse.py"
     if migrator.is_symlink() or not migrator.is_file():
@@ -263,7 +266,31 @@ def main() -> None:
              (result.stderr.strip() or str(result.returncode)))
 
     new_input = result.stdout
-    new_main, _ = ensure_dms_imports(main_text)
+
+    # DMS's generated main config contains an input table of its own. Older
+    # Cronos revisions changed only dms/input.lua, leaving conflicting values
+    # (notably follow_mouse=0 and kb_layout="") active in hyprland.lua. Migrate
+    # this table once; later v3 runs fill only missing keys to preserve GUI edits.
+    main_config.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                         prefix=".cronos-hyprland-source-",
+                                         dir=main_config.parent, delete=True) as staged_main:
+            staged_main.write(main_text)
+            staged_main.flush()
+            main_command = [sys.executable, str(migrator)]
+            if not restore_main_defaults:
+                main_command.append("--fill-missing")
+            main_command.append(staged_main.name)
+            main_result = subprocess.run(main_command, text=True, encoding="utf-8",
+                                         capture_output=True, check=False)
+    except OSError as exc:
+        fail(f"could not stage or run the main Hyprland input migration: {exc}")
+    if main_result.returncode:
+        fail("the Hyprland main input config could not be safely migrated; it was preserved: " +
+             (main_result.stderr.strip() or str(main_result.returncode)))
+    new_main_input = main_result.stdout
+    new_main, _ = ensure_dms_imports(new_main_input)
     changes: list[tuple[Path, bytes, int, bytes | None]] = []
     if new_input != old_input:
         changes.append((input_config, new_input.encode("utf-8"),
@@ -275,7 +302,7 @@ def main() -> None:
     if write_marker:
         changes.append((
             marker,
-            b"focus-follows-mouse-default-v2\n",
+            b"focus-follows-mouse-default-v3\n",
             0o600,
             marker_text.encode("utf-8") if marker_text is not None else None,
         ))
@@ -327,19 +354,21 @@ def main() -> None:
 
     if old_input is None or not old_input.strip():
         print("Installed the managed DMS input defaults.")
-    elif new_input != old_input and apply_defaults:
-        print("Applied the Cronos focus and US-International keyboard defaults.")
+    elif new_input != old_input and apply_input_defaults:
+        print("Applied the Cronos focus and US-International keyboard defaults to the DMS input fragment.")
     elif new_input != old_input and fill_missing:
         print("Filled missing DMS input defaults without changing existing preferences.")
     elif new_input != old_input:
         print("Repaired DMS input formatting without changing later GUI preferences.")
     else:
         print("Preserved the existing DMS input preferences.")
+    if restore_main_defaults:
+        print("Restored the generated Hyprland main input defaults; the previous conflicting values were backed up.")
+    elif new_main != main_text:
+        print("Filled missing main Hyprland input defaults without changing existing preferences.")
     print('Verified exactly one active require("dms.input") and require("dms.windowrules") in hyprland.lua.')
-    if apply_defaults:
-        print("Recorded input-default migration v2; later DMS GUI choices will be preserved.")
-    elif legacy_empty_marker:
-        print("Upgraded the legacy empty marker to v2; missing defaults were restored without changing explicit DMS choices.")
+    if write_marker:
+        print("Recorded input-default migration v3; later DMS GUI choices will be preserved.")
     if backup_dir is not None:
         print(f"Private rollback copies: {backup_dir}")
 
