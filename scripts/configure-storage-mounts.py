@@ -213,12 +213,34 @@ def options_for(filesystem: str, user_ids: tuple[int, int] | None) -> tuple[str,
     return fstype, ",".join(options)
 
 
+def boot_safe_mount_options(options: str) -> str:
+    """Ensure managed data mounts are mounted at boot but never block it."""
+    values = [
+        value for value in options.split(",")
+        if value and value not in {"noauto", "x-systemd.automount"}
+    ]
+    if "nofail" not in values:
+        values.append("nofail")
+    if not any(value.startswith("x-systemd.device-timeout=") for value in values):
+        values.append("x-systemd.device-timeout=10s")
+    return ",".join(values)
+
+
+def is_managed_data_mountpoint(target: str, mount_root: Path) -> bool:
+    path = Path(target)
+    try:
+        relative = path.relative_to(mount_root)
+    except ValueError:
+        return False
+    return path.is_absolute() and ".." not in relative.parts
+
+
 def inspect_candidates(
     devices_json: dict,
     entries: list[dict],
     mount_root: Path,
     user_ids: tuple[int, int] | None,
-) -> tuple[list[dict], list[str]]:
+) -> tuple[list[dict], list[str], list[dict]]:
     raw_devices = walk_devices(devices_json.get("blockdevices", []))
     seen: dict[str, list[dict]] = {}
     for item in raw_devices:
@@ -228,6 +250,7 @@ def inspect_candidates(
 
     plans: list[dict] = []
     notes: list[str] = []
+    updates: list[dict] = []
     active_mounts: dict[str, str] = {}
     for mounted_device in raw_devices:
         mounted_uuid = str(mounted_device.get("uuid") or "")
@@ -279,24 +302,38 @@ def inspect_candidates(
             continue
 
         existing_mount = points[0] if points else ""
-        if existing_mount and not (
-            existing_mount == str(mount_root) or existing_mount.startswith(str(mount_root).rstrip("/") + "/")
-        ):
-            notes.append(f"KEEP {item.get('path', '?')}: already mounted at {existing_mount}")
-            continue
-
         matching = [entry for entry in entries if fstab_matches_device(entry, item)]
         if matching:
             if len(matching) == 1:
-                nofail_note = "" if "nofail" in matching[0]["options"].split(",") else (
-                    "; NOTICE: existing fstab entry lacks nofail and should be reviewed for boot resilience"
-                )
-                notes.append(
-                    f"KEEP {item.get('path', '?')}: UUID/PARTUUID/label already configured at "
-                    f"{matching[0]['target']}{nofail_note}"
-                )
+                entry = matching[0]
+                if is_managed_data_mountpoint(entry["target"], mount_root):
+                    safe_options = boot_safe_mount_options(entry["options"])
+                    if safe_options != entry["options"]:
+                        updates.append({
+                            "line": entry["line"],
+                            "target": entry["target"],
+                            "options": safe_options,
+                        })
+                        notes.append(
+                            f"UPDATE {item.get('path', '?')}: existing data-drive entry at {entry['target']} "
+                            f"will mount automatically at boot ({safe_options})"
+                        )
+                    else:
+                        notes.append(
+                            f"KEEP {item.get('path', '?')}: UUID/PARTUUID/label already configured at "
+                            f"{entry['target']} with boot-safe options"
+                        )
+                else:
+                    notes.append(
+                        f"KEEP {item.get('path', '?')}: UUID/PARTUUID/label already configured at "
+                        f"{entry['target']}"
+                    )
             else:
                 notes.append(f"SKIP {item.get('path', '?')}: multiple fstab entries refer to this filesystem")
+            continue
+
+        if existing_mount and not is_managed_data_mountpoint(existing_mount, mount_root):
+            notes.append(f"KEEP {item.get('path', '?')}: already mounted at {existing_mount}")
             continue
 
         if existing_mount:
@@ -335,7 +372,8 @@ def inspect_candidates(
         })
 
     plans.sort(key=lambda item: (item["target"], item["uuid"]))
-    return plans, notes
+    updates.sort(key=lambda item: item["line"])
+    return plans, notes, updates
 
 
 def path_is_within(path: Path, parent: Path) -> bool:
@@ -408,8 +446,8 @@ def load_plan(
         raise StorageError(f"lsblk returned invalid JSON: {exc}") from exc
     fstab, entries = read_fstab(fstab_path)
     user_ids = intended_user_ids(test_mode)
-    plans, notes = inspect_candidates(data, entries, mount_root, user_ids)
-    return fstab, plans, notes
+    plans, notes, updates = inspect_candidates(data, entries, mount_root, user_ids)
+    return fstab, plans, notes, updates
 
 
 def lock_file(path: Path):
@@ -446,10 +484,26 @@ def create_backup(fstab_path: Path, backup_root: Path, test_mode: bool) -> Path:
     return backup
 
 
-def write_fstab_atomically(fstab_path: Path, original: str, additions: list[dict]) -> None:
+def write_fstab_atomically(
+    fstab_path: Path,
+    original: str,
+    additions: list[dict],
+    updates: list[dict],
+) -> None:
     st = fstab_path.stat(follow_symlinks=False)
-    lines = [original.rstrip("\n")]
-    if lines[0]:
+    original_lines = original.splitlines()
+    for update in updates:
+        line_index = int(update["line"]) - 1
+        if line_index < 0 or line_index >= len(original_lines):
+            raise StorageError("fstab changed while preparing boot-safe mount options")
+        fields = original_lines[line_index].split()
+        if len(fields) < 4:
+            raise StorageError("an existing fstab entry changed while preparing boot-safe mount options")
+        fields[3] = update["options"]
+        original_lines[line_index] = " ".join(fields)
+    base = "\n".join(original_lines).rstrip("\n")
+    lines = [base]
+    if base:
         lines.append("")
     lines.extend(
         f"UUID={item['uuid']} {encode_fstab_field(item['target'])} {item['fstype']} "
@@ -511,23 +565,28 @@ def main() -> int:
         if mount_root.is_symlink() or (mount_root.exists() and not mount_root.is_dir()):
             raise StorageError(f"mount root is not a real directory: {mount_root}")
 
-        original, plans, notes = load_plan(lsblk_path, fstab_path, mount_root, test_mode)
+        original, plans, notes, updates = load_plan(lsblk_path, fstab_path, mount_root, test_mode)
         say("discovered local filesystems (read-only inventory):")
         for note in notes:
             say(note)
-        if not plans:
+        if not plans and not updates:
             say("no eligible fixed local data filesystem needs a new fstab entry.")
             if args.apply:
                 say("no changes were necessary.")
             return 0
 
-        say("planned UUID-based boot mounts:")
-        for item in plans:
-            state = "already mounted" if item["already_mounted"] else "mount after fstab update"
-            say(
-                f"ADD {item['path']} UUID={item['uuid']} -> {item['target']} "
-                f"({item['fstype']}, {item['options']}; {state})"
-            )
+        if plans:
+            say("planned UUID-based boot mounts:")
+            for item in plans:
+                state = "already mounted" if item["already_mounted"] else "mount after fstab update"
+                say(
+                    f"ADD {item['path']} UUID={item['uuid']} -> {item['target']} "
+                    f"({item['fstype']}, {item['options']}; {state})"
+                )
+        if updates:
+            say("planned updates to existing data-drive fstab entries:")
+            for item in updates:
+                say(f"UPDATE line {item['line']} at {item['target']}: options -> {item['options']}")
         if not args.apply:
             say("DRY RUN: no mountpoints, fstab entries, backups, or mount states were changed.")
             return 0
@@ -548,8 +607,8 @@ def main() -> int:
         lock_fd = lock_file(lock_path)
         try:
             # Re-read the device inventory and fstab after approval and lock acquisition.
-            original, plans, notes = load_plan(lsblk_path, fstab_path, mount_root, test_mode)
-            if not plans:
+            original, plans, notes, updates = load_plan(lsblk_path, fstab_path, mount_root, test_mode)
+            if not plans and not updates:
                 say("the storage plan is already satisfied; no changes were needed.")
                 return 0
             validated_paths = [
@@ -560,7 +619,7 @@ def main() -> int:
             try:
                 backup = create_backup(fstab_path, backup_root, test_mode)
                 try:
-                    write_fstab_atomically(fstab_path, original, plans)
+                    write_fstab_atomically(fstab_path, original, plans, updates)
                     run([systemctl_path, "daemon-reload"])
                 except Exception:
                     shutil.copy2(backup, fstab_path)

@@ -94,7 +94,7 @@ cat > "$FSTAB" <<FSTAB
 UUID=root-uuid-1111 / ext4 defaults 0 1
 UUID=boot-uuid-1111 /boot vfat defaults 0 2
 UUID=$DATA_UUID $MOUNT_ROOT/SSD\040SATA ext4 defaults,nofail,x-systemd.device-timeout=10s,noatime 0 2
-UUID=$EXISTING_UUID $MOUNT_ROOT/Existing ext4 defaults,nofail 0 2
+UUID=$EXISTING_UUID $MOUNT_ROOT/Existing ext4 defaults,noauto,x-systemd.automount 0 2
 FSTAB
 cp "$FSTAB" "$TMP/fstab.original"
 
@@ -182,7 +182,9 @@ assert_contains "$TMP/dry-run.log" "UUID=$EXFAT_UUID" "dry-run omitted an unmoun
 assert_contains "$TMP/dry-run.log" "UUID=$PROJECTS_UUID" "dry-run omitted an unmounted ext4 volume"
 assert_contains "$TMP/dry-run.log" "UUID=$LVM_UUID" "dry-run omitted an LVM logical volume"
 assert_contains "$TMP/dry-run.log" "UUID=$WHOLE_DISK_UUID" "dry-run omitted a filesystem on a whole disk"
-assert_contains "$TMP/dry-run.log" "already configured at $MOUNT_ROOT/SSD SATA" "existing data SSD fstab entry was not preserved"
+assert_contains "$TMP/dry-run.log" "already configured at $MOUNT_ROOT/SSD SATA with boot-safe options" "existing data SSD fstab entry was not preserved"
+assert_contains "$TMP/dry-run.log" "UPDATE /dev/sdg1: existing data-drive entry at $MOUNT_ROOT/Existing will mount automatically at boot" "an existing data-drive entry with noauto/automount was not normalized"
+assert_contains "$TMP/dry-run.log" "defaults,nofail,x-systemd.device-timeout=10s" "dry-run did not plan boot-safe options for the existing data-drive entry"
 assert_contains "$TMP/dry-run.log" "removable device is handled by UDisks2/Thunar" "removable USB device was not excluded from boot mounts"
 assert_contains "$TMP/dry-run.log" "SKIP /dev/sde1: block device is read-only" "a partition did not inherit its physical disk's read-only state"
 if grep -Fq "UUID=readonly-uuid-1111" "$TMP/dry-run.log"; then
@@ -227,6 +229,7 @@ assert_contains "$TMP/apply.log" "MOUNTED $WHOLE_DISK_MOUNT" "whole-disk filesys
 assert_contains "$TMP/apply.log" "MOUNTED $EXFAT_MOUNT" "fixed exFAT filesystem was not mounted and verified"
 assert_contains "$FSTAB" "UUID=$NTFS_UUID $GAMES_MOUNT ntfs3 defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 0" "NTFS fstab line or user ownership options were wrong"
 assert_contains "$FSTAB" "UUID=$EXFAT_UUID $EXFAT_MOUNT exfat defaults,rw,nofail,x-systemd.device-timeout=10s,uid=$(id -u),gid=$(id -g),umask=022 0 0" "exFAT must not invoke an uninstalled boot-time fsck helper"
+assert_contains "$FSTAB" "UUID=$EXISTING_UUID $MOUNT_ROOT/Existing ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2" "existing noauto/automount data entry was not converted to a boot mount"
 assert_contains "$FSTAB" "UUID=$PROJECTS_UUID $PROJECTS_MOUNT ext4 defaults,rw,nofail,x-systemd.device-timeout=10s 0 2" "ext4 fstab line was wrong"
 [[ -d "$GAMES_MOUNT" && -d "$PROJECTS_MOUNT" ]] || fail "mountpoint directories were not created"
 [[ -s "$SYSTEMCTL_LOG" ]] || fail "systemd manager was not reloaded after fstab changes"
