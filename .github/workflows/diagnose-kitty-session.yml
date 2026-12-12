@@ -88,5 +88,11 @@ jobs:
           '
           printf '%s\n' '=== DMS USER BINDING SOURCE ==='
           grep -n -A4 -B2 'SUPER + Return\|kitty --start-as' "$HOME/.config/hypr/dms/binds-user.lua" || true
+          printf '%s\\n' '=== USER WINDOW RULES ==='
+          if [[ -f "$HOME/.config/hypr/dms/windowrules.lua" && ! -L "$HOME/.config/hypr/dms/windowrules.lua" ]]; then
+            nl -ba "$HOME/.config/hypr/dms/windowrules.lua" | sed -n '1,240p'
+          else
+            echo "USER_WINDOWRULES=missing"
+          fi
           printf '%s\n' '=== HYPRLAND CONFIG ERRORS ==='
           hyprctl configerrors 2>&1 || true
