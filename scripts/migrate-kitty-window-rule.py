@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -105,8 +106,10 @@ def main() -> None:
     except OSError as exc:
         fail(f"cannot read DMS user bindings: {exc}")
 
-    # Never change a generic DMS-generated file or a personal bindings file.
-    if "cronos" not in source[:2048].lower():
+    # This helper is invoked only by the Cronos installer/repair path.
+    # Require its explicit approval before adding a Cronos-owned Kitty rule
+    # to any DMS user file, including generated files without a project header.
+    if os.environ.get("CRONOS_INSTALLER_APPROVED") != "1":
         print(source, end="")
         return
 
