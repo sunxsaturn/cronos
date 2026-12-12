@@ -28,7 +28,7 @@ SAFE_KEY_PARTS = (
 SENSITIVE_KEY_PARTS = (
     "password", "secret", "token", "credential", "api", "auth", "email",
     "account", "username", "latitude", "longitude", "location", "filepath",
-    "directory", "url", "uri", "oauth", "clientid", "clientsecret", "accesskey",
+    "directory", "path", "url", "uri", "oauth", "clientid", "clientsecret", "accesskey",
 )
 SECRET_VALUE = re.compile(
     r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+=*|"
@@ -99,27 +99,31 @@ def main() -> None:
     write("Privacy filter: credential/API/auth fields, account identifiers, locations, URLs and absolute paths are omitted or redacted.")
     write("")
 
-    if DMS_SETTINGS.is_file() and not DMS_SETTINGS.is_symlink():
-        try:
-            settings = json.loads(DMS_SETTINGS.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            write(f"- DMS settings: unreadable ({type(exc).__name__})")
+    def emit_json_profile(title: str, path: Path) -> None:
+        write(f"### {title}")
+        write("")
+        if path.is_file() and not path.is_symlink():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                write(f"- Unreadable ({type(exc).__name__})")
+            else:
+                write(json.dumps(safe_value(data), ensure_ascii=False, indent=2, sort_keys=True))
+                write("")
+                write(f"- Source: {path.name} ({path.stat().st_size} bytes)")
         else:
-            filtered = safe_value(settings)
-            write("### DMS visual, layout and interaction preferences")
-            write("")
-            write(json.dumps(filtered, ensure_ascii=False, indent=2, sort_keys=True))
-            write("")
-            write(f"- Source: ~/.config/dms/settings.json ({DMS_SETTINGS.stat().st_size} bytes)")
-    else:
-        write("- DMS settings: ~/.config/dms/settings.json missing or not a regular file")
+            write("- Missing or not a regular file")
+        write("")
 
-    write("")
+    emit_json_profile("DMS visual, layout and interaction preferences", DMS_SETTINGS)
+    emit_json_profile("DMS wallpaper session preferences (paths omitted)", HOME / ".local/state/dms/session.json")
+
     write("### Hyprland DMS-owned Lua customizations")
     write("")
     found = False
     if HYPR_DMS.is_dir() and not HYPR_DMS.is_symlink():
-        for path in sorted(HYPR_DMS.glob("*.lua")):
+        for name in ("binds-user.lua", "input.lua", "layout.lua", "windowrules.lua"):
+            path = HYPR_DMS / name
             if path.is_symlink() or not path.is_file():
                 continue
             found = True
