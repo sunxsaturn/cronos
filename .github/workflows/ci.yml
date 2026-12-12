@@ -435,9 +435,8 @@ jobs:
             printf '%s\\n' 'The deployed Kitty rule is not both tiled and pseudotiled.'
             exit 1
           }
-          USER_LAYOUT="$HOME/.config/hypr/dms/layout.lua"
-          [[ -f "$USER_LAYOUT" && ! -L "$USER_LAYOUT" ]] && grep -Eq 'pseudotile[[:space:]]*=[[:space:]]*true' "$USER_LAYOUT" || {
-            printf '%s\\n' 'The deployed DMS layout does not enable Dwindle pseudotiling.'
+          grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$USER_BINDS" && grep -Fq 'pseudotile = true' "$USER_BINDS" || {
+            printf '%s\\n' 'The DMS user module does not persist the Dwindle pseudotile override.'
             exit 1
           }
           hyprctl reload
