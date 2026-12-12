@@ -60,7 +60,7 @@ Cronos enables Hyprland's `input.follow_mouse = 1` by default, so moving the poi
 
 ## Keyboard shortcuts
 
-The standard shortcuts remain editable in DMS's graphical keybinding settings. Cronos adds DMS IPC bindings for the Power Menu, manual lock, clipboard, notifications, Control Center, media dashboard, wallpaper dashboard, notepad, Settings and process monitor. See `config/hypr/dms/binds-user.lua`.
+The standard shortcuts remain editable in DMS's graphical keybinding settings. DMS provides two terminal launch shortcuts (Super+T and Super+Enter); Cronos overrides both with the same isolated `kitty --single-instance=no --start-as=normal` command so neither path reuses a previous OS-window state. Cronos also adds DMS IPC bindings for the Power Menu, manual lock, clipboard, notifications, Control Center, media dashboard, wallpaper dashboard, notepad, Settings and process monitor. See `config/hypr/dms/binds-user.lua`.
 
 ## Plugin policy
 

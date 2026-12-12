@@ -287,7 +287,7 @@ jobs:
           try:
               binds = json.loads(sys.argv[3])
               relevant = [b for b in binds if isinstance(b, dict) and
-                          str(b.get("key", "")).upper() in {"RETURN", "Q", "SPACE", "PRINT",
+                          str(b.get("key", "")).upper() in {"RETURN", "T", "Q", "SPACE", "PRINT",
                           "XF86AUDIOPREV", "XF86AUDIOPLAY", "XF86AUDIONEXT",
                           "XF86AUDIOMUTE", "XF86AUDIOLOWERVOLUME", "XF86AUDIORAISEVOLUME"}]
               for bind in relevant:
@@ -307,7 +307,7 @@ jobs:
                   raise ValueError("bind response is not an array")
               print(f"HYPRLAND_BIND_COUNT={len(binds)}")
               wanted = {
-                  "RETURN", "SPACE", "Q", "X", "A", "V", "N", "D", "F",
+                  "RETURN", "T", "SPACE", "Q", "X", "A", "V", "N", "D", "F",
                   "PRINT", "LEFT", "RIGHT", "UP", "DOWN",
                   "XF86AUDIOPREV", "XF86AUDIOPLAY", "XF86AUDIONEXT",
                   "XF86AUDIOMUTE", "XF86AUDIOLOWERVOLUME", "XF86AUDIORAISEVOLUME",
@@ -365,14 +365,13 @@ jobs:
         if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[cronos-deploy]')))
         run: bash scripts/migrate-legacy-runtime-marker.sh
 
-      - name: Apply one-time live desktop maintenance and graphical acceptance
+      - name: Reconcile the live desktop and run graphical acceptance on explicit deployment
         if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[cronos-deploy]')))
         run: |
           set -Eeuo pipefail
           MARKER="$HOME/.local/state/cronos/acceptance/legacy-helper-recovered.done"
           if [[ -f "$MARKER" && ! -L "$MARKER" ]]; then
-            printf '%s\\n' 'The one-time live acceptance-helper recovery is already complete.'
-            exit 0
+            printf '%s\\n' 'One-time acceptance-helper recovery was completed previously; continuing with this explicit deployment.'
           fi
           import_session_environment() {
             local entry key value pid
@@ -424,6 +423,31 @@ jobs:
           bash scripts/repair-user-session.sh --apply --yes
           bash scripts/configure-dms-session.sh
           hyprctl reload
+          live_binds="$(hyprctl -j binds)"
+          python3 - "$live_binds" <<'PY'
+          import json, sys
+          try:
+              binds = json.loads(sys.argv[1])
+          except json.JSONDecodeError as exc:
+              raise SystemExit(f"Hyprland returned invalid live bindings: {exc}")
+          if not isinstance(binds, list):
+              raise SystemExit("Hyprland live bindings response is not an array.")
+          for key in ("RETURN", "T"):
+              matches = [
+                  item for item in binds
+                  if isinstance(item, dict)
+                  and str(item.get("key", "")).upper() == key
+                  and item.get("modmask") == 64
+              ]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected exactly one Super+{key} binding; found {len(matches)}.")
+              binding = matches[0]
+              if binding.get("description") != "Open a normal Kitty window":
+                  raise SystemExit(f"Super+{key} does not use the Cronos normal Kitty launch.")
+              if "exec_cmd" not in str(binding.get("dispatcher", "")):
+                  raise SystemExit(f"Super+{key} is not an application launch dispatcher.")
+          print("Verified live Super+Return and Super+T both launch Kitty as isolated normal windows.")
+          PY
           systemctl --user daemon-reload
           systemctl --user reset-failed cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service
           if ! systemctl --user start cronos-display-setup.service; then
