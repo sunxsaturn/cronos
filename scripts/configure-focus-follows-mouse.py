@@ -244,7 +244,7 @@ def main() -> None:
         # A comments-only DMS input.lua is not an explicit user preference.
         # Keep every existing comment, but restore the trusted active input
         # table so stale defaults in hyprland.lua cannot win at session start.
-        input_base = template_text.rstrip("\\n") + "\\n\\n" + old_input
+        input_base = template_text.rstrip("\n") + "\n\n" + old_input
         fill_missing = not apply_input_defaults
     else:
         input_base, fill_missing = old_input, not apply_input_defaults

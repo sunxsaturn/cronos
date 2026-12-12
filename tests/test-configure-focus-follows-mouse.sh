@@ -233,14 +233,10 @@ cat > "$COMMENT_CONFIG/hypr/dms/input.lua" <<'LUA'
 -- Keep user comments when restoring the missing active input table.
 -- The empty module previously left the conflicting main defaults in effect.
 LUA
-printf '%s\\n' 'focus-follows-mouse-default-v3' > "$COMMENT_STATE/cronos/focus-follows-mouse-default.done"
+printf '%s\n' 'focus-follows-mouse-default-v3' > "$COMMENT_STATE/cronos/focus-follows-mouse-default.done"
 cp "$COMMENT_CONFIG/hypr/dms/input.lua" "$TMP/comment-only.original"
 run_comment_configure() {
-  HOME="$COMMENT_HOME" \\
-  XDG_CONFIG_HOME="$COMMENT_CONFIG" \\
-  XDG_STATE_HOME="$COMMENT_STATE" \\
-  CRONOS_INSTALLER_APPROVED=1 \\
-    python3 "$SCRIPT" --apply --yes
+  HOME="$COMMENT_HOME" XDG_CONFIG_HOME="$COMMENT_CONFIG" XDG_STATE_HOME="$COMMENT_STATE" CRONOS_INSTALLER_APPROVED=1 python3 "$SCRIPT" --apply --yes
 }
 run_comment_configure > "$TMP/comment-only.log"
 grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$COMMENT_CONFIG/hypr/dms/input.lua" ||
