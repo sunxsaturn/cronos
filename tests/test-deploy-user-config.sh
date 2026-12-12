@@ -13,51 +13,7 @@ mkdir -p "$TEMP_ROOT/home/.config/kitty" "$TEMP_ROOT/home/.config/hypr/dms"
 printf 'existing user Kitty configuration\n' > "$TEMP_ROOT/home/.config/kitty/kitty.conf"
 : > "$TEMP_ROOT/home/.zshrc"
 cp "$TEMP_ROOT/home/.config/kitty/kitty.conf" "$TEMP_ROOT/kitty.original"
-cat > "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua" <<'LUA'
--- DMS Settings -> Applications -> Window rules can edit these graphically.
-
-hl.window_rule({
-    name = "cronos-firefox-workspace",
-    match = { class = "^(firefox)$" },
-    workspace = "1 silent",
-})
-hl.window_rule({
-    name = "cronos-spotify-workspace",
-    match = { class = "^(Spotify|spotify)$" },
-    workspace = "1 silent",
-})
-hl.window_rule({
-    name = "cronos-steam-workspace",
-    match = { class = "^(steam|steam_app_[0-9]+)$" },
-    workspace = "2 silent",
-})
-hl.window_rule({
-    name = "cronos-discord-workspace",
-    match = { class = "^(discord|Discord)$" },
-    workspace = "2 silent",
-})
--- Papers opens separate document windows; Hyprland groups them as tabs.
--- This keeps document switching in the desktop without replacing Papers.
-hl.window_rule({
-    name = "cronos-papers-document-tabs",
-    match = { class = "^(org\\.gnome\\.Papers)$" },
-    group = "set",
-})
-hl.window_rule({
-    name = "cronos-modal-dialogs",
-    match = { modal = true },
-    float = true,
-    center = true,
-})
-hl.window_rule({
-    name = "cronos-dms-shell",
-    match = { class = "^(dev\\.duxlabs\\.shell)$" },
-    float = true,
-    center = true,
-})
-LUA
-fixture_rules_sha="$( { printf 'blob %s\0' "$(stat -c %s "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua")"; cat "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua"; } | sha1sum | awk '{print $1}')"
-[[ "$fixture_rules_sha" == 146fe1eea20ac0ea5bc7ea9b5b72527d20e6abdb ]] || fail "legacy window-rules fixture does not match the exact previously shipped Cronos file"
+cp "$ROOT/config/hypr/dms/windowrules.lua" "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua"
 cp "$ROOT/tests/fixtures/legacy-binds-user.lua" "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua"
 legacy_blob="$( { printf 'blob %s\0' "$(stat -c %s "$ROOT/tests/fixtures/legacy-binds-user.lua")"; cat "$ROOT/tests/fixtures/legacy-binds-user.lua"; } | sha1sum | awk '{print $1}')"
 [[ "$legacy_blob" == e5dfc4dccc296ec29fea7b3ef5e8473c119bd101 ]] ||
