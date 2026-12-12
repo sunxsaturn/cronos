@@ -208,14 +208,14 @@ def main() -> None:
     # user fragment after its stock binds.lua, so hl.unbind removes the stock
     # actions before the requested app command is registered.
     shortcut_lines = [
-        "-- CRONOS_REQUESTED_SHORTCUTS_BEGIN",
+        "-- USER_REQUESTED_SHORTCUTS_BEGIN",
         'hl.unbind("SUPER + D")',
         'hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call launcher toggleWith apps"), { description = "Open the application launcher" })',
         'hl.unbind("SUPER + E")',
         'hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar"), { description = "Open Thunar" })',
         'hl.unbind("SUPER + R")',
         'hl.bind("SUPER + R", hl.dsp.exec_cmd("firefox"), { description = "Open Firefox" })',
-        "-- CRONOS_REQUESTED_SHORTCUTS_END",
+        "-- USER_REQUESTED_SHORTCUTS_END",
     ]
     start_marker = shortcut_lines[0]
     end_marker = shortcut_lines[-1]
