@@ -278,7 +278,7 @@ Release gates include fresh-install and repeat-run testing, package-source compl
 
 GitHub is the single source of truth: `sunxsaturn/cronos`, default branch `main`. Keep decisions, manifests, documentation, tests, changelog and release artifacts versioned. Do not reuse another repository. Do not call a commit a deployment. Do not call a static check physical hardware validation.
 
-The required future install command must remain exactly:
+The single canonical installation command must appear verbatim in all installation instructions:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
