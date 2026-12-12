@@ -4,7 +4,7 @@
 
 cronos is an installer, configuration set, and maintenance system built around existing desktop applications. Its priorities are stability, safety, coherent wallpaper-driven theming, and graphical control for a user who does not program.
 
-> **Development/pre-release status: public one-command installer enabled.** Automatic code, post-install system, and first-Hyprland-login acceptance are wired into the installer. A full clean-install and physical graphical acceptance has not yet been completed, so this is not a validated v1 release. Use only on a new minimal Arch Linux x86_64 system with supported AMD graphics and ext4 root.
+> **Development/pre-release status: public one-command installer enabled.** Automated code and post-install checks pass, and live graphical acceptance has passed on the owner's existing Arch machine. A full clean install from a bare minimal Arch baseline has not yet been physically validated, so this is not a validated v1 release. Use only on a minimal Arch Linux x86_64 system with supported AMD graphics and ext4 root.
 
 ## Project rules
 
