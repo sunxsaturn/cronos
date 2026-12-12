@@ -4,6 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 RULES="$ROOT/config/hypr/dms/windowrules.lua"
 AUTOSTART="$ROOT/config/autostart"
+KITTY_CONFIG="$ROOT/config/kitty/kitty.conf"
 fail() { printf 'Window behavior test: FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
 
@@ -11,7 +12,8 @@ pass() { printf 'PASS: %s\n' "$*"; }
 BINDS="$ROOT/config/hypr/dms/binds-user.lua"
 [[ -f "$BINDS" ]] || fail "DMS user bindings are missing"
 grep -Fq 'hl.unbind("SUPER + Return")' "$BINDS" || fail "Cronos must replace DMS's default terminal binding"
-grep -Fq 'hl.dsp.exec_cmd("kitty --start-as=normal")' "$BINDS" || fail "every Super+Return Kitty launch must explicitly request normal startup"
+grep -Fq 'hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal")' "$BINDS" || fail "Super+Return must launch a fresh Kitty OS window in normal state"
+grep -Fq 'single_instance no' "$KITTY_CONFIG" || fail "the Kitty baseline must disable single-instance reuse for every launcher"
 grep -Fq 'Open a normal Kitty window' "$BINDS" || fail "the Kitty terminal binding description is missing"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$BINDS" || fail "the persistent Kitty window-state rule is missing from the Cronos-owned module"
 grep -Fq 'class = "^(kitty)$"' "$BINDS" || fail "the Kitty window class rule is missing"
