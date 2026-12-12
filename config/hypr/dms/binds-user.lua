@@ -6,6 +6,14 @@
 local home = os.getenv("HOME") or ""
 local screenshot_command = home .. "/.local/bin/cronos-screenshot"
 
+-- DMS loads binds-user.lua after dms.layout.lua. Keep Dwindle pseudotiling
+-- enabled here so a lone Kitty client retains its normal window size.
+hl.config({
+    dwindle = {
+        pseudotile = true,
+    },
+})
+
 -- Replace DMS's default terminal binding. Pin the Kitty OS-window startup
 -- state in a fresh Kitty process instead of inheriting a prior OS window.
 hl.unbind("SUPER + Return")
