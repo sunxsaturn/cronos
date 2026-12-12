@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensure Cronos-owned Kitty windows use tiled pseudotiling without fullscreen."""
+"""Ensure Cronos-owned Kitty windows use ordinary tiling without pseudotiling or fullscreen."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def find_guard(source: str) -> list[tuple[int, int, str]]:
         cursor = end
 
 
-def set_true(block: str, field: str) -> str:
+def set_boolean(block: str, field: str, value: str) -> str:
     pattern = re.compile(
         r"(?m)^([ \t]*)" + re.escape(field) + r"\s*=\s*(true|false)\s*,?[ \t]*$"
     )
@@ -81,9 +81,9 @@ def set_true(block: str, field: str) -> str:
         fail(f"the Kitty rule contains duplicate {field} settings.")
     if matches:
         match = matches[0]
-        if match.group(2) == "true":
+        if match.group(2) == value:
             return block
-        return block[:match.start(2)] + "true" + block[match.end(2):]
+        return block[:match.start(2)] + value + block[match.end(2):]
 
     # Insert beside the other rule effects, immediately before suppress_event.
     anchor = re.search(r"(?m)^([ \t]*)suppress_event\s*=", block)
@@ -91,7 +91,7 @@ def set_true(block: str, field: str) -> str:
         fail(f"the Kitty rule has no insertion point for {field}.")
     return (
         block[:anchor.start()]
-        + anchor.group(1) + field + " = true,\n"
+        + anchor.group(1) + field + f" = {value},\n"
         + block[anchor.start():]
     )
 
@@ -116,7 +116,7 @@ def main() -> None:
 
     if not matches:
         source = source.rstrip() + (
-            "\n\n-- Keep a lone Kitty terminal at its requested size in the Dwindle tile tree.\n"
+            "\n\n-- Keep Kitty in ordinary Dwindle tiling, not pseudotiling.\n"
             "hl.window_rule({\n"
             '    name = "cronos-kitty-window-state-guard",\n'
             '    match = { class = "^(kitty)$" },\n'
@@ -124,14 +124,14 @@ def main() -> None:
             '    fullscreen_state = "0 0",\n'
             "    maximize = false,\n"
             "    tile = true,\n"
-            "    pseudo = true,\n"
+            "    pseudo = false,\n"
             '    suppress_event = "fullscreen maximize fullscreenoutput",\n'
             "})\n"
         )
     else:
         start, end, block = matches[0]
-        block = set_true(block, "tile")
-        block = set_true(block, "pseudo")
+        block = set_boolean(block, "tile", "true")
+        block = set_boolean(block, "pseudo", "false")
         source = source[:start] + block + source[end:]
 
     final_matches = find_guard(source)
@@ -139,7 +139,7 @@ def main() -> None:
         fail("the Kitty window-state rule could not be verified after migration.")
     final_block = final_matches[0][2]
     for field in ("tile", "pseudo", "fullscreen", "maximize"):
-        expected = "false" if field in ("fullscreen", "maximize") else "true"
+        expected = "false" if field in ("fullscreen", "maximize", "pseudo") else "true"
         if re.search(
             r"(?m)^[ \t]*" + re.escape(field) + r"\s*=\s*" + expected + r"\s*,?[ \t]*$",
             final_block,
