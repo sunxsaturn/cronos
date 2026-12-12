@@ -2,6 +2,8 @@
 
 ## 2026-12-11
 
+- Added the exact Git-provenance blob for the previously installed owner-machine acceptance helper to the backup-first session migrator, with regression coverage for its byte-for-byte backup before upgrade.
+
 - Hardened owner-machine CI: ordinary pushes to `main` now run the complete automated test suite (all 43 `tests/test-*.sh` scripts), rather than a hand-picked subset. Live installer-state migration and desktop repair/acceptance now require a manual `workflow_dispatch` opt-in that defaults to disabled; workflow jobs are restricted to `main`.
 - Fixed first-login recovery for comments-only DMS input modules: Cronos now restores its active managed input table, preserves existing comments, creates a rollback backup, and remains idempotent. Added regression coverage; owner-machine CI run #907 passed the complete automated suite and syntax checks. The current live-session repair remains an explicit manual opt-in.
 - Owner-machine CI run [#879](https://github.com/sunxsaturn/cronos/actions/runs/48896491522) passed Bash/Python syntax checks and all 43 automated regression-test scripts on commit `11f1e44`. Lua 5.4 and ShellCheck were skipped because those optional tools are not installed on the runner; one sudo-only fixture also reported its documented skip.

@@ -126,7 +126,7 @@ elif [[ "$(stat -c %u -- "$ACCEPT_DEST")" != "$(id -u)" ||
   fail "the installed acceptance helper is not user-owned and single-linked; it was preserved."
 elif cmp -s -- "$ACCEPT_SOURCE" "$ACCEPT_DEST"; then
   say "Graphical acceptance helper is already current."
-elif case " e3c73db6c771f94bac965ca74cd65af0e1789268 f83c49189ee808a31d97b60576202e6514c6b330 bef72fffe0c7e8bfa07fca3adc745da733a9812c 391bcf1312154e48e348ab803d30a911dd51dc57 ba36279fca05dd89cd411c11c22e4cc0cca54daa 5cd64eeba663196e878306f79576f7231ecff8e2 3e52fcb9f58cb9341fde549418dbb5c8b00e327f 166aae2a44453d8cd42afaa6f2394afac199e784 1cf95dc078a317d61bcf968557f414eeaeba0c3a 9cc77bc8e47430df21f2af38f24a58ba3c4d4c96 a310dbe7381e237778f856bc6b66378dc098e009 991a1d88e4c5078ff6ead17e791424062fcfe56d 860c1fd050c2c92ec6ab82e36f8b018d786f794a 577f0714b105f7b1154ebfe5dbac0b6444d1ce89 " in
+elif case " e3c73db6c771f94bac965ca74cd65af0e1789268 f83c49189ee808a31d97b60576202e6514c6b330 bef72fffe0c7e8bfa07fca3adc745da733a9812c 391bcf1312154e48e348ab803d30a911dd51dc57 ba36279fca05dd89cd411c11c22e4cc0cca54daa 5cd64eeba663196e878306f79576f7231ecff8e2 3e52fcb9f58cb9341fde549418dbb5c8b00e327f 166aae2a44453d8cd42afaa6f2394afac199e784 1cf95dc078a317d61bcf968557f414eeaeba0c3a 9cc77bc8e47430df21f2af38f24a58ba3c4d4c96 a310dbe7381e237778f856bc6b66378dc098e009 991a1d88e4c5078ff6ead17e791424062fcfe56d 860c1fd050c2c92ec6ab82e36f8b018d786f794a 0fb1c631d729d9a366bc66fa337cf36c6b0f200a 577f0714b105f7b1154ebfe5dbac0b6444d1ce89 " in
        *" $accept_blob_sha "*) true ;;
        *) false ;;
      esac; then

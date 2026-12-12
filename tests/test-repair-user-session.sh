@@ -264,4 +264,24 @@ final_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth
   fail "a valid repeat repair created an unnecessary backup"
 grep -Fq "already current" "$TMP/repeat.log" || fail "repeat repair was not idempotent"
 pass "repeat repair is idempotent"
+
+# The exact historical acceptance helper observed on the owner machine.
+# Its repository blob hash is allowlisted by the migration and it must be
+# preserved byte-for-byte before being replaced with the current helper.
+cp "$ROOT/tests/fixtures/legacy-acceptance-helper-0fb1.sh" "$HOME_DIR/.local/bin/cronos-acceptance"
+cp "$HOME_DIR/.local/bin/cronos-acceptance" "$TMP/acceptance.0fb1.original"
+run_repair > "$TMP/acceptance-0fb1.log"
+cmp -s "$ROOT/scripts/accept-cronos.sh" "$HOME_DIR/.local/bin/cronos-acceptance" ||
+  fail "the exact historical acceptance helper found on the owner machine was not upgraded"
+owner_helper_backup_verified=0
+while IFS= read -r candidate; do
+  if cmp -s "$TMP/acceptance.0fb1.original" "$candidate"; then
+    owner_helper_backup_verified=1
+    break
+  fi
+done < <(find "$STATE/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name cronos-acceptance)
+[[ "$owner_helper_backup_verified" == 1 ]] ||
+  fail "the exact owner-machine acceptance helper was not backed up byte-for-byte"
+pass "the exact acceptance helper observed on the owner machine is backed up and upgraded safely"
+
 printf '\nUser session repair tests: PASS\n'
