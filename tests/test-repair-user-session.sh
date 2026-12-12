@@ -132,9 +132,9 @@ grep -Fq 'hl.unbind("SUPER + Return")' "$TMP/cronos-kitty-bind.fixed.lua" ||
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the exact prior Cronos Super+Return Kitty command was not upgraded"
 grep -Fq 'hl.unbind("SUPER + T")' "$TMP/cronos-kitty-bind.fixed.lua" ||
-  fail "the legacy Cronos fragment did not replace DMS's separate Super+T shortcut"
-grep -Fq 'hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal")' "$TMP/cronos-kitty-bind.fixed.lua" ||
-  fail "the migrated Super+T shortcut does not use the isolated normal Kitty command"
+  fail "the legacy Cronos fragment did not keep DMS's separate Super+T shortcut unbound"
+! grep -Fq 'hl.bind("SUPER + T"' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the legacy Cronos migration unexpectedly bound Super+T"
 python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.fixed.lua" > "$TMP/cronos-kitty-bind.second-bindings.lua"
 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-bind.second-bindings.lua" > "$TMP/cronos-kitty-bind.idempotent.lua"
 cmp -s "$TMP/cronos-kitty-bind.fixed.lua" "$TMP/cronos-kitty-bind.idempotent.lua" ||
@@ -193,9 +193,9 @@ grep -Fq 'hl.unbind("SUPER + Return")' "$CONFIG/hypr/dms/binds-user.lua" ||
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated user config did not install an isolated normal Kitty terminal shortcut"
 grep -Fq 'hl.unbind("SUPER + T")' "$CONFIG/hypr/dms/binds-user.lua" ||
-  fail "the migrated user config did not replace DMS's stock Super+T terminal shortcut"
-grep -Fq 'hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal")' "$CONFIG/hypr/dms/binds-user.lua" ||
-  fail "the migrated Super+T shortcut is not an isolated normal Kitty launch"
+  fail "the migrated user config did not preserve Super+T as unbound"
+! grep -Fq 'hl.bind("SUPER + T"' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the migrated user config unexpectedly bound Super+T"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the existing user profile did not receive the Kitty window-state rule"
 grep -Fq 'pseudo = false' "$CONFIG/hypr/dms/binds-user.lua" ||
@@ -216,13 +216,15 @@ grep -Fq 'pseudo = false' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "clean-install defaults contain the removed global Dwindle option"
 ! grep -Fq 'pseudotile = true' "$ROOT/config/hypr/dms/layout.lua" ||
   fail "clean-install DMS layout contains the removed global Dwindle option"
-for key in Return T; do
-  grep -Fq "hl.unbind(\"SUPER + $key\")" "$ROOT/config/hypr/dms/binds-user.lua" ||
-    fail "the clean-install defaults do not replace DMS's Super+$key terminal shortcut"
-  grep -Fq "hl.bind(\"SUPER + $key\", hl.dsp.exec_cmd(\"kitty --single-instance=no --start-as=normal\")" "$ROOT/config/hypr/dms/binds-user.lua" ||
-    fail "the clean-install Super+$key shortcut does not launch Kitty in a normal isolated OS window"
-done
-pass "clean-install defaults guard Kitty's window state and normalize both DMS terminal shortcuts"
+grep -Fq 'hl.unbind("SUPER + Return")' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "the clean-install defaults do not replace DMS's Super+Return terminal shortcut"
+grep -Fq 'hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal")' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "the clean-install Super+Return shortcut does not launch Kitty in a normal isolated OS window"
+grep -Fq 'hl.unbind("SUPER + T")' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "the clean-install defaults do not keep Super+T unbound"
+! grep -Fq 'hl.bind("SUPER + T"' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "the clean-install defaults unexpectedly bind Super+T"
+pass "clean-install defaults guard Kitty's window state and keep the user's Super+T unbound"
 ! grep -Fq 'mod .. " + RETURN"' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the duplicate Super+Enter Kitty binding remains"
 ! grep -Fq 'hyprctl dispatch killactive' "$CONFIG/hypr/dms/binds-user.lua" ||
