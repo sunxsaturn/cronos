@@ -46,6 +46,28 @@ hl.config({
 LAYOUT
 cp "$TEMP_ROOT/home/.config/hypr/dms/layout.lua" "$TEMP_ROOT/layout.original"
 
+# The standalone helper must add a missing Dwindle table and be idempotent.
+cat > "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" <<'NO_DWINDLE'
+hl.config({
+    general = {
+        layout = "dwindle",
+    },
+})
+NO_DWINDLE
+HOME="$TEMP_ROOT/home" XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
+  python3 "$ROOT/scripts/configure-dwindle-pseudotile.py" "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" > "$TEMP_ROOT/layout-no-dwindle.log"
+grep -Eq 'dwindle[[:space:]]*=[[:space:]]*[{]' "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" ||
+  fail "the Dwindle table was not added to a layout that lacked one"
+grep -Eq 'pseudotile[[:space:]]*=[[:space:]]*true' "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" ||
+  fail "the missing Dwindle table was not created with pseudotiling enabled"
+layout_backup_count="$(find "$TEMP_ROOT/home/.local/state/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name layout-no-dwindle.lua | wc -l)"
+[[ "$layout_backup_count" -eq 1 ]] || fail "the missing-table migration did not create one exact backup"
+HOME="$TEMP_ROOT/home" XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
+  python3 "$ROOT/scripts/configure-dwindle-pseudotile.py" "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" > "$TEMP_ROOT/layout-no-dwindle.idempotent.log"
+layout_backup_count_after="$(find "$TEMP_ROOT/home/.local/state/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name layout-no-dwindle.lua | wc -l)"
+[[ "$layout_backup_count_after" -eq "$layout_backup_count" ]] || fail "the idempotent Dwindle migration created an unnecessary backup"
+pass "Dwindle pseudotiling migration adds missing tables safely and remains idempotent"
+
 cat > "$TEMP_ROOT/bin/Hyprland" <<'HYPRLAND'
 #!/usr/bin/env bash
 [[ "${1:-}" == --version ]] || exit 91
