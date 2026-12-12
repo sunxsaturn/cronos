@@ -1,6 +1,6 @@
 # Cronos package installation transaction
 
-`scripts/install-packages.sh` is the guarded package transaction used by the public one-command installer. The public entry point remains development/pre-release. Exact-commit CI gating, immutable source acquisition, revision-bound recovery and automatic pre-desktop Timeshift restore-point creation are implemented; physical fresh-install and graphical acceptance still need their first real run.
+`scripts/install-packages.sh` is the guarded package transaction used by the public one-command installer. The public entry point remains development/pre-release. Exact-commit CI gating, immutable source acquisition, revision-bound recovery and automatic pre-desktop Timeshift restore-point creation are implemented. Automated tests and live graphical acceptance have passed on the owner's existing Arch machine; the first full clean install from a bare minimal Arch baseline remains to be validated.
 
 ## Guarded whole-system installer
 
