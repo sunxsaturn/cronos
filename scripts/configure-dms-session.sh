@@ -34,6 +34,8 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 [[ -f "$ROOT/scripts/configure-focus-follows-mouse.py" && ! -L "$ROOT/scripts/configure-focus-follows-mouse.py" ]] ||
   fail "the trusted DMS focus setup helper is missing or unsafe."
+[[ -f "$ROOT/scripts/configure-dwindle-pseudotile.py" && ! -L "$ROOT/scripts/configure-dwindle-pseudotile.py" ]] ||
+  fail "the trusted Dwindle pseudotile setup helper is missing or unsafe."
 HOME_REAL="$(realpath -e -- "$HOME")"
 CONFIG_BASE="${XDG_CONFIG_HOME:-$HOME_REAL/.config}"
 CONFIG_REAL="$(realpath -m -- "$CONFIG_BASE")"
@@ -131,6 +133,10 @@ python "$ROOT/scripts/seed-dms-settings.py"
 # intentionally retained as an idempotent verification/reconciliation step.
 printf 'Using approved DMS setup: Hyprland, Kitty and systemd (non-interactive).\\n'
 dms setup headless --compositor hyprland --terminal kitty --skip-existing
+
+# DMS creates this file before the migration. Preserve every existing layout
+# preference and enable only the global Dwindle pseudotile option.
+python3 "$ROOT/scripts/configure-dwindle-pseudotile.py" "$CONFIG_REAL/hypr/dms/layout.lua"
 
 # DMS's --no-systemd mode rewrites its startup hook to launch "dms run"
 # directly and omits the systemd/DBus environment setup. Cronos uses the
