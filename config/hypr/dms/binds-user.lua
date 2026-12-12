@@ -78,3 +78,11 @@ hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("dms ipc call audio decrement 5"
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("dms ipc call audio increment 5"), {
     description = "Raise output volume by 5%",
 })
+
+-- Replace any DMS or previous user binding on these requested keys.
+hl.unbind("SUPER + D")
+hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call launcher toggleWith apps"), { description = "Open the application launcher" })
+hl.unbind("SUPER + E")
+hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar"), { description = "Open Thunar" })
+hl.unbind("SUPER + R")
+hl.bind("SUPER + R", hl.dsp.exec_cmd("firefox"), { description = "Open Firefox" })
