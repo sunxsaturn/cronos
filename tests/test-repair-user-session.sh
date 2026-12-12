@@ -12,7 +12,7 @@ HOME_DIR="$TMP/home"
 STATE="$HOME_DIR/.local/state"
 CONFIG="$HOME_DIR/.config"
 LOG="$TMP/systemctl.log"
-mkdir -p "$BIN" "$HOME_DIR/.config/hypr/dms" "$HOME_DIR/.local/libexec/cronos" "$HOME_DIR/.local/bin"
+mkdir -p "$BIN" "$HOME_DIR/.config/hypr/dms" "$HOME_DIR/.config/kitty" "$HOME_DIR/.local/libexec/cronos" "$HOME_DIR/.local/bin"
 cat > "$BIN/systemctl" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -31,6 +31,8 @@ hl.bind("CTRL + ALT + Z", hl.dsp.exec_cmd("true"), {
 })
 CUSTOM
 cp "$CONFIG/hypr/dms/binds-user.lua" "$TMP/binds.original"
+cp "$ROOT/tests/fixtures/legacy-kitty.conf" "$CONFIG/kitty/kitty.conf"
+cp "$CONFIG/kitty/kitty.conf" "$TMP/kitty.original"
 
 cat > "$HOME_DIR/.local/libexec/cronos/configure-thunar.sh" <<'OLD'
 #!/usr/bin/env bash
@@ -79,6 +81,10 @@ run_repair() {
 }
 
 run_repair > "$TMP/first.log"
+cmp -s "$ROOT/config/kitty/kitty.conf" "$CONFIG/kitty/kitty.conf" ||
+  fail "the exact previous Cronos Kitty baseline was not upgraded"
+grep -Fqx 'single_instance no' "$CONFIG/kitty/kitty.conf" ||
+  fail "the upgraded Kitty config does not disable single-instance reuse"
 
 # An upstream-generated user file need not contain a Cronos header. Correct
 # invalid keysyms there without deleting personal Super+Enter actions.
@@ -164,6 +170,8 @@ cmp -s "$TMP/acceptance.original" "$backup_dir/cronos-acceptance" ||
   fail "the stale graphical acceptance helper was not backed up byte-for-byte"
 cmp -s "$TMP/input.original" "$backup_dir/input.lua" ||
   fail "the original DMS input preferences were not backed up byte-for-byte"
+cmp -s "$TMP/kitty.original" "$backup_dir/kitty.conf" ||
+  fail "the previous Kitty configuration was not backed up byte-for-byte"
 pass "legacy DMS shortcuts are migrated with backups while personal additions are preserved"
 pass "the stale Thunar Xfconf helper is replaced only after its backup"
 pass "the stale graphical acceptance helper is replaced only after its backup"
@@ -264,6 +272,14 @@ final_count="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth
   fail "a valid repeat repair created an unnecessary backup"
 grep -Fq "already current" "$TMP/repeat.log" || fail "repeat repair was not idempotent"
 pass "repeat repair is idempotent"
+
+# The repair must preserve a customized Kitty file on subsequent runs.
+printf '\\n# Personal Kitty setting added after Cronos installation.\\nmap ctrl+shift+n new_os_window\\n' >> "$CONFIG/kitty/kitty.conf"
+cp "$CONFIG/kitty/kitty.conf" "$TMP/kitty.custom.original"
+run_repair > "$TMP/custom-kitty.log"
+cmp -s "$TMP/kitty.custom.original" "$CONFIG/kitty/kitty.conf" ||
+  fail "repeat repair overwrote a user's customized Kitty configuration"
+pass "the exact old Kitty baseline is upgraded with a backup and later customizations are preserved"
 
 # The exact historical acceptance helper observed on the owner machine.
 # Its repository blob hash is allowlisted by the migration and it must be
