@@ -60,7 +60,7 @@ Cronos enables Hyprland's `input.follow_mouse = 1` by default, so moving the poi
 
 ## Keyboard shortcuts
 
-The standard shortcuts remain editable in DMS's graphical keybinding settings. DMS provides two terminal launch shortcuts (Super+T and Super+Enter); Cronos overrides both with the same isolated `kitty --single-instance=no --start-as=normal` command so neither path reuses a previous OS-window state. Cronos also adds DMS IPC bindings for the Power Menu, manual lock, clipboard, notifications, Control Center, media dashboard, wallpaper dashboard, notepad, Settings and process monitor. See `config/hypr/dms/binds-user.lua`.
+The standard shortcuts remain editable in DMS's graphical keybinding settings. DMS provides two terminal launch shortcuts (Super+T and Super+Enter); Cronos overrides both with the same isolated `kitty --single-instance=no --start-as=normal` command. Kitty uses Hyprland's `pseudo = true` window-rule effect so a lone terminal retains its requested size while remaining in the Dwindle tiling tree; fullscreen and maximize requests are suppressed. Cronos also enables `dwindle.pseudotile = true` in its persistent `binds-user.lua` module, which DMS loads after its generated layout module. This avoids editing DMS's auto-generated `layout.lua`; the upgrade migration adds or updates only Cronos-marked Kitty and Dwindle settings while preserving personal shortcuts. Cronos also adds DMS IPC bindings for the Power Menu, manual lock, clipboard, notifications, Control Center, media dashboard, wallpaper dashboard, notepad, Settings and process monitor. See `config/hypr/dms/binds-user.lua`.
 
 ## Plugin policy
 

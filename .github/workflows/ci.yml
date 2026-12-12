@@ -422,7 +422,34 @@ jobs:
           # to touch an existing helper path.
           bash scripts/repair-user-session.sh --apply --yes
           bash scripts/configure-dms-session.sh
+          USER_BINDS="$HOME/.config/hypr/dms/binds-user.lua"
+          [[ -f "$USER_BINDS" && ! -L "$USER_BINDS" ]] || {
+            printf '%s\\n' 'The deployed DMS user bindings file is missing or unsafe.'
+            exit 1
+          }
+          grep -Fq 'name = "cronos-kitty-window-state-guard"' "$USER_BINDS" || {
+            printf '%s\\n' 'The deployed Kitty window-state rule is missing.'
+            exit 1
+          }
+          grep -Fq 'tile = true' "$USER_BINDS" && grep -Fq 'pseudo = true' "$USER_BINDS" || {
+            printf '%s\\n' 'The deployed Kitty rule is not both tiled and pseudotiled.'
+            exit 1
+          }
+          grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$USER_BINDS" && grep -Fq 'pseudotile = true' "$USER_BINDS" || {
+            printf '%s\\n' 'The DMS user module does not persist the Dwindle pseudotile override.'
+            exit 1
+          }
           hyprctl reload
+          dwindle_pseudotile="$(hyprctl getoption dwindle:pseudotile 2>/dev/null | awk '/int:/ {print $2; exit}')"
+          [[ "$dwindle_pseudotile" == "1" ]] || {
+            printf 'Hyprland Dwindle pseudotile is not active (got: %s).\\n' "${dwindle_pseudotile:-unavailable}"
+            exit 1
+          }
+          config_errors="$(hyprctl configerrors 2>&1 || true)"
+          if [[ -n "$config_errors" ]] && ! grep -Eiq 'no config errors|no errors' <<<"$config_errors"; then
+            printf 'Hyprland rejected the Kitty window rule: %s\\n' "$config_errors"
+            exit 1
+          fi
           live_binds="$(hyprctl -j binds)"
           python3 - "$live_binds" <<'PY'
           import json, sys
