@@ -306,6 +306,10 @@ def inspect_candidates(
         if matching:
             if len(matching) == 1:
                 entry = matching[0]
+                if existing_mount and not is_managed_data_mountpoint(existing_mount, mount_root):
+                    notes.append(
+                        f"KEEP {item.get('path', '?')}: already mounted at {existing_mount}; active mount left untouched"
+                    )
                 if is_managed_data_mountpoint(entry["target"], mount_root):
                     safe_options = boot_safe_mount_options(entry["options"])
                     if safe_options != entry["options"]:
