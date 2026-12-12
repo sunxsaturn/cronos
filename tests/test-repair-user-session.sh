@@ -152,7 +152,7 @@ hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd("kitty --start-as=normal"), {
 })
 LEGACY_KITTY
 python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.lua" > "$TMP/cronos-kitty-bind.bindings.lua"
-python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-bind.bindings.lua" > "$TMP/cronos-kitty-bind.fixed.lua"
+CRONOS_INSTALLER_APPROVED=1 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-bind.bindings.lua" > "$TMP/cronos-kitty-bind.fixed.lua"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "an older Cronos profile did not receive the persistent Kitty window-state rule"
 grep -Fq 'tile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
