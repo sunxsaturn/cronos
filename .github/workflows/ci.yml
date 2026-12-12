@@ -159,6 +159,40 @@ jobs:
             printf '%s\n' 'FIRST_LOGIN_ACCEPTANCE=pending'
           fi
 
+          python3 - "$HOME" "${USER:-}" "${XDG_STATE_HOME:-$HOME/.local/state}/cronos/acceptance/acceptance.log" "$HOME/.config/hypr/hyprland.lua" "$HOME/.config/hypr/dms/input.lua" <<'PY'
+          import pathlib, re, sys
+          home, username, log_name, *config_names = sys.argv[1:]
+          log = pathlib.Path(log_name)
+          if log.is_file() and not log.is_symlink():
+              try:
+                  failures = [line.strip() for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
+                              if "cronos acceptance: FAIL:" in line or "cronos acceptance: ERROR:" in line]
+                  for line in failures[-3:]:
+                      line = line.replace(home, "$HOME")
+                      if username:
+                          line = line.replace(username, "$USER")
+                      print("ACCEPTANCE_FAILURE=" + line[-300:])
+              except OSError:
+                  print("ACCEPTANCE_LOG=unreadable")
+          else:
+              print("ACCEPTANCE_LOG=missing")
+          key_pattern = re.compile(r"^(?:require\\s*\\(\\s*['\"]dms\\.input['\"]|(?:follow_mouse|mouse_refocus|kb_layout|kb_variant)\\s*=)")
+          for label, name in zip(("HYPRLAND_MAIN", "DMS_INPUT"), config_names):
+              path = pathlib.Path(name)
+              if not path.is_file() or path.is_symlink():
+                  print(label + "_CONFIG=missing")
+                  continue
+              try:
+                  matches = []
+                  for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                      candidate = raw.split("--", 1)[0].strip()
+                      if key_pattern.search(candidate):
+                          matches.append(candidate[:180])
+                  print(label + "_CONFIG=" + (" | ".join(matches) if matches else "no-managed-input-lines"))
+              except OSError:
+                  print(label + "_CONFIG=unreadable")
+          PY
+
           # Import only the compositor variables needed by Hyprland IPC.
           while IFS='=' read -r key value; do
             case "$key" in
