@@ -440,9 +440,13 @@ jobs:
             exit 1
           }
           hyprctl reload
-          dwindle_pseudotile="$(hyprctl getoption dwindle:pseudotile 2>/dev/null | awk '/int:/ {print $2; exit}')"
+          dwindle_pseudotile_output="$(hyprctl getoption dwindle.pseudotile 2>&1)" || {
+            printf 'Could not query Hyprland Dwindle pseudotile: %s\\n' "$dwindle_pseudotile_output"
+            exit 1
+          }
+          dwindle_pseudotile="$(awk '/^int:/ {print $2; exit}' <<<"$dwindle_pseudotile_output")"
           [[ "$dwindle_pseudotile" == "1" ]] || {
-            printf 'Hyprland Dwindle pseudotile is not active (got: %s).\\n' "${dwindle_pseudotile:-unavailable}"
+            printf 'Hyprland Dwindle pseudotile is not active (got: %s; query: %s).\\n' "${dwindle_pseudotile:-unavailable}" "$dwindle_pseudotile_output"
             exit 1
           }
           config_errors="$(hyprctl configerrors 2>&1 || true)"
