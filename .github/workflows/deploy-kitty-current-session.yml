@@ -1,0 +1,96 @@
+name: Cronos requested Kitty window fix deployment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - deployment/REQUEST
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    name: Apply verified Kitty window fix on owner machine
+    runs-on: [self-hosted, linux, x64, cronos-arch]
+    timeout-minutes: 15
+    steps:
+      - name: Check out trusted source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          clean: true
+          fetch-depth: 0
+
+      - name: Verify requested source and full test suite
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          SOURCE_COMMIT="b419f6da9bc0c80fbe276fb6b1c2ee1c81a2992e"
+          git merge-base --is-ancestor "$SOURCE_COMMIT" HEAD
+          for script in install.sh scripts/*.sh tests/*.sh; do bash -n "$script"; done
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          for path in sorted(Path("scripts").glob("*.py")):
+              ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+          print("Bash and Python syntax checks passed.")
+          PY
+          bash scripts/accept-cronos.sh --automated
+
+      - name: Backup-first deploy of the exact managed user configs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          import_session_environment() {
+            local entry key value pid
+            while IFS='=' read -r key value; do
+              case "$key" in
+                WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
+                  export "$key=$value"
+                  ;;
+              esac
+            done < <(systemctl --user show-environment 2>/dev/null || true)
+
+            if [[ -z "${WAYLAND_DISPLAY:-}" || -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+              while read -r pid; do
+                [[ -r "/proc/$pid/environ" ]] || continue
+                while IFS= read -r -d '' entry; do
+                  key="${entry%%=*}"
+                  value="${entry#*=}"
+                  case "$key" in
+                    WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
+                      if [[ -z "${!key:-}" ]]; then export "$key=$value"; fi
+                      ;;
+                  esac
+                done < "/proc/$pid/environ"
+                [[ -n "${WAYLAND_DISPLAY:-}" && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && return 0
+              done < <(pgrep -u "$(id -u)" -x Hyprland 2>/dev/null || true)
+            fi
+          }
+          import_session_environment
+          [[ -n "${WAYLAND_DISPLAY:-}" && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || {
+            echo "A live Hyprland session was not detected; no files were changed." >&2
+            exit 1
+          }
+
+          preview="$(bash scripts/deploy-user-config.sh --dry-run)"
+          printf '%s\n' "$preview"
+          grep -Eq '^upgrade-managed[[:space:]]+\.config/hypr/dms/binds-user\.lua$' <<<"$preview"
+          grep -Eq '^upgrade-managed[[:space:]]+\.config/hypr/dms/windowrules\.lua$' <<<"$preview"
+
+          export CRONOS_INSTALLER_APPROVED=1
+          bash scripts/deploy-user-config.sh --apply --yes
+          hyprctl reload
+          config_errors="$(hyprctl configerrors 2>&1)"
+          if [[ -n "$config_errors" ]] && ! grep -Eiq 'no config errors|no errors' <<<"$config_errors"; then
+            printf '%s\n' "$config_errors" >&2
+            exit 1
+          fi
+          bindings="$(hyprctl binds)"
+          grep -Fq 'kitty --start-as=normal' <<<"$bindings"
+          grep -Fq 'fullscreen_state = "0 0"' config/hypr/dms/windowrules.lua
+          printf '%s\n' "LIVE_KITTY_BINDING=kitty --start-as=normal"
+          printf '%s\n' "HYPRLAND_CONFIG=clean"
+          printf '%s\n' "BACKUP_FIRST_CONFIG_DEPLOYMENT=complete"
