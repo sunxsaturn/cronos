@@ -13,6 +13,20 @@ hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --start-as=normal"), {
     description = "Open a normal Kitty window",
 })
 
+-- DMS regenerates windowrules.lua from its graphical editor. Keep this
+-- mandatory Kitty rule in Cronos-owned binds-user.lua so DMS cannot replace it.
+-- Apply the initial state and ignore client-originated fullscreen/maximize
+-- requests for every Kitty OS window, including subsequent launches.
+hl.window_rule({
+    name = "cronos-kitty-window-state-guard",
+    match = { class = "^(kitty)$" },
+    fullscreen = false,
+    fullscreen_state = "0 0",
+    maximize = false,
+    tile = true,
+    suppress_event = "fullscreen maximize fullscreenoutput",
+})
+
 hl.bind("SUPER + PRINT", hl.dsp.exec_cmd(screenshot_command), {
     description = "Capture a region, save PNG, and copy it",
 })

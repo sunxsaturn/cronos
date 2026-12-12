@@ -91,8 +91,8 @@ pass "dry-run previews without creating files"
 run_deployer --apply --yes > "$TEMP_ROOT/apply.log"
 [[ -s "$TEMP_ROOT/home/.config/hypr/dms/layout.lua" ]] ||
   fail "DMS layout fragment was not installed"
-grep -Fq 'name = "cronos-kitty-start-tiled"' "$TEMP_ROOT/home/.config/hypr/dms/windowrules.lua" ||
-  fail "the Kitty creation-time tiled-window rule was not deployed"
+grep -Fq 'name = "cronos-kitty-window-state-guard"' "$TEMP_ROOT/home/.config/hypr/dms/binds-user.lua" ||
+  fail "the durable Kitty creation-time tiled-window rule was not deployed in the Cronos-owned module"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-screenshot" ]] ||
   fail "screenshot helper was not installed as executable"
 [[ -s "$TEMP_ROOT/home/.config/swayimg/init.lua" ]] ||
@@ -166,6 +166,22 @@ current_rules_backup="$(find "$CURRENT_HOME/.state/cronos" -type f -path '*/conf
 cmp -s "$ROOT/tests/fixtures/legacy-binds-user-before-kitty-fix.lua" "$current_bind_backup" || fail "the pre-fix binding backup is not byte-for-byte exact"
 cmp -s "$ROOT/tests/fixtures/legacy-windowrules-before-kitty-fix.lua" "$current_rules_backup" || fail "the pre-fix window-rules backup is not byte-for-byte exact"
 pass "the exact owner-machine pre-fix Kitty bindings and rules migrate with private rollback backups"
+
+# The previous live owner-machine file had the explicit normal-launch flag but
+# lacked a persistent window rule. Recognize that exact revision and back it up.
+STATE_HOME="$TEMP_ROOT/kitty-state-guard-home"
+mkdir -p "$STATE_HOME/.config/hypr/dms"
+cp "$ROOT/tests/fixtures/legacy-binds-user-before-window-rule-fix.lua" "$STATE_HOME/.config/hypr/dms/binds-user.lua"
+state_guard_blob="$( { printf 'blob %s\\0' "$(stat -c %s "$STATE_HOME/.config/hypr/dms/binds-user.lua")"; cat "$STATE_HOME/.config/hypr/dms/binds-user.lua"; } | sha1sum | awk '{print $1}')"
+[[ "$state_guard_blob" == b6e48884105586eeccb15cb89c6423764a608592 ]] || fail "the current owner-machine binding fixture does not match its exact Git blob"
+HOME="$STATE_HOME" XDG_STATE_HOME="$STATE_HOME/.state" CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --dry-run > "$TEMP_ROOT/state-guard-dry-run.log"
+grep -q 'upgrade-managed.*config/hypr/dms/binds-user.lua' "$TEMP_ROOT/state-guard-dry-run.log" || fail "the exact owner-machine binding revision was not selected for safe upgrade"
+HOME="$STATE_HOME" XDG_STATE_HOME="$STATE_HOME/.state" CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/state-guard-apply.log"
+cmp -s "$ROOT/config/hypr/dms/binds-user.lua" "$STATE_HOME/.config/hypr/dms/binds-user.lua" || fail "the owner-machine binding file did not receive the persistent Kitty rule"
+state_guard_backup="$(find "$STATE_HOME/.state/cronos" -type f -path '*/config-backups-*/.config/hypr/dms/binds-user.lua' -print -quit)"
+[[ -n "$state_guard_backup" ]] || fail "the prior owner-machine binding file was not backed up"
+cmp -s "$ROOT/tests/fixtures/legacy-binds-user-before-window-rule-fix.lua" "$state_guard_backup" || fail "the owner-machine binding backup was not byte-for-byte exact"
+pass "the deployed owner-machine binding revision migrates backup-first to the persistent Kitty window-state rule"
 
 for app in firefox spotify steam discord easyeffects thunar-volman; do
   [[ -s "$TEMP_ROOT/home/.config/autostart/cronos-$app.desktop" ]] ||

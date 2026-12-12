@@ -4,7 +4,9 @@
 
 - Ensured every eligible fixed local data filesystem is configured for an automatic boot mount. Existing data-drive entries under /mnt now have noauto/automount options removed and gain nofail plus a finite device timeout when missing; user filesystem options and explicit device timeouts are preserved. Regression coverage verifies legacy fstab entries are repaired idempotently.
 
-- Fixed repeat Kitty launches opening fullscreen: Cronos now owns Super+Return, passes Kitty's explicit `--start-as=normal` flag, clears both client/compositor fullscreen state, and suppresses app-originated fullscreen/maximize events. The exact prior owner-machine bindings and rules are recognized for backup-first migration; regression tests cover the launch binding and safe upgrade.
+- Fixed repeat Kitty launches opening fullscreen: Cronos now enforces Kitty's normal tiled state and suppresses fullscreen/maximize events from the Cronos-owned DMS user module, because DMS regenerates its graphical window-rules file. The launcher also requests `--start-as=normal`; the exact prior owner-machine binding is upgraded only after a private backup.
+
+- The Kitty state guard now lives in `binds-user.lua`, not DMS-generated `windowrules.lua`, so DMS GUI regeneration cannot discard the rule.
 
 - Added the exact Git-provenance blob for the previously installed owner-machine acceptance helper to the backup-first session migrator, with regression coverage for its byte-for-byte backup before upgrade.
 

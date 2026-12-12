@@ -111,7 +111,8 @@ legacy_managed_blob_sha() {
     .config/hypr/dms/binds-user.lua)
       printf '%s\n' \
         'e5dfc4dccc296ec29fea7b3ef5e8473c119bd101' \
-        'f47d3d206d42ecb614284ea7930d5a7bc9168878'
+        'f47d3d206d42ecb614284ea7930d5a7bc9168878' \
+        'b6e48884105586eeccb15cb89c6423764a608592'
       ;;
     .config/hypr/dms/layout.lua) printf '%s\\n' 'eb53328703a9e2f3bbd3cb604908e0216122846b' ;;
     .local/libexec/cronos/configure-thunar.sh) printf '%s\\n' '7db4ddfae0788a1f467c43f2759260c91d945124' ;;

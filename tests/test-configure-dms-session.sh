@@ -174,12 +174,11 @@ grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$TEMP_ROOT/home/.config/hypr/
   fail "focus-follows-mouse was not enabled in the active DMS input module"
 grep -Eq 'mouse_refocus[[:space:]]*=[[:space:]]*true' "$TEMP_ROOT/home/.config/hypr/dms/input.lua" ||
   fail "Hyprland mouse refocus is not explicitly enabled in the DMS input module"
-KITTY_RULES="$ROOT/config/hypr/dms/windowrules.lua"
-grep -Fq 'class = "^(kitty)$"' "$KITTY_RULES" || fail "Kitty window class rule is missing"
-grep -Fq 'fullscreen = false' "$KITTY_RULES" || fail "Kitty is not explicitly kept out of fullscreen mode"
-grep -Fq 'maximize = false' "$KITTY_RULES" || fail "Kitty is not explicitly kept out of maximized mode"
-grep -Fq 'tile = true' "$KITTY_RULES" || fail "Kitty is not explicitly kept tiled"
-pass "the DMS input and window-rules modules are loaded; mouse focus and tiled Kitty defaults are enabled"
+KITTY_BINDINGS="$ROOT/config/hypr/dms/binds-user.lua"
+grep -Fq 'name = "cronos-kitty-window-state-guard"' "$KITTY_BINDINGS" || fail "the durable Kitty window-state rule is missing"
+grep -Fq 'fullscreen_state = "0 0"' "$KITTY_BINDINGS" || fail "Kitty client/compositor fullscreen state is not cleared"
+grep -Fq 'suppress_event = "fullscreen maximize fullscreenoutput"' "$KITTY_BINDINGS" || fail "Kitty fullscreen/maximize events are not suppressed"
+pass "the DMS input and Cronos-owned user-binding modules provide focus and durable tiled Kitty defaults"
 
 # Also migrate the DMS 2.1 systemd template, which still adds an explicit
 # target start even though Arch Hyprland 0.57+ now starts that target itself.
