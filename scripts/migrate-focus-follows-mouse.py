@@ -235,12 +235,16 @@ def migrate(source: str, ensure_defaults: bool, preserve_existing: bool = False)
         if missing:
             if fields:
                 line_start, child_indent = indentation(source, tokens[fields[0]][2])
-                if child_indent.strip():
+                line_prefix = source[line_start:tokens[fields[0]][2]]
+                if line_prefix.strip():
+                    # The first field shares a line with the input table
+                    # declaration. Insert immediately after the opening brace.
                     _line_start, parent_indent = indentation(source, tokens[input_field][2])
                     child_indent = parent_indent + "    "
                     position = tokens[opening][3]
                     insertion = "\n" + child_indent + ("\n" + child_indent).join(missing) + "\n" + child_indent
                 else:
+                    # The first field is already on its own indented line.
                     position = line_start
                     insertion = child_indent + ("\n" + child_indent).join(missing) + "\n"
             else:
