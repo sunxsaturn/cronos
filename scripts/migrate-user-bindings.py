@@ -207,6 +207,114 @@ def main() -> None:
             '})\n'
         )
 
+    # Keep the named Kitty rule in the DMS user-owned fragment. A single
+    # tiled window naturally occupies the whole Dwindle workspace; pseudotile
+    # preserves Kitty's requested size while keeping its tree slot, so the
+    # first terminal no longer looks fullscreen. Upgrade existing rules or
+    # append the managed rule if an older Cronos fragment has none.
+    if is_cronos_fragment:
+        rule_matches: list[tuple[int, int, str]] = []
+        rule_cursor = 0
+        while True:
+            rule_start = updated.find("hl.window_rule", rule_cursor)
+            if rule_start < 0:
+                break
+            rule_end = call_end(updated, rule_start)
+            if rule_end == rule_start:
+                rule_cursor = rule_start + len("hl.window_rule")
+                continue
+            rule_call = updated[rule_start:rule_end]
+            if re.search(
+                r'\bname\s*=\s*["\']cronos-kitty-window-state-guard["\']',
+                rule_call,
+            ):
+                rule_matches.append((rule_start, rule_end, rule_call))
+            rule_cursor = rule_end
+
+        if len(rule_matches) > 1:
+            fail("multiple Cronos Kitty window-state rules were found; the user file was not changed.")
+
+        if not rule_matches:
+            updated = updated.rstrip() + (
+                '\n\n-- Keep Kitty tiled but do not stretch a lone terminal across the workspace.\n'
+                'hl.window_rule({\n'
+                '    name = "cronos-kitty-window-state-guard",\n'
+                '    match = { class = "^(kitty)$" },\n'
+                '    fullscreen = false,\n'
+                '    fullscreen_state = "0 0",\n'
+                '    maximize = false,\n'
+                '    tile = true,\n'
+                '    pseudo = true,\n'
+                '    suppress_event = "fullscreen maximize fullscreenoutput",\n'
+                '})\n'
+            )
+        else:
+            rule_start, rule_end, rule_call = rule_matches[0]
+            pseudo_lines = list(re.finditer(
+                r'(?m)^([ \t]*)pseudo\s*=\s*(true|false)\s*,?[ \t]*
+    if is_cronos_fragment and re.search(
+        r'hl\.bind\s*\([^,\n]*(?:SUPER|mod)[^,\n]*(?:RETURN|ENTER)[^,\n]*,'
+        r'\s*hl\.dsp\.exec_cmd\s*\(\s*["\'](?:/usr/bin/)?kitty(?! --single-instance=no)',
+        updated,
+        re.IGNORECASE,
+    ):
+        fail("a duplicate Super+Enter Kitty binding remains.")
+    if is_cronos_fragment and re.search(r'hl\.bind\s*\(\s*["\'][^"\']*\bESC\b', updated, re.IGNORECASE):
+        fail("an invalid ESC key name remains.")
+
+    print(updated, end="")
+    for _start, _end, _replacement, reason in edits:
+        print(f"Applied migration: {reason}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
+,
+                rule_call,
+            ))
+            if len(pseudo_lines) > 1:
+                fail("the Cronos Kitty window-state rule contains duplicate pseudo settings.")
+            if pseudo_lines:
+                pseudo_line = pseudo_lines[0]
+                if pseudo_line.group(2) != "true":
+                    rule_call = (
+                        rule_call[:pseudo_line.start(2)]
+                        + "true"
+                        + rule_call[pseudo_line.end(2):]
+                    )
+            else:
+                tile_line = re.search(r'(?m)^([ \t]*)tile\s*=\s*true\s*,?[ \t]*
+    if is_cronos_fragment and re.search(
+        r'hl\.bind\s*\([^,\n]*(?:SUPER|mod)[^,\n]*(?:RETURN|ENTER)[^,\n]*,'
+        r'\s*hl\.dsp\.exec_cmd\s*\(\s*["\'](?:/usr/bin/)?kitty(?! --single-instance=no)',
+        updated,
+        re.IGNORECASE,
+    ):
+        fail("a duplicate Super+Enter Kitty binding remains.")
+    if is_cronos_fragment and re.search(r'hl\.bind\s*\(\s*["\'][^"\']*\bESC\b', updated, re.IGNORECASE):
+        fail("an invalid ESC key name remains.")
+
+    print(updated, end="")
+    for _start, _end, _replacement, reason in edits:
+        print(f"Applied migration: {reason}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
+, rule_call)
+                if tile_line is None:
+                    fail("the Cronos Kitty window-state rule has no supported tile setting.")
+                line_end = rule_call.find("\n", tile_line.end())
+                if line_end < 0:
+                    fail("the Cronos Kitty window-state rule is malformed.")
+                indentation = tile_line.group(1)
+                rule_call = (
+                    rule_call[:line_end + 1]
+                    + indentation + "pseudo = true,\n"
+                    + rule_call[line_end + 1:]
+                )
+            updated = updated[:rule_start] + rule_call + updated[rule_end:]
+
     # Fail closed if any exact old binding survived transformation.
     if is_cronos_fragment and re.search(
         r'hl\.bind\s*\([^,\n]*(?:SUPER|mod)[^,\n]*(?:RETURN|ENTER)[^,\n]*,'
