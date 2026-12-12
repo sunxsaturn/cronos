@@ -248,6 +248,68 @@ jobs:
           else
             printf '%s\n' 'HYPRLAND_SESSION=not-detected'
           fi
+          if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -n "${WAYLAND_DISPLAY:-}" ]]; then
+            binds_json="$(hyprctl -j binds 2>/dev/null || true)"
+            clients_json="$(hyprctl -j clients 2>/dev/null || true)"
+            python3 - "$binds_json" "$clients_json" "$HOME/.config/hypr/hyprland.lua" <<'PY'
+          import hashlib, json, pathlib, sys
+          try:
+              binds = json.loads(sys.argv[1])
+              if not isinstance(binds, list):
+                  raise ValueError("bind response is not an array")
+              print(f"HYPRLAND_BIND_COUNT={len(binds)}")
+              wanted = {
+                  "RETURN", "SPACE", "Q", "X", "A", "V", "N", "D", "F",
+                  "PRINT", "LEFT", "RIGHT", "UP", "DOWN",
+                  "XF86AUDIOPREV", "XF86AUDIOPLAY", "XF86AUDIONEXT",
+                  "XF86AUDIOMUTE", "XF86AUDIOLOWERVOLUME", "XF86AUDIORAISEVOLUME",
+              }
+              for bind in binds:
+                  key = str(bind.get("key", "")).upper()
+                  if key in wanted:
+                      description = str(bind.get("description", ""))[:100]
+                      dispatcher = str(bind.get("dispatcher", ""))[:80]
+                      print("LIVE_BIND modmask={mod} key={key} dispatcher={dispatcher} description={description}".format(
+                          mod=bind.get("modmask", "?"), key=key,
+                          dispatcher=dispatcher, description=description))
+          except (TypeError, ValueError, json.JSONDecodeError):
+              print("HYPRLAND_BIND_DIAGNOSTICS=unavailable")
+          try:
+              clients = json.loads(sys.argv[2])
+              kitty = [c for c in clients if isinstance(c, dict)
+                       and "kitty" in str(c.get("class", c.get("initialClass", ""))).lower()]
+              for client in kitty:
+                  print("KITTY_CLIENT class={cls} fullscreen={full} fullscreenClient={client_full} floating={floating} mapped={mapped}".format(
+                      cls=client.get("class", client.get("initialClass", "?")),
+                      full=client.get("fullscreen", "?"),
+                      client_full=client.get("fullscreenClient", "?"),
+                      floating=client.get("floating", "?"),
+                      mapped=client.get("mapped", "?")))
+              print(f"KITTY_CLIENT_COUNT={len(kitty)}")
+          except (TypeError, ValueError, json.JSONDecodeError):
+              print("KITTY_CLIENT_DIAGNOSTICS=unavailable")
+          config = pathlib.Path(sys.argv[3])
+          if config.is_file() and not config.is_symlink():
+              lines = config.read_text(encoding="utf-8", errors="replace").splitlines()
+              modules = [(n, line.strip()) for n, line in enumerate(lines, 1)
+                         if "require(" in line and "dms." in line]
+              print("DMS_MODULE_INCLUDES=" + (" | ".join(f"{n}:{line[:160]}" for n, line in modules) or "none"))
+          else:
+              print("DMS_MODULE_INCLUDES=hyprland.lua-missing")
+          for relative in ("dms/binds.lua", "dms/binds-user.lua", "dms/windowrules.lua"):
+              path = config.parent / relative
+              if path.is_file() and not path.is_symlink():
+                  digest = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+                  print(f"DMS_FRAGMENT {relative} bytes={path.stat().st_size} sha256={digest}")
+              else:
+                  print(f"DMS_FRAGMENT {relative} missing")
+          PY
+            if command -v dms >/dev/null 2>&1; then
+              printf 'DMS_VERSION=%s\n' "$(dms --version 2>&1 | head -n 1)"
+              doctor="$(dms doctor 2>&1 || true)"
+              printf '%s\n' "$doctor" | tail -n 60
+            fi
+          fi
           printf '%s\n' '=== END SANITIZED HOST HEALTH ==='
 
 
