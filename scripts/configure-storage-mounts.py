@@ -425,6 +425,9 @@ def create_mount_directories(paths: list[Path]) -> list[Path]:
                 if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
                     raise StorageError(f"mountpoint parent is unsafe: {directory}")
                 directory.mkdir(mode=0o755)
+                # mkdir() permissions are filtered by the installer process umask.
+                # These are empty mountpoint placeholders, so keep them traversable.
+                os.chmod(directory, 0o755)
                 created.append(directory)
         return created
     except Exception:
@@ -434,6 +437,23 @@ def create_mount_directories(paths: list[Path]) -> list[Path]:
             except OSError:
                 pass
         raise
+
+
+def ensure_cronos_mount_namespace(mount_root: Path) -> bool:
+    """Make the Cronos shared mount namespace traversable by desktop users."""
+    namespace = mount_root / "cronos"
+    try:
+        info = namespace.lstat()
+    except FileNotFoundError:
+        return False
+    if not stat.S_ISDIR(info.st_mode):
+        raise StorageError(f"Cronos mount namespace is not a real directory: {namespace}")
+    if stat.S_IMODE(info.st_mode) == 0o755:
+        return False
+    # This directory is Cronos' shared mount namespace, not a data-volume root.
+    # Correct only its mode; never recurse into or chown mounted user data.
+    os.chmod(namespace, 0o755)
+    return True
 
 
 def load_plan(
@@ -575,9 +595,6 @@ def main() -> int:
             say(note)
         if not plans and not updates:
             say("no eligible fixed local data filesystem needs a new fstab entry.")
-            if args.apply:
-                say("no changes were necessary.")
-            return 0
 
         if plans:
             say("planned UUID-based boot mounts:")
@@ -600,7 +617,7 @@ def main() -> int:
         if not test_mode and (not os.environ.get("SUDO_UID") or not os.environ.get("SUDO_GID")):
             raise StorageError("--apply must be invoked through sudo by the intended desktop user")
 
-        if not args.yes:
+        if (plans or updates) and not args.yes:
             if not sys.stdin.isatty():
                 raise StorageError("--apply requires an interactive confirmation or --yes")
             answer = input("Add these non-destructive UUID-based data mounts? [yes/NO] ")
@@ -612,8 +629,11 @@ def main() -> int:
         try:
             # Re-read the device inventory and fstab after approval and lock acquisition.
             original, plans, notes, updates = load_plan(lsblk_path, fstab_path, mount_root, test_mode)
+            namespace_changed = ensure_cronos_mount_namespace(mount_root)
+            if namespace_changed:
+                say(f"restored Cronos mount namespace access at {mount_root / 'cronos'} to mode 0755.")
             if not plans and not updates:
-                say("the storage plan is already satisfied; no changes were needed.")
+                say("the storage plan is already satisfied; no fstab changes were needed.")
                 return 0
             validated_paths = [
                 validate_mountpoint(item["target"], mount_root, mounted=item["already_mounted"])
@@ -621,6 +641,9 @@ def main() -> int:
             ]
             created_directories = create_mount_directories(validated_paths)
             try:
+                namespace_changed = ensure_cronos_mount_namespace(mount_root)
+                if namespace_changed:
+                    say(f"restored Cronos mount namespace access at {mount_root / 'cronos'} to mode 0755.")
                 backup = create_backup(fstab_path, backup_root, test_mode)
                 try:
                     write_fstab_atomically(fstab_path, original, plans, updates)
