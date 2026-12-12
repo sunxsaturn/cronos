@@ -42,14 +42,6 @@ hl.config({
     },
 })
 
--- The AOC Q27G2SG4 supports 2560x1440 @ 155 Hz. highrr avoids its 59.95 Hz fallback.
-hl.monitor({
-    output = "",
-    mode = "highrr",
-    position = "auto",
-    scale = 1.25,
-})
-
 -- Preserve the live DMS layer behavior, including the stable island drag target.
 hl.layer_rule({
     match = { namespace = "^dms:dankisland$" },

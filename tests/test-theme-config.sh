@@ -12,8 +12,9 @@ FASTFETCH="$ROOT/config/fastfetch/config.jsonc"
 ENVIRONMENT="$ROOT/config/environment.d/90-cronos-theme.conf"
 GTK="$ROOT/config/gtk-3.0/settings.ini"
 LAYOUT="$ROOT/config/hypr/dms/layout.lua"
+DISPLAY_SETUP="$ROOT/scripts/configure-display.sh"
 
-for path in "$KITTY" "$STARSHIP" "$ZSH" "$FASTFETCH" "$ENVIRONMENT" "$GTK" "$LAYOUT"; do
+for path in "$KITTY" "$STARSHIP" "$ZSH" "$FASTFETCH" "$ENVIRONMENT" "$GTK" "$LAYOUT" "$DISPLAY_SETUP"; do
   [[ -f "$path" ]] || fail "missing theme integration file: $path"
 done
 
@@ -103,11 +104,13 @@ grep -Fxq 'gtk-application-prefer-dark-theme=1' "$GTK" ||
   fail "GTK dark preference is missing"
 pass "GTK uses the dark Adw theme and Papirus-Dark icons"
 
-grep -Fq 'mode = "highrr"' "$LAYOUT" ||
-  fail "Hyprland does not request the highest supported monitor refresh rate"
-grep -Fq 'scale = 1.25' "$LAYOUT" ||
-  fail "the approved 1.25 monitor scale is missing"
-pass "Hyprland selects the highest supported refresh rate at the approved 1.25 scale"
+grep -Fq 'max(candidates)' "$DISPLAY_SETUP" ||
+  fail "the one-time display helper does not choose the highest-resolution/highest-refresh mode"
+grep -Fq 'scale = 1.25' "$DISPLAY_SETUP" ||
+  fail "the one-time display helper does not apply the approved 1.25 monitor scale"
+! grep -Fq 'hl.monitor(' "$LAYOUT" ||
+  fail "the recurring DMS layout would override later graphical display choices"
+pass "the one-time display helper selects the best supported mode at 1.25 scale and preserves later DMS GUI choices"
 
 printf '\nTheme integration tests passed.\n'
 

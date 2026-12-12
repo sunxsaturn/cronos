@@ -351,9 +351,14 @@ for key, value in {
     "fontScale": 1.58,
     "iconScale": 1.93,
     "barInsetPadding": 10,
+    "batteryColorMode": "theme",
     "innerPadding": 8,
     "spacing": 4,
     "widgetPadding": 7,
+    "widgetOutlineColor": "primary",
+    "widgetOutlineEnabled": False,
+    "widgetOutlineOpacity": 1.0,
+    "widgetOutlineThickness": 1,
     "island": True,
     "islandCompactThickness": 48,
     "islandReserveThickness": 63,
@@ -377,6 +382,15 @@ if [(item.get("id"), item.get("enabled")) for item in home_layout] != [
 dock_configs = settings.get("dockConfigs", [])
 if not isinstance(dock_configs, list) or len(dock_configs) != 1 or dock_configs[0].get("enabled") is not False:
     raise SystemExit("DMS dock should remain disabled as in the owner profile")
+if dock_configs[0].get("launcherLogoColorOverride") != "":
+    raise SystemExit("DMS dock logo override does not match the owner profile")
+if settings.get("dmsWindowsFloatingSeeded") != ["hyprland"]:
+    raise SystemExit("DMS native floating-window defaults do not match the owner profile")
+if settings.get("weatherProviders") != [
+    {"enabled": True, "id": "openmeteo"},
+    {"enabled": True, "id": "metno"},
+]:
+    raise SystemExit("DMS weather providers do not match the owner profile")
 
 # DMS must be the wallpaper-derived accent engine, not a fixed stock theme.
 expected = {
@@ -437,6 +451,12 @@ pass "fresh DMS profile enables the wallpaper-derived Dynamic theme, Matugen app
 pass "fresh DMS profile enables native Power Menu, centered clock and built-in bar widgets"
 
 for entry in \
+  'hl.unbind("SUPER + D")' \
+  'hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call launcher toggleWith apps")' \
+  'hl.unbind("SUPER + E")' \
+  'hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar")' \
+  'hl.unbind("SUPER + R")' \
+  'hl.bind("SUPER + R", hl.dsp.exec_cmd("firefox")' \
   'hl.unbind("SUPER + PRINT")' \
   'hl.bind("SUPER + PRINT", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/cronos-screenshot")' \
   'hl.unbind("SUPER + T")' \

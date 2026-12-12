@@ -71,6 +71,7 @@ settings = {
     },
     "dankLauncherV2BorderEnabled": False,
     "displayFontFamily": "JetBrainsMono Nerd Font",
+    "dmsWindowsFloatingSeeded": ["hyprland"],
     "fadeToDpmsEnabled": False,
     "focusRingEnabled": True,
     "focusRingWidth": 1.5,
@@ -156,6 +157,7 @@ settings = {
         "spacing": 4,
         "innerPadding": 8,
         "barInsetPadding": 10,
+        "batteryColorMode": "theme",
         "barLengthPadding": 0,
         "barLengthMode": "full",
         "barLengthPercent": 100,
@@ -171,6 +173,10 @@ settings = {
         "maximizeWidgetIcons": True,
         "maximizeWidgetText": False,
         "widgetPadding": 7,
+        "widgetOutlineColor": "primary",
+        "widgetOutlineEnabled": False,
+        "widgetOutlineOpacity": 1.0,
+        "widgetOutlineThickness": 1,
         "fontScale": 1.58,
         "iconScale": 1.93,
         "autoHide": False,
@@ -251,6 +257,7 @@ settings = {
         "itemSpacing": 10,
         "launcherEnabled": True,
         "launcherLogoBrightness": 0.5,
+        "launcherLogoColorOverride": "",
         "launcherLogoContrast": 1.0,
         "launcherLogoMode": "os",
         "launcherLogoSizeOffset": 0,
@@ -276,7 +283,10 @@ settings = {
         ],
         "middleClickAction": "close",
     }],
-    "weatherProviders": [{"enabled": True}, {"enabled": True}],
+    "weatherProviders": [
+        {"enabled": True, "id": "openmeteo"},
+        {"enabled": True, "id": "metno"},
+    ],
 }
 
 fd, temp_name = tempfile.mkstemp(prefix=".settings.json.cronos-", dir=dms_dir)

@@ -40,10 +40,10 @@ DMS also selects the same Cronos-Papirus-Dark icon theme in both color modes, th
 
 The repository supplies defaults for:
 
-- dms/layout.lua: Dwindle layout, 2 px borders, 12 px corners, initial active/inactive opacity of 0.8/0.6, moderate blur, and a highest-refresh-rate monitor fallback at 1.25 scale. These are starting values; the DMS compositor settings page is the supported graphical control.
-- dms/input.lua: US International (us + intl) dead-key layout. The DMS Input page can change it.
-- dms/binds-user.lua: Cronos-only shortcuts for region screenshots, Firefox, notifications, wallpaper dashboard, settings and process monitor. DMS keeps its native Super+Return terminal, navigation, close, launcher and panel shortcuts. Media actions replace DMS defaults exactly once and retain 5% volume steps through DMS IPC. DMS keyboard shortcut settings can customize them.
-- dms/windowrules.lua: Kitty opens tiled by default (fullscreen remains manually available); Firefox/Spotify workspace 1; Steam/Discord workspace 2; modal dialogs and DMS surfaces float. DMS window-rule editor can customize them.
+- dms/layout.lua: Dwindle layout, 2 px borders, 16 px corners, 0.81 active/inactive opacity, 9 px two-pass proportional blur, glow, wobble and DMS group-bar blur. Monitor selection is handled separately by the one-time display helper: it chooses the highest-resolution mode, then the highest refresh rate, and starts at 1.25 scale. Removing the recurring monitor rule from layout.lua lets later DMS GUI choices persist.
+- dms/input.lua: US International (us + intl) dead-key layout, pointer-follow focus, mouse refocus, natural touchpad scrolling and tap-to-click. The DMS Input page can change these values.
+- dms/binds-user.lua: Super+D opens the DMS application-only launcher, Super+E opens Thunar, Super+R opens Firefox, Super+Return opens a normal tiled Kitty window, Super+T remains unbound, and Super+Print captures a region. Ctrl+Alt shortcuts open Firefox, notifications, Settings, wallpaper and process monitor; media keys use DMS MPRIS/audio IPC with 5% volume steps. Conflicting stock bindings are explicitly unbound before the requested actions are registered.
+- dms/windowrules.lua: Firefox/Spotify workspace 1; Steam/Discord workspace 2; Papers documents are grouped; modal dialogs float; DMS shell surfaces float and stay opaque. DMS window-rule editor can customize them.
 
 DMS owns these paths once deployed. cronos must back up any existing non-empty fragment before proposing a replacement, and must never overwrite later GUI changes during routine re-runs.
 

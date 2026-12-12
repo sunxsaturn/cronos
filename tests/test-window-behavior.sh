@@ -34,8 +34,12 @@ grep -Fq 'class = "^(org\\.gnome\\.Papers)$"' "$RULES" || fail "Papers window cl
 grep -Fq 'group = "set"' "$RULES" || fail "Papers windows are not grouped"
 pass "Papers document windows use native Hyprland window grouping as the tabs fallback"
 
-grep -Fq 'modal = true' "$RULES" || fail "modal dialogs should float"
-grep -Fq 'center = true' "$RULES" || fail "modal dialogs should be centered"
+grep -A4 -Fq 'match = { modal = true }' "$RULES" || fail "the live DMS modal window rule is missing"
+grep -A4 -F 'match = { modal = true }' "$RULES" | grep -Fq 'float = true' ||
+  fail "modal dialogs should float as in the live DMS profile"
+if grep -A4 -F 'match = { modal = true }' "$RULES" | grep -Fq 'center = true'; then
+  fail "Cronos must not add modal centering that is absent from the live DMS profile"
+fi
 for app in firefox spotify steam discord easyeffects; do
   [[ -s "$AUTOSTART/cronos-$app.desktop" ]] || fail "the $app autostart entry is missing"
 done

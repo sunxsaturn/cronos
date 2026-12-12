@@ -204,6 +204,35 @@ def main() -> None:
             'hl.unbind("SUPER + T")\n'
         )
 
+    # The user explicitly requested these three shortcuts. DMS loads this
+    # user fragment after its stock binds.lua, so each unbind/bind pair replaces
+    # the stock action and any older user action. Check the final line order
+    # rather than relying on comments, because DMS strips comments on save.
+    requested_pairs = [
+        (
+            'hl.unbind("SUPER + D")',
+            'hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call launcher toggleWith apps"), { description = "Open the application launcher" })',
+        ),
+        (
+            'hl.unbind("SUPER + E")',
+            'hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar"), { description = "Open Thunar" })',
+        ),
+        (
+            'hl.unbind("SUPER + R")',
+            'hl.bind("SUPER + R", hl.dsp.exec_cmd("firefox"), { description = "Open Firefox" })',
+        ),
+    ]
+    current_lines = [line.strip() for line in updated.splitlines()]
+    missing_pairs = []
+    for unbind_line, bind_line in requested_pairs:
+        unbind_positions = [i for i, line in enumerate(current_lines) if line == unbind_line]
+        bind_positions = [i for i, line in enumerate(current_lines) if line == bind_line]
+        if not unbind_positions or not bind_positions or max(unbind_positions) > max(bind_positions):
+            missing_pairs.extend((unbind_line, bind_line))
+    if missing_pairs:
+        updated = updated.rstrip() + "\n\n" + "\n".join(missing_pairs) + "\n"
+        print("Applied requested Super+D (app launcher), Super+E (Thunar) and Super+R (Firefox) shortcuts.", file=sys.stderr)
+
     # Fail closed if any exact old binding survived transformation.
     if is_cronos_fragment and re.search(
         r'hl\.bind\s*\([^,\n]*(?:SUPER|mod)[^,\n]*(?:RETURN|ENTER)[^,\n]*,'

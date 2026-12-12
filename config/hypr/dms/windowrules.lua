@@ -33,8 +33,12 @@ hl.window_rule({
     float = true,
 })
 hl.window_rule({
-    name = "cronos-dms-shell",
-    match = { class = "^(dev\\.duxlabs\\.shell)$" },
+    name = "cronos-dms-floating-windows",
+    match = { class = "^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms)$" },
     float = true,
+})
+hl.window_rule({
+    name = "cronos-dms-window-opaque",
+    match = { class = "^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms)$" },
     opaque = true,
 })
