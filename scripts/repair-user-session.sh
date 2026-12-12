@@ -188,6 +188,39 @@ else
   say "No pre-existing DMS user bindings file was present; the canonical defaults will be deployed by Cronos."
 fi
 
+# Remove the unsupported Dwindle pseudotile property only from the exact
+# Cronos-managed 0.57-era layout shipped before this migration. Any layout
+# changed through DMS Settings is preserved byte-for-byte.
+LAYOUT_SOURCE="$ROOT/config/hypr/dms/layout.lua"
+LAYOUT_DEST="$CONFIG_REAL/hypr/dms/layout.lua"
+[[ -f "$LAYOUT_SOURCE" && ! -L "$LAYOUT_SOURCE" ]] || fail "trusted DMS layout source is missing."
+layout_parent="$(realpath -m -- "$(dirname -- "$LAYOUT_DEST")")"
+case "$layout_parent/" in "$HOME_REAL/"*) ;; *) fail "DMS layout destination escapes HOME." ;; esac
+if [[ -L "$LAYOUT_DEST" ]]; then
+  say "Skipped symlinked DMS layout.lua; it was preserved."
+elif [[ -f "$LAYOUT_DEST" ]]; then
+  [[ "$(stat -c %u -- "$LAYOUT_DEST")" == "$(id -u)" &&
+     "$(stat -c %h -- "$LAYOUT_DEST")" == "1" ]] ||
+    fail "the DMS layout file is not user-owned and single-linked; it was preserved."
+  layout_blob="$(python3 - "$LAYOUT_DEST" <<'PY'
+import hashlib
+import pathlib
+import sys
+
+data = pathlib.Path(sys.argv[1]).read_bytes()
+print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest())
+PY
+)"
+  if [[ "$layout_blob" == "095a9299c5b7cb55b4a2443ba446ecacddf31d5b" ]]; then
+    layout_mode="$(stat -c %a -- "$LAYOUT_DEST")"
+    backup_file "$LAYOUT_DEST"
+    replace_file "$LAYOUT_SOURCE" "$LAYOUT_DEST" "$layout_mode"
+    say "Removed the obsolete Dwindle pseudotile setting from the exact managed layout; other preferences were unchanged."
+  else
+    say "Preserved customized DMS layout.lua; only the exact obsolete Cronos default is auto-migrated."
+  fi
+fi
+
 # Enable focus-follows-mouse once through DMS's own input.lua include.
 # A private marker preserves any later choice made in DMS Settings.
 FOCUS_MIGRATOR="$ROOT/scripts/migrate-focus-follows-mouse.py"
