@@ -23,6 +23,8 @@ MOCK
 chmod +x "$BIN/systemctl"
 
 cp "$ROOT/tests/fixtures/legacy-binds-user.lua" "$CONFIG/hypr/dms/binds-user.lua"
+cp "$ROOT/tests/fixtures/legacy-layout-pseudotile.lua" "$CONFIG/hypr/dms/layout.lua"
+cp "$CONFIG/hypr/dms/layout.lua" "$TMP/layout.original"
 cat >> "$CONFIG/hypr/dms/binds-user.lua" <<'CUSTOM'
 
 -- Personal shortcut added after installation; it must survive migration.
@@ -123,6 +125,8 @@ grep -Fq 'tile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the migrated Kitty rule does not keep the window in the tiling tree"
 grep -Fq 'pseudo = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the migrated Kitty rule does not pseudotile a lone terminal"
+! grep -Fq 'pseudotile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the migration emitted an unsupported global Dwindle pseudotile option"
 grep -Fq 'hl.unbind("SUPER + Return")' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the prior Cronos shortcut did not replace DMS's default terminal binding"
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$TMP/cronos-kitty-bind.fixed.lua" ||
@@ -156,8 +160,8 @@ grep -Fq 'pseudo = true' "$TMP/cronos-kitty-guard-fixed.lua" ||
   fail "an existing Cronos Kitty rule still disables pseudotiling"
 pass "both DMS terminal shortcuts and the persistent Kitty pseudotile rule migrate idempotently"
 
-cat > "$TMP/cronos-dwindle-override-false.lua" <<'OLD_DWINDLE'
--- Cronos DMS user file with an earlier managed global override.
+cat > "$TMP/cronos-dwindle-override.lua" <<'OLD_DWINDLE'
+-- Cronos DMS user file with the obsolete managed global override.
 -- CRONOS_DWINDLE_PSEUDOTILE_BEGIN
 hl.config({
     dwindle = {
@@ -169,19 +173,17 @@ hl.bind("CTRL + ALT + Z", hl.dsp.exec_cmd("true"), {
     description = "personal shortcut preserved",
 })
 OLD_DWINDLE
-python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-dwindle-override-false.lua" > "$TMP/cronos-dwindle-override-fixed.lua"
-grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$TMP/cronos-dwindle-override-fixed.lua" ||
-  fail "the earlier Dwindle override marker was removed"
-grep -Fq 'pseudotile = true' "$TMP/cronos-dwindle-override-fixed.lua" ||
-  fail "the earlier managed Dwindle pseudotile=false override was not corrected"
+python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-dwindle-override.lua" > "$TMP/cronos-dwindle-override-fixed.lua"
+! grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$TMP/cronos-dwindle-override-fixed.lua" ||
+  fail "the obsolete managed Dwindle override block was not removed"
 ! grep -Fq 'pseudotile = false' "$TMP/cronos-dwindle-override-fixed.lua" ||
-  fail "the earlier managed Dwindle pseudotile=false value remains"
+  fail "the obsolete global Dwindle setting remains after migration"
 grep -Fq 'personal shortcut preserved' "$TMP/cronos-dwindle-override-fixed.lua" ||
-  fail "the Dwindle migration removed an unrelated personal shortcut"
+  fail "the obsolete-setting migration removed an unrelated personal shortcut"
 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-dwindle-override-fixed.lua" > "$TMP/cronos-dwindle-override-idempotent.lua"
 cmp -s "$TMP/cronos-dwindle-override-fixed.lua" "$TMP/cronos-dwindle-override-idempotent.lua" ||
-  fail "the managed Dwindle pseudotile migration is not idempotent"
-pass "the managed Dwindle override upgrades false to true while preserving personal shortcuts"
+  fail "the obsolete Dwindle block cleanup is not idempotent"
+pass "the obsolete Cronos Dwindle block is removed while personal shortcuts are preserved"
 
 grep -Fq 'hl.unbind("SUPER + Return")' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated user config did not unbind DMS's default terminal shortcut"
@@ -195,10 +197,10 @@ grep -Fq 'name = "cronos-kitty-window-state-guard"' "$CONFIG/hypr/dms/binds-user
   fail "the existing user profile did not receive the Kitty window-state rule"
 grep -Fq 'pseudo = true' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the existing user profile did not receive Kitty pseudotiling"
-grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$CONFIG/hypr/dms/binds-user.lua" ||
-  fail "the existing user profile did not receive the persistent global Dwindle override"
-grep -Fq 'pseudotile = true' "$CONFIG/hypr/dms/binds-user.lua" ||
-  fail "the existing user profile did not enable global Dwindle pseudotiling"
+! grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the existing user profile retained the obsolete Dwindle block"
+! grep -Fq 'pseudotile = true' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the existing user profile retained the removed global Dwindle option"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the canonical Cronos Kitty non-fullscreen window rule is missing"
 grep -Fq 'fullscreen = false' "$ROOT/config/hypr/dms/binds-user.lua" ||
@@ -207,10 +209,10 @@ grep -Fq 'suppress_event = "fullscreen maximize fullscreenoutput"' "$ROOT/config
   fail "the canonical Kitty window rule does not suppress fullscreen/maximize requests"
 grep -Fq 'pseudo = true' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "clean-install defaults do not pseudotile a lone Kitty window"
-grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$ROOT/config/hypr/dms/binds-user.lua" ||
-  fail "clean-install defaults lack the persistent Dwindle pseudotile override"
-grep -Fq 'pseudotile = true' "$ROOT/config/hypr/dms/binds-user.lua" ||
-  fail "clean-install defaults do not enable the global Dwindle pseudotile option"
+! grep -Fq 'pseudotile = true' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "clean-install defaults contain the removed global Dwindle option"
+! grep -Fq 'pseudotile = true' "$ROOT/config/hypr/dms/layout.lua" ||
+  fail "clean-install DMS layout contains the removed global Dwindle option"
 for key in Return T; do
   grep -Fq "hl.unbind(\"SUPER + $key\")" "$ROOT/config/hypr/dms/binds-user.lua" ||
     fail "the clean-install defaults do not replace DMS's Super+$key terminal shortcut"
@@ -277,6 +279,12 @@ backup_dir="$(find "$STATE/cronos/session-repair-backups" -mindepth 1 -maxdepth 
 [[ -n "$backup_dir" ]] || fail "no private repair backup was created"
 cmp -s "$TMP/binds.original" "$backup_dir/binds-user.lua" ||
   fail "the pre-migration keybindings were not backed up byte-for-byte"
+cmp -s "$TMP/layout.original" "$backup_dir/layout.lua" ||
+  fail "the obsolete DMS layout was not backed up byte-for-byte"
+cmp -s "$ROOT/config/hypr/dms/layout.lua" "$CONFIG/hypr/dms/layout.lua" ||
+  fail "the exact obsolete Cronos DMS layout was not migrated to the current supported layout"
+! grep -Fq 'pseudotile = true' "$CONFIG/hypr/dms/layout.lua" ||
+  fail "the removed global Dwindle pseudotile setting remains in the deployed layout"
 cmp -s "$TMP/thunar.original" "$backup_dir/configure-thunar.sh" ||
   fail "the previous Thunar helper was not backed up byte-for-byte"
 cmp -s "$TMP/acceptance.original" "$backup_dir/cronos-acceptance" ||
