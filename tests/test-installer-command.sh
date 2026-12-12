@@ -52,7 +52,7 @@ set -Eeuo pipefail
   printf 'unexpected curl invocation: %s\n' "$*" >&2
   exit 90
 }
-printf '%s\n' 'printf "MOCK_CANONICAL_INSTALLER_EXECUTED\\n"'
+printf '%s\n' 'echo MOCK_CANONICAL_INSTALLER_EXECUTED'
 MOCK
 chmod 0755 "$BIN/curl"
 ln -s "$(command -v bash)" "$BIN/bash"
