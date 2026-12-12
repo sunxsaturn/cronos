@@ -126,7 +126,7 @@ def main() -> None:
             local_mod_super and re.search(r"\bmod\b", key_expr) is not None
         )
         launches_kitty = re.search(
-            r"""hl\\.dsp\\.exec_cmd\\s*\\(\\s*["'](?:/usr/bin/)?kitty(?: --start-as=normal)?["']\\s*\\)""",
+            r"""hl\.dsp\.exec_cmd\s*\(\s*["'](?:/usr/bin/)?kitty(?: --start-as=normal)?["']\s*\)""",
             call,
             re.IGNORECASE,
         ) is not None
@@ -138,6 +138,37 @@ def main() -> None:
         )
 
         normalized_key = compact.replace('"', '').replace("'", "")
+        obsolete_close = (
+            is_cronos_fragment
+            and uses_super
+            and normalized_key.endswith("+Q")
+            and re.search(
+                r"hyprctl\s+dispatch\s+killactive|hl\.dispatch\s*\(\s*killactive\s*\)",
+                call,
+                re.IGNORECASE,
+            ) is not None
+        )
+
+        if duplicate_terminal or obsolete_close:
+            line_start = text.rfind("\n", 0, start) + 1
+            line_end = text.find("\n", end)
+            if text[line_start:start].strip() == "" and (
+                line_end < 0 or text[end:line_end].strip() == ""
+            ):
+                start = line_start
+                end = len(text) if line_end < 0 else line_end + 1
+            if duplicate_terminal:
+                replacement = (
+                    'hl.unbind("SUPER + Return")\n'
+                    'hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal"), {\n'
+                    '    description = "Open a normal Kitty window",\n'
+                    '})\n'
+                )
+                reason = "replace legacy Super+Enter terminal binding with an isolated normal Kitty window"
+            else:
+                replacement = ""
+                reason = "obsolete duplicate Super+Q close binding"
+            edits.append((start, end, replacement, reason))        normalized_key = compact.replace('"', '').replace("'", "")
         obsolete_close = (
             is_cronos_fragment
             and uses_super
