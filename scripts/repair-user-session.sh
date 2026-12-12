@@ -202,7 +202,7 @@ import pathlib
 import sys
 
 data = pathlib.Path(sys.argv[1]).read_bytes()
-print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest())
+print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest())
 PY
 )" || fail "could not identify the installed Kitty config safely."
     if [[ "$kitty_blob_sha" == "e12997bbc0cef645a0ce262401464ce047f8f838" ]]; then
