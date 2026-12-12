@@ -126,7 +126,7 @@ def main() -> None:
             local_mod_super and re.search(r"\bmod\b", key_expr) is not None
         )
         launches_kitty = re.search(
-            r'hl\.dsp\.exec_cmd\s*\(\s*["\'](?:/usr/bin/)?kitty["\']\s*\)',
+            r"""hl\\.dsp\\.exec_cmd\\s*\\(\\s*["'](?:/usr/bin/)?kitty(?: --start-as=normal)?["']\\s*\\)""",
             call,
             re.IGNORECASE,
         ) is not None
@@ -137,19 +137,6 @@ def main() -> None:
             and launches_kitty
         )
 
-        # An earlier Cronos release explicitly requested normal startup but
-        # still allowed Kitty single-instance reuse. Upgrade only this exact
-        # Cronos-owned Super+Return invocation; personal shortcuts are retained.
-        kitty_normal_launch = (
-            is_cronos_fragment
-            and uses_super
-            and re.search(r"(?:RETURN|ENTER)", compact) is not None
-            and re.search(
-                r"""hl\.dsp\.exec_cmd\s*\(\s*["'](?:/usr/bin/)?kitty --start-as=normal["']\s*\)""",
-                call,
-                re.IGNORECASE,
-            ) is not None
-        )
         normalized_key = compact.replace('"', '').replace("'", "")
         obsolete_close = (
             is_cronos_fragment
@@ -163,39 +150,26 @@ def main() -> None:
         )
 
 
-        if kitty_normal_launch:
-            command_match = re.search(
-                r"""(?P<quote>["'])(?P<command>(?:/usr/bin/)?kitty --start-as=normal)(?P=quote)""",
-                call,
-                re.IGNORECASE,
-            )
-            if command_match is None:
-                fail("could not locate the exact legacy Kitty command for migration.")
-            command = command_match.group("command")
-            executable = "/usr/bin/kitty" if command.startswith("/usr/bin/") else "kitty"
-            quote = command_match.group("quote")
-            new_command = quote + executable + " --single-instance=no --start-as=normal" + quote
-            edits.append((
-                start + command_match.start(),
-                start + command_match.end(),
-                new_command,
-                "force independent normal Kitty OS windows",
-            ))
-
         if duplicate_terminal or obsolete_close:
-            line_start = text.rfind("\n", 0, start) + 1
-            line_end = text.find("\n", end)
+            line_start = text.rfind("\\n", 0, start) + 1
+            line_end = text.find("\\n", end)
             if text[line_start:start].strip() == "" and (
                 line_end < 0 or text[end:line_end].strip() == ""
             ):
                 start = line_start
                 end = len(text) if line_end < 0 else line_end + 1
-            reason = (
-                "duplicate Super+Enter Kitty binding"
-                if duplicate_terminal
-                else "obsolete duplicate Super+Q close binding"
-            )
-            edits.append((start, end, "", reason))
+            if duplicate_terminal:
+                replacement = (
+                    'hl.unbind("SUPER + Return")\\n'
+                    'hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal"), {\\n'
+                    '    description = "Open a normal Kitty window",\\n'
+                    '})\\n'
+                )
+                reason = "replace legacy Super+Enter terminal binding with an isolated normal Kitty window"
+            else:
+                replacement = ""
+                reason = "obsolete duplicate Super+Q close binding"
+            edits.append((start, end, replacement, reason))
         else:
             fixed_key = re.sub(r"\bESC\b", "Escape", key_expr, flags=re.IGNORECASE)
             if fixed_key != key_expr:
