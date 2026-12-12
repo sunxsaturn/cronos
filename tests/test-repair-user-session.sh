@@ -201,6 +201,10 @@ grep -Fq 'name = "cronos-kitty-window-state-guard"' "$CONFIG/hypr/dms/binds-user
   fail "the existing user profile did not receive the Kitty window-state rule"
 grep -Fq 'pseudo = true' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the existing user profile did not receive Kitty pseudotiling"
+grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the existing user profile did not receive the persistent global Dwindle override"
+grep -Fq 'pseudotile = true' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the existing user profile did not enable global Dwindle pseudotiling"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the canonical Cronos Kitty non-fullscreen window rule is missing"
 grep -Fq 'fullscreen = false' "$ROOT/config/hypr/dms/binds-user.lua" ||
