@@ -215,3 +215,52 @@ grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$MISSING_CONFIG/hypr/hyprland
 grep -Fq 'kb_layout = "us"' "$MISSING_CONFIG/hypr/hyprland.lua" || fail "v2 main-config layout migration failed"
 grep -Fq 'kb_variant = "intl"' "$MISSING_CONFIG/hypr/hyprland.lua" || fail "v2 main-config variant migration failed"
 pass "v2 migration repairs main input defaults and preserves explicit DMS-fragment choices"
+
+# A non-empty DMS input.lua containing comments only is not a user override.
+# Restore the active managed input table while preserving the original comments.
+COMMENT_HOME="$TMP/comment-only-home"
+COMMENT_CONFIG="$COMMENT_HOME/.config"
+COMMENT_STATE="$COMMENT_HOME/.local/state"
+mkdir -p "$COMMENT_CONFIG/hypr/dms" "$COMMENT_STATE/cronos"
+cat > "$COMMENT_CONFIG/hypr/hyprland.lua" <<'LUA'
+hl.config({ input = { follow_mouse = 0, kb_layout = "", kb_variant = "" } })
+require("dms.input")
+require("dms.binds")
+require("dms.windowrules")
+LUA
+cat > "$COMMENT_CONFIG/hypr/dms/input.lua" <<'LUA'
+-- Existing DMS input module notes.
+-- Keep user comments when restoring the missing active input table.
+-- The empty module previously left the conflicting main defaults in effect.
+LUA
+printf '%s\\n' 'focus-follows-mouse-default-v3' > "$COMMENT_STATE/cronos/focus-follows-mouse-default.done"
+cp "$COMMENT_CONFIG/hypr/dms/input.lua" "$TMP/comment-only.original"
+run_comment_configure() {
+  HOME="$COMMENT_HOME" \\
+  XDG_CONFIG_HOME="$COMMENT_CONFIG" \\
+  XDG_STATE_HOME="$COMMENT_STATE" \\
+  CRONOS_INSTALLER_APPROVED=1 \\
+    python3 "$SCRIPT" --apply --yes
+}
+run_comment_configure > "$TMP/comment-only.log"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$COMMENT_CONFIG/hypr/dms/input.lua" ||
+  fail "comments-only DMS input.lua did not regain active focus-follows-mouse defaults"
+grep -Fq 'kb_layout = "us"' "$COMMENT_CONFIG/hypr/dms/input.lua" ||
+  fail "comments-only DMS input.lua did not regain the US keyboard layout"
+grep -Fq 'kb_variant = "intl"' "$COMMENT_CONFIG/hypr/dms/input.lua" ||
+  fail "comments-only DMS input.lua did not regain US-International dead keys"
+grep -Fq 'Existing DMS input module notes.' "$COMMENT_CONFIG/hypr/dms/input.lua" ||
+  fail "recovery discarded existing DMS input comments"
+grep -Fqx 'require("dms.input")' "$COMMENT_CONFIG/hypr/hyprland.lua" ||
+  fail "recovered DMS input module is not loaded by Hyprland"
+[[ "$(cat "$COMMENT_STATE/cronos/focus-follows-mouse-default.done")" == 'focus-follows-mouse-default-v3' ]] ||
+  fail "comments-only recovery changed the existing preference migration marker"
+COMMENT_BACKUP_DIR="$(find "$COMMENT_STATE/cronos/focus-follows-mouse-backups" -mindepth 1 -maxdepth 1 -type d -name 'focus-*' -print -quit)"
+[[ -n "$COMMENT_BACKUP_DIR" ]] || fail "comments-only input recovery did not create a rollback backup"
+cmp -s "$TMP/comment-only.original" "$COMMENT_BACKUP_DIR/input.lua" ||
+  fail "comments-only input recovery did not preserve the exact original file"
+cp "$COMMENT_CONFIG/hypr/dms/input.lua" "$TMP/comment-only.after"
+run_comment_configure > "$TMP/comment-only-repeat.log"
+cmp -s "$TMP/comment-only.after" "$COMMENT_CONFIG/hypr/dms/input.lua" ||
+  fail "comments-only input recovery was not idempotent"
+pass "comments-only DMS input modules recover managed defaults, preserve comments and remain idempotent"
