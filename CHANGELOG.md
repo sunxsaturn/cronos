@@ -22,7 +22,7 @@ All notable cronos changes will be documented here.
 
 ## Unreleased
 
-- Added the guarded staged installer orchestrator with one approval, full package upgrade, base services, safe storage/firewall setup, SDDM theme, DMS user session, per-user Flathub fallbacks, resumable stage markers and final SDDM enablement. The public `install.sh` remains disabled pending fresh-Arch validation.
+- Added the guarded staged installer orchestrator with one approval, full package upgrade, base services, safe storage/firewall setup, SDDM theme, DMS user session, per-user Flathub fallbacks, resumable stage markers and final SDDM enablement. The public `install.sh` is enabled as a development/pre-release installer; fresh minimal-Arch installation and physical graphical acceptance remain release gates.
 
 - Removed the arbitrary 100-wallpaper prerequisite: first-run DMS setup now links every supported image in the approved local collection, so the existing 48-image library is ready for graphical rotation testing. Source files are never copied, moved, or modified.
 
@@ -48,9 +48,9 @@ All notable cronos changes will be documented here.
 
 - Added read-only wallpaper-library discovery on the physical Arch runner; it checks the secondary volume is mounted, confirms its expected UUID, and counts only plausible wallpaper/background directories without changing the disk or DMS state.
 
-- Added a first-run DMS wallpaper initializer that creates a 100-link user catalogue and enables sequential 60-second wallpaper cycling only when the approved data volume provides at least 100 local images. It preserves originals and existing DMS session state; the currently discovered library contains 48 supported files, so initial seeding is skipped safely.
+- Historical initial wallpaper seeding required 100 source images; that threshold was removed on 2026-12-11. Current setup links every supported local image into the DMS catalogue and leaves originals untouched.
 
-- Added a dry-run-first, explicit-allowlist storage mount helper for the approved ext4 data SSD. It preserves existing contents, rejects conflicts and root/boot devices, backs up fstab before apply, and uses `defaults,nofail`.
+- Historical initial storage setup used an explicit allowlist for one ext4 data SSD; it was superseded by the dynamic UUID-based local-volume planner recorded in the 2026-12-11 entry.
 
 - Owner-machine CI run #143 passed end-to-end after the storage helper fixture corrections; added a read-only live data-disk mount preview to subsequent owner-machine CI runs.
 
@@ -85,7 +85,7 @@ All notable cronos changes will be documented here.
 
 - Added an official nftables default-deny firewall table and a guarded setup helper that refuses to replace existing managers/rulesets, validates nftables and systemd configuration, and rolls back only Cronos-owned files on activation failure. Added isolated mocked regression tests and an owner-only CI step; live networking validation remains a fresh-install gate.
 
-- Added a guarded official-Arch package bootstrap: AMD/ext4 host checks, fresh official package/dependency resolution, safe multilib enablement with a private pacman.conf backup, one explicitly approved full system upgrade/install transaction, and a completion marker for repeat runs. Added mocked regression coverage; the public installer remains fail-closed until the complete fresh-install gate passes.
+- Added a guarded official-Arch package bootstrap: AMD/ext4 host checks, fresh official package/dependency resolution, safe multilib enablement with a private pacman.conf backup, one explicitly approved full system upgrade/install transaction, and a completion marker for repeat runs. Added mocked regression coverage; the public installer remains gated by exact-commit CI and runtime preflight as a development/pre-release installer; complete fresh-install and graphical acceptance remain release gates.
 
 - Added a guarded NetworkManager/Bluetooth service setup transaction with existing-manager conflict detection, exact service-state preservation and rollback after partial failure. SDDM remains a separately validated final login-stage operation; owner-machine CI covers mocked setup, idempotency and rollback.
 
