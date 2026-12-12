@@ -19,8 +19,8 @@ hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=norm
 
 -- DMS regenerates windowrules.lua from its graphical editor. Keep this
 -- mandatory Kitty rule in Cronos-owned binds-user.lua so DMS cannot replace it.
--- Apply the initial state and ignore client-originated fullscreen/maximize
--- requests for every Kitty OS window, including subsequent launches.
+-- Keep Kitty in the Dwindle tile tree but preserve its requested window size
+-- when it is the only window; also reject client fullscreen/maximize requests.
 hl.window_rule({
     name = "cronos-kitty-window-state-guard",
     match = { class = "^(kitty)$" },
@@ -28,6 +28,7 @@ hl.window_rule({
     fullscreen_state = "0 0",
     maximize = false,
     tile = true,
+    pseudo = true,
     suppress_event = "fullscreen maximize fullscreenoutput",
 })
 
