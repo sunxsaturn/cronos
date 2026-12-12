@@ -123,6 +123,12 @@ grep -Fq 'tile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the migrated Kitty rule does not keep the window in the tiling tree"
 grep -Fq 'pseudo = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the migrated Kitty rule does not pseudotile a lone terminal"
+grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the migrated DMS user module lacks its persistent Dwindle pseudotile override"
+grep -Fq 'dwindle = {' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the migrated DMS user module does not enable the Dwindle layout option"
+grep -Fq 'pseudotile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the migrated DMS user module does not enable global pseudotiling"
 grep -Fq 'hl.unbind("SUPER + Return")' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the prior Cronos shortcut did not replace DMS's default terminal binding"
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$TMP/cronos-kitty-bind.fixed.lua" ||
@@ -156,6 +162,33 @@ grep -Fq 'pseudo = true' "$TMP/cronos-kitty-guard-fixed.lua" ||
   fail "an existing Cronos Kitty rule still disables pseudotiling"
 pass "both DMS terminal shortcuts and the persistent Kitty pseudotile rule migrate idempotently"
 
+cat > "$TMP/cronos-dwindle-override-false.lua" <<'OLD_DWINDLE'
+-- Cronos DMS user file with an earlier managed global override.
+-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN
+hl.config({
+    dwindle = {
+        pseudotile = false,
+    },
+})
+-- CRONOS_DWINDLE_PSEUDOTILE_END
+hl.bind("CTRL + ALT + Z", hl.dsp.exec_cmd("true"), {
+    description = "personal shortcut preserved",
+})
+OLD_DWINDLE
+python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-dwindle-override-false.lua" > "$TMP/cronos-dwindle-override-fixed.lua"
+grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$TMP/cronos-dwindle-override-fixed.lua" ||
+  fail "the earlier Dwindle override marker was removed"
+grep -Fq 'pseudotile = true' "$TMP/cronos-dwindle-override-fixed.lua" ||
+  fail "the earlier managed Dwindle pseudotile=false override was not corrected"
+! grep -Fq 'pseudotile = false' "$TMP/cronos-dwindle-override-fixed.lua" ||
+  fail "the earlier managed Dwindle pseudotile=false value remains"
+grep -Fq 'personal shortcut preserved' "$TMP/cronos-dwindle-override-fixed.lua" ||
+  fail "the Dwindle migration removed an unrelated personal shortcut"
+python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-dwindle-override-fixed.lua" > "$TMP/cronos-dwindle-override-idempotent.lua"
+cmp -s "$TMP/cronos-dwindle-override-fixed.lua" "$TMP/cronos-dwindle-override-idempotent.lua" ||
+  fail "the managed Dwindle pseudotile migration is not idempotent"
+pass "the managed Dwindle override upgrades false to true while preserving personal shortcuts"
+
 grep -Fq 'hl.unbind("SUPER + Return")' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated user config did not unbind DMS's default terminal shortcut"
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$CONFIG/hypr/dms/binds-user.lua" ||
@@ -176,6 +209,10 @@ grep -Fq 'suppress_event = "fullscreen maximize fullscreenoutput"' "$ROOT/config
   fail "the canonical Kitty window rule does not suppress fullscreen/maximize requests"
 grep -Fq 'pseudo = true' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "clean-install defaults do not pseudotile a lone Kitty window"
+grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "clean-install defaults lack the persistent Dwindle pseudotile override"
+grep -Fq 'pseudotile = true' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "clean-install defaults do not enable the global Dwindle pseudotile option"
 for key in Return T; do
   grep -Fq "hl.unbind(\"SUPER + $key\")" "$ROOT/config/hypr/dms/binds-user.lua" ||
     fail "the clean-install defaults do not replace DMS's Super+$key terminal shortcut"
