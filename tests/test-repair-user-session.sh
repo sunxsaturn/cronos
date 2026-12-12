@@ -113,6 +113,12 @@ hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd("kitty --start-as=normal"), {
 })
 LEGACY_KITTY
 python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.lua" > "$TMP/cronos-kitty-bind.fixed.lua"
+grep -Fq 'name = "cronos-kitty-window-state-guard"' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "an older Cronos profile did not receive the persistent Kitty window-state rule"
+grep -Fq 'tile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the migrated Kitty rule does not keep the window in the tiling tree"
+grep -Fq 'pseudo = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the migrated Kitty rule does not pseudotile a lone terminal"
 grep -Fq 'hl.unbind("SUPER + Return")' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the prior Cronos shortcut did not replace DMS's default terminal binding"
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$TMP/cronos-kitty-bind.fixed.lua" ||
@@ -134,12 +140,18 @@ grep -Fq 'hl.unbind("SUPER + T")' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated user config did not replace DMS's stock Super+T terminal shortcut"
 grep -Fq 'hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal")' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated Super+T shortcut is not an isolated normal Kitty launch"
+grep -Fq 'name = "cronos-kitty-window-state-guard"' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the existing user profile did not receive the Kitty window-state rule"
+grep -Fq 'pseudo = true' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the existing user profile did not receive Kitty pseudotiling"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the canonical Cronos Kitty non-fullscreen window rule is missing"
 grep -Fq 'fullscreen = false' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the canonical Kitty window rule does not disable fullscreen"
 grep -Fq 'suppress_event = "fullscreen maximize fullscreenoutput"' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the canonical Kitty window rule does not suppress fullscreen/maximize requests"
+grep -Fq 'pseudo = true' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "clean-install defaults do not pseudotile a lone Kitty window"
 for key in Return T; do
   grep -Fq "hl.unbind(\"SUPER + $key\")" "$ROOT/config/hypr/dms/binds-user.lua" ||
     fail "the clean-install defaults do not replace DMS's Super+$key terminal shortcut"
