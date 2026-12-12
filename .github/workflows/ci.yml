@@ -431,8 +431,8 @@ jobs:
             printf '%s\\n' 'The deployed Kitty window-state rule is missing.'
             exit 1
           }
-          grep -Fq 'tile = true' "$USER_BINDS" && grep -Fq 'pseudo = true' "$USER_BINDS" || {
-            printf '%s\\n' 'The deployed Kitty rule is not both tiled and pseudotiled.'
+          grep -Fq 'tile = true' "$USER_BINDS" && grep -Fq 'pseudo = false' "$USER_BINDS" || {
+            printf '%s\\n' 'The deployed Kitty rule is not configured for ordinary tiling.'
             exit 1
           }
           hyprctl reload
