@@ -174,8 +174,7 @@ done
   fail "README must not document an alternative bootstrap wrapper"
 ! grep -Fq 'bootstrap_conf' "$ROOT/docs/INSTALLATION.md" ||
   fail "installation guide must not document an alternative bootstrap wrapper"
-grep -Fq 'curl must already be installed' "$ROOT/README.md" ||
-  fail "README must state curl is required to retrieve the one-line installer"
+# The exact same prerequisite is checked above; keep this as the one policy assertion.
 for helper in \
   scripts/configure-base-services.sh \
   scripts/configure-firewall.sh \
