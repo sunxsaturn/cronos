@@ -16,47 +16,13 @@ The staged orchestrator is `scripts/install-cronos.sh`. The public `install.sh` 
 - A failed component stops the transaction. Completed stages and the exact source commit are recorded; reruns automatically use the original SHA even after main moves, and mixed-revision resumes are refused. The installer never reboots, starts/restarts SDDM, formats disks, or configures personal-file backups.
 - After the native package transaction and automated code acceptance, the installer initializes a root-only Timeshift RSYNC configuration and creates/verifies a pre-desktop restore point. Scheduled snapshots remain disabled and personal homes/mounted data are excluded. This checkpoint protects subsequent service, storage, firewall, SDDM and desktop configuration; it does not roll back the earlier package-manager transaction, protect personal files or protect against root-disk failure.
 
-The supported public command is:
+The single supported public command is the same one-line command shown in the README. Run it from a terminal as your regular user:
 
 ```bash
-bash -c '
-set -Eeuo pipefail
-if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1 || ! command -v python >/dev/null 2>&1; then
-  command -v pacman >/dev/null 2>&1 || { printf "Pacman is unavailable; cannot bootstrap Cronos prerequisites.\n" >&2; exit 1; }
-  [[ -r /etc/pacman.d/mirrorlist ]] || { printf "The official Arch mirrorlist is missing.\n" >&2; exit 1; }
-  bootstrap_conf="$(mktemp /tmp/cronos-bootstrap-pacman.XXXXXXXX)"
-  trap '\''rm -f -- "$bootstrap_conf"'\'' EXIT
-  cat > "$bootstrap_conf" <<PACMAN
-[options]
-Architecture = auto
-SigLevel = Required DatabaseOptional
-LocalFileSigLevel = Optional
-
-[core]
-Include = /etc/pacman.d/mirrorlist
-
-[extra]
-Include = /etc/pacman.d/mirrorlist
-
-[multilib]
-Include = /etc/pacman.d/mirrorlist
-PACMAN
-  chmod 0644 "$bootstrap_conf"
-  printf "Automatically bootstrapping curl/tar/Python from official Arch repositories; administrator authentication may request your password.\n"
-  if command -v sudo >/dev/null 2>&1 && sudo -v; then
-    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed --noconfirm curl tar python
-  elif command -v su >/dev/null 2>&1; then
-    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed --noconfirm curl tar python" root
-  else
-    printf "Neither sudo nor su is available.\n" >&2
-    exit 1
-  fi
-fi
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
-'
 ```
 
-The documented wrapper bootstraps curl, tar and Python when needed using a temporary official-only Pacman configuration and a full `pacman -Syu --needed --noconfirm` transaction. The fetched installer can bootstrap tar/Python itself. The one-command path automatically confirms fixed package and installation transactions; administrator authentication may still request a password. The public installer resolves `main` to an immutable commit SHA, requires the latest CI attempt for that exact commit to succeed in `.github/workflows/ci.yml`, downloads the archive by that SHA, rejects unsafe archive paths and links, and passes the SHA to the orchestrator. When installer state already contains a source SHA, the public bootstrap automatically downloads that exact revision for recovery even after main advances.
+`curl` must already be installed because it retrieves the public installer. The installer automatically bootstraps `tar` and Python from official Arch repositories when missing. It then resolves `main` to an immutable commit SHA, requires a successful CI run for that exact SHA, downloads the source archive by SHA, rejects unsafe archive paths and links, and invokes the staged orchestrator in automatic-confirmation mode. Administrator authentication may still request a password; preflight and safety checks remain active.
 
 A failed stage retains its log, markers and source SHA; rerunning the same command automatically resumes that exact revision. The installer never reboots, formats disks, or creates personal-file backups.
 
