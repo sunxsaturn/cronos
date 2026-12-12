@@ -88,12 +88,19 @@ hl.bind("CTRL + ALT + ESC", hl.dsp.exec_cmd("true"), {
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd("kitty"), {
     description = "personal terminal shortcut must remain",
 })
+hl.bind("SUPER + T", hl.dsp.exec_cmd("my-personal-terminal"), {
+    description = "personal Super+T terminal shortcut must remain",
+})
 GENERIC
 python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/dms-generated-binds.lua" > "$TMP/dms-generated-binds.fixed.lua"
 grep -Fq 'CTRL + ALT + Escape' "$TMP/dms-generated-binds.fixed.lua" ||
   fail "an invalid Escape keysym in a DMS-generated file without a Cronos header was not repaired"
 grep -Fq 'SUPER + RETURN' "$TMP/dms-generated-binds.fixed.lua" ||
   fail "a personal Super+Return binding in a DMS-generated file was removed"
+grep -Fq 'my-personal-terminal' "$TMP/dms-generated-binds.fixed.lua" ||
+  fail "a personal Super+T binding in a DMS-generated file was changed"
+! grep -Fq 'hl.unbind("SUPER + T")' "$TMP/dms-generated-binds.fixed.lua" ||
+  fail "Cronos unexpectedly overrode a personal Super+T binding"
 ! grep -Fq ' + ESC' "$TMP/dms-generated-binds.fixed.lua" ||
   fail "an invalid ESC keysym remains in a DMS-generated file"
 pass "invalid Escape keysyms are repaired even when DMS-generated files have no Cronos header"
@@ -110,12 +117,25 @@ grep -Fq 'hl.unbind("SUPER + Return")' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the prior Cronos shortcut did not replace DMS's default terminal binding"
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the exact prior Cronos Super+Return Kitty command was not upgraded"
-pass "the prior Cronos Kitty shortcut is migrated to a fresh normal OS window"
+grep -Fq 'hl.unbind("SUPER + T")' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the legacy Cronos fragment did not replace DMS's separate Super+T shortcut"
+grep -Fq 'hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal")' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the migrated Super+T shortcut does not use the isolated normal Kitty command"
+python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.fixed.lua" > "$TMP/cronos-kitty-bind.idempotent.lua"
+cmp -s "$TMP/cronos-kitty-bind.fixed.lua" "$TMP/cronos-kitty-bind.idempotent.lua" ||
+  fail "the Super+T migration is not idempotent"
+pass "both DMS terminal shortcuts migrate to isolated normal Kitty windows"
 
 grep -Fq 'hl.unbind("SUPER + Return")' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated user config did not unbind DMS's default terminal shortcut"
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the migrated user config did not install an isolated normal Kitty terminal shortcut"
+grep -Fq 'hl.unbind("SUPER + T")' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the migrated user config did not replace DMS's stock Super+T terminal shortcut"
+grep -Fq 'hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal")' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the migrated Super+T shortcut is not an isolated normal Kitty launch"
+grep -Fq 'name = "cronos-kitty-window-state-guard"' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the mandatory Kitty non-fullscreen window rule is missing"
 ! grep -Fq 'mod .. " + RETURN"' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the duplicate Super+Enter Kitty binding remains"
 ! grep -Fq 'hyprctl dispatch killactive' "$CONFIG/hypr/dms/binds-user.lua" ||
