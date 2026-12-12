@@ -251,6 +251,54 @@ jobs:
           if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -n "${WAYLAND_DISPLAY:-}" ]]; then
             binds_json="$(hyprctl -j binds 2>/dev/null || true)"
             clients_json="$(hyprctl -j clients 2>/dev/null || true)"
+            devices_json="$(hyprctl -j devices 2>/dev/null || true)"
+            submap_state="$(hyprctl submap 2>&1 || true)"
+            printf 'ACTIVE_SUBMAP=%s\n' "${submap_state:-unavailable}"
+            python3 - "$devices_json" "$clients_json" "$binds_json" <<'PY'
+          import json, sys
+          try:
+              devices = json.loads(sys.argv[1])
+              keyboards = devices.get("keyboards", []) if isinstance(devices, dict) else []
+              for keyboard in keyboards:
+                  if isinstance(keyboard, dict):
+                      print("KEYBOARD name={name} main={main} active_keymap={keymap} layout={layout} variant={variant} options={options}".format(
+                          name=keyboard.get("name", "?"),
+                          main=keyboard.get("main", "?"),
+                          keymap=keyboard.get("active_keymap", "?"),
+                          layout=keyboard.get("layout", "?"),
+                          variant=keyboard.get("variant", "?"),
+                          options=keyboard.get("options", "")))
+              print(f"KEYBOARD_DEVICE_COUNT={len(keyboards)}")
+          except (TypeError, ValueError, json.JSONDecodeError):
+              print("KEYBOARD_DIAGNOSTICS=unavailable")
+          try:
+              clients = json.loads(sys.argv[2])
+              focused = [c for c in clients if isinstance(c, dict) and c.get("focusHistoryID") == 0]
+              for client in focused:
+                  print("FOCUSED_CLIENT class={cls} initial_class={initial} floating={floating} fullscreen={fullscreen} fullscreen_client={client_full} inhibits_shortcuts={inhibit}".format(
+                      cls=client.get("class", "?"), initial=client.get("initialClass", "?"),
+                      floating=client.get("floating", "?"), fullscreen=client.get("fullscreen", "?"),
+                      client_full=client.get("fullscreenClient", "?"),
+                      inhibit=client.get("inhibitingKeyboardShortcuts", "?")))
+              inhibitors = [c for c in clients if isinstance(c, dict) and c.get("inhibitingKeyboardShortcuts")]
+              print(f"SHORTCUT_INHIBITOR_COUNT={len(inhibitors)}")
+          except (TypeError, ValueError, json.JSONDecodeError):
+              print("FOCUSED_CLIENT_DIAGNOSTICS=unavailable")
+          try:
+              binds = json.loads(sys.argv[3])
+              relevant = [b for b in binds if isinstance(b, dict) and
+                          str(b.get("key", "")).upper() in {"RETURN", "Q", "SPACE", "PRINT",
+                          "XF86AUDIOPREV", "XF86AUDIOPLAY", "XF86AUDIONEXT",
+                          "XF86AUDIOMUTE", "XF86AUDIOLOWERVOLUME", "XF86AUDIORAISEVOLUME"}]
+              for bind in relevant:
+                  print("BIND_FLAGS key={key} modmask={mod} submap={submap} locked={locked} release={release} repeat={repeat} non_consuming={nonconsuming} mouse={mouse}".format(
+                      key=bind.get("key", "?"), mod=bind.get("modmask", "?"),
+                      submap=bind.get("submap", ""), locked=bind.get("locked", "?"),
+                      release=bind.get("release", "?"), repeat=bind.get("repeat", "?"),
+                      nonconsuming=bind.get("non_consuming", "?"), mouse=bind.get("mouse", "?")))
+          except (TypeError, ValueError, json.JSONDecodeError):
+              print("BIND_FLAG_DIAGNOSTICS=unavailable")
+          PY
             python3 - "$binds_json" "$clients_json" "$HOME/.config/hypr/hyprland.lua" <<'PY'
           import hashlib, json, pathlib, sys
           try:
