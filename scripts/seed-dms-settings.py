@@ -125,7 +125,6 @@ settings = {
     "terminalOpacity": 80,
     "terminalPalette": "medium",
     "terminalsAlwaysDark": True,
-    "matugenTemplateQt5ct": True,
     "barConfigs": [{
         "id": "default",
         "name": "Cronos",
