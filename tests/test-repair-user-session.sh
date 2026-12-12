@@ -140,6 +140,13 @@ grep -Fq 'fullscreen = false' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the canonical Kitty window rule does not disable fullscreen"
 grep -Fq 'suppress_event = "fullscreen maximize fullscreenoutput"' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the canonical Kitty window rule does not suppress fullscreen/maximize requests"
+for key in Return T; do
+  grep -Fq "hl.unbind(\"SUPER + $key\")" "$ROOT/config/hypr/dms/binds-user.lua" ||
+    fail "the clean-install defaults do not replace DMS's Super+$key terminal shortcut"
+  grep -Fq "hl.bind(\"SUPER + $key\", hl.dsp.exec_cmd(\"kitty --single-instance=no --start-as=normal\")" "$ROOT/config/hypr/dms/binds-user.lua" ||
+    fail "the clean-install Super+$key shortcut does not launch Kitty in a normal isolated OS window"
+done
+pass "clean-install defaults guard Kitty's window state and normalize both DMS terminal shortcuts"
 ! grep -Fq 'mod .. " + RETURN"' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the duplicate Super+Enter Kitty binding remains"
 ! grep -Fq 'hyprctl dispatch killactive' "$CONFIG/hypr/dms/binds-user.lua" ||
