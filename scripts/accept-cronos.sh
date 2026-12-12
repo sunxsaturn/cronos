@@ -184,6 +184,14 @@ session_acceptance() {
     fail "could not inspect the active focus-follows-mouse setting: $focus_option"
   grep -Eq '(^|[[:space:]])int:[[:space:]]*1([[:space:]]|$)' <<< "$focus_option" ||
     fail "focus-follows-mouse is not active (input:follow_mouse must be 1; got: $focus_option)."
+  keyboard_layout="$(hyprctl getoption input:kb_layout 2>&1)" ||
+    fail "could not inspect the active keyboard layout: $keyboard_layout"
+  grep -Eq 'str:[[:space:]]*"?us"?([[:space:]]|$)' <<< "$keyboard_layout" ||
+    fail "US keyboard layout is not active (input:kb_layout must be us; got: $keyboard_layout)."
+  keyboard_variant="$(hyprctl getoption input:kb_variant 2>&1)" ||
+    fail "could not inspect the active keyboard variant: $keyboard_variant"
+  grep -Eq 'str:[[:space:]]*"?intl"?([[:space:]]|$)' <<< "$keyboard_variant" ||
+    fail "US-International dead-key variant is not active (input:kb_variant must be intl; got: $keyboard_variant)."
   monitors="$(hyprctl -j monitors 2>&1)" || fail "could not inspect monitors: $monitors"
   python - "$monitors" <<'PY'
 import json, sys
