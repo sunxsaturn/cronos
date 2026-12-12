@@ -7,9 +7,9 @@ local home = os.getenv("HOME") or ""
 local screenshot_command = home .. "/.local/bin/cronos-screenshot"
 
 -- Replace DMS's default terminal binding. Pin the Kitty OS-window startup
--- state instead of inheriting any fullscreen state from a previous launch.
+-- state in a fresh Kitty process instead of inheriting a prior OS window.
 hl.unbind("SUPER + Return")
-hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --start-as=normal"), {
+hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal"), {
     description = "Open a normal Kitty window",
 })
 
