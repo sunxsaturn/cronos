@@ -87,6 +87,15 @@ cat > "$TMP/dms-generated-binds.lua" <<'GENERIC'
 hl.bind("CTRL + ALT + ESC", hl.dsp.exec_cmd("true"), {
     description = "personal shortcut with invalid keysym spelling",
 })
+hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call spotlight toggle"), {
+    description = "old launcher binding must be replaced",
+})
+hl.bind("SUPER + E", hl.dsp.exec_cmd("old-file-manager"), {
+    description = "old file-manager binding must be replaced",
+})
+hl.bind("SUPER + R", hl.dsp.exec_cmd("old-run-dialog"), {
+    description = "old run binding must be replaced",
+})
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd("kitty"), {
     description = "personal terminal shortcut must remain",
 })
@@ -108,6 +117,22 @@ grep -Fq 'my-personal-terminal' "$TMP/dms-generated-binds.fixed.lua" ||
   fail "Cronos unexpectedly overrode a personal Super+T binding"
 ! grep -Fq ' + ESC' "$TMP/dms-generated-binds.fixed.lua" ||
   fail "an invalid ESC keysym remains in a DMS-generated file"
+for entry in \
+  'hl.unbind("SUPER + D")' \
+  'hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call launcher toggleWith apps")' \
+  'hl.unbind("SUPER + E")' \
+  'hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar")' \
+  'hl.unbind("SUPER + R")' \
+  'hl.bind("SUPER + R", hl.dsp.exec_cmd("firefox")'; do
+  grep -Fq "$entry" "$TMP/dms-generated-binds.fixed.lua" ||
+    fail "requested shortcut migration is missing: $entry"
+done
+grep -Fq 'old launcher binding must be replaced' "$TMP/dms-generated-binds.fixed.lua" ||
+  fail "the original conflicting shortcut was not retained before the final override"
+python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/dms-generated-binds.fixed.lua" > "$TMP/dms-generated-binds.idempotent.lua"
+cmp -s "$TMP/dms-generated-binds.fixed.lua" "$TMP/dms-generated-binds.idempotent.lua" ||
+  fail "requested shortcut migration is not idempotent"
+pass "requested Super+D/E/R shortcuts replace conflicts even in DMS-generated files without a Cronos header"
 pass "invalid Escape keysyms are repaired even when DMS-generated files have no Cronos header"
 
 cat > "$TMP/cronos-kitty-bind.lua" <<'LEGACY_KITTY'
@@ -222,6 +247,16 @@ grep -Fq 'hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --single-instance=no 
   fail "the clean-install Super+Return shortcut does not launch Kitty in a normal isolated OS window"
 grep -Fq 'hl.unbind("SUPER + T")' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the clean-install defaults do not keep Super+T unbound"
+for entry in \
+  'hl.unbind("SUPER + D")' \
+  'hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call launcher toggleWith apps")' \
+  'hl.unbind("SUPER + E")' \
+  'hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar")' \
+  'hl.unbind("SUPER + R")' \
+  'hl.bind("SUPER + R", hl.dsp.exec_cmd("firefox")'; do
+  grep -Fq "$entry" "$ROOT/config/hypr/dms/binds-user.lua" ||
+    fail "clean-install shortcut is missing: $entry"
+done
 ! grep -Fq 'hl.bind("SUPER + T"' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the clean-install defaults unexpectedly bind Super+T"
 pass "clean-install defaults guard Kitty's window state and keep the user's Super+T unbound"
