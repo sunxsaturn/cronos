@@ -174,6 +174,28 @@ grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$TEMP_ROOT/home/.config/hypr/
   fail "focus-follows-mouse was not enabled in the active DMS input module"
 grep -Eq 'mouse_refocus[[:space:]]*=[[:space:]]*true' "$TEMP_ROOT/home/.config/hypr/dms/input.lua" ||
   fail "Hyprland mouse refocus is not explicitly enabled in the DMS input module"
+grep -Eq 'natural_scroll[[:space:]]*=[[:space:]]*true' "$ROOT/config/hypr/dms/input.lua" ||
+  fail "natural touchpad scrolling was not imported from DMS"
+grep -Eq 'tap_to_click[[:space:]]*=[[:space:]]*true' "$ROOT/config/hypr/dms/input.lua" ||
+  fail "touchpad tap-to-click was not imported from DMS"
+for setting in \
+  'gaps_in = 4' 'gaps_out = 4' 'rounding = 16' \
+  'active_opacity = 0.81' 'inactive_opacity = 0.81' \
+  'size = 9' 'proportional = true' 'enabled = true' \
+  'render_power = 4' 'stiffness = 200'; do
+  grep -Fq "$setting" "$ROOT/config/hypr/dms/layout.lua" ||
+    fail "DMS layout customization is missing: $setting"
+done
+for rule in \
+  'workspace = "1 silent"' \
+  'workspace = "2 silent"' \
+  'opaque = true'; do
+  grep -Fq "$rule" "$ROOT/config/hypr/dms/windowrules.lua" ||
+    fail "DMS window rule is missing: $rule"
+done
+if grep -Fq 'center = true' "$ROOT/config/hypr/dms/windowrules.lua"; then
+  fail "window-rule centering does not match the live DMS profile"
+fi
 KITTY_BINDINGS="$ROOT/config/hypr/dms/binds-user.lua"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$KITTY_BINDINGS" || fail "the durable Kitty window-state rule is missing"
 grep -Fq 'fullscreen_state = "0 0"' "$KITTY_BINDINGS" || fail "Kitty client/compositor fullscreen state is not cleared"
