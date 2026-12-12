@@ -287,9 +287,18 @@ def main() -> None:
     except OSError as exc:
         fail(f"could not stage or run the main Hyprland input migration: {exc}")
     if main_result.returncode:
-        fail("the Hyprland main input config could not be safely migrated; it was preserved: " +
-             (main_result.stderr.strip() or str(main_result.returncode)))
-    new_main_input = main_result.stdout
+        diagnostic = main_result.stderr.strip()
+        if "no direct input table inside hl.config() was found" in diagnostic:
+            # Some DMS templates leave all input settings in dms/input.lua.
+            # Do not fail an otherwise healthy setup merely because the main
+            # file has no competing table to migrate.
+            new_main_input = main_text
+            print("The generated main config has no input table; DMS input.lua remains authoritative.")
+        else:
+            fail("the Hyprland main input config could not be safely migrated; it was preserved: " +
+                 (diagnostic or str(main_result.returncode)))
+    else:
+        new_main_input = main_result.stdout
     new_main, _ = ensure_dms_imports(new_main_input)
     changes: list[tuple[Path, bytes, int, bytes | None]] = []
     if new_input != old_input:
