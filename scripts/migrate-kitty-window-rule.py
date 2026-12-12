@@ -146,31 +146,26 @@ def main() -> None:
         ) is None:
             fail(f"the Kitty window-state rule failed verification for {field}.")
 
-    # binds-user.lua loads after DMS's generated layout.lua. Keep the global
-    # Dwindle pseudotile capability in this Cronos-owned module so DMS may
-    # regenerate its own layout file without disabling the Kitty behavior.
+    # Remove only the obsolete Cronos-managed Dwindle global pseudotile
+    # block added by an earlier repair. Hyprland 0.57 removed that option;
+    # Kitty pseudotiling is now provided by the supported per-window rule.
     marker_begin = "-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN"
     marker_end = "-- CRONOS_DWINDLE_PSEUDOTILE_END"
-    managed_block = """-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN
--- DMS loads binds-user.lua after dms.layout.lua; keep pseudotiling enabled here.
-hl.config({
-    dwindle = {
-        pseudotile = true,
-    },
-})
--- CRONOS_DWINDLE_PSEUDOTILE_END"""
     begin_count = source.count(marker_begin)
     end_count = source.count(marker_end)
     if begin_count != end_count or begin_count > 1:
-        fail("the managed Dwindle pseudotile block is malformed or duplicated; the file was preserved.")
+        fail("the obsolete managed Dwindle block is malformed or duplicated; the file was preserved.")
     if begin_count == 1:
         begin = source.index(marker_begin)
         end = source.index(marker_end) + len(marker_end)
         if end <= begin:
-            fail("the managed Dwindle pseudotile block is out of order; the file was preserved.")
-        source = source[:begin] + managed_block + source[end:]
-    else:
-        source = source.rstrip() + "\n\n" + managed_block + "\n"
+            fail("the obsolete managed Dwindle block markers are out of order; the file was preserved.")
+        line_start = source.rfind("\n", 0, begin) + 1
+        line_end = source.find("\n", end)
+        if line_end < 0:
+            source = source[:line_start].rstrip() + "\n"
+        else:
+            source = source[:line_start] + source[line_end + 1:]
 
     print(source, end="")
 
