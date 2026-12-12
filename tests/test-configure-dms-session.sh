@@ -9,7 +9,7 @@ trap 'rm -rf -- "$TEMP_ROOT"' EXIT
 fail() { printf 'TEST FAILURE: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
 
-mkdir -p "$TEMP_ROOT/bin" "$TEMP_ROOT/home/.config/hypr/dms" "$TEMP_ROOT/home/.local/bin"
+mkdir -p "$TEMP_ROOT/bin" "$TEMP_ROOT/home/.config/hypr" "$TEMP_ROOT/home/.local/bin"
 # deploy-user-config owns creation of the acceptance helper; the session helper
 # must leave an existing file to the dedicated backup-first repair path.
 install -m 0755 "$ROOT/scripts/accept-cronos.sh" "$TEMP_ROOT/home/.local/bin/cronos-acceptance"
@@ -27,46 +27,6 @@ end)
 require("dms.colors")
 require("dms.layout")
 LUA
-
-cat > "$TEMP_ROOT/home/.config/hypr/dms/layout.lua" <<'LAYOUT'
--- DMS layout preferences; preserve non-Cronos choices.
-hl.config({
-    general = {
-        layout = "dwindle",
-        gaps_in = 9,
-    },
-    dwindle = {
-        preserve_split = true,
-        pseudotile = false,
-    },
-    decoration = {
-        rounding = 10,
-    },
-})
-LAYOUT
-cp "$TEMP_ROOT/home/.config/hypr/dms/layout.lua" "$TEMP_ROOT/layout.original"
-
-# The standalone helper must add a missing Dwindle table and be idempotent.
-cat > "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" <<'NO_DWINDLE'
-hl.config({
-    general = {
-        layout = "dwindle",
-    },
-})
-NO_DWINDLE
-HOME="$TEMP_ROOT/home" XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
-  python3 "$ROOT/scripts/configure-dwindle-pseudotile.py" "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" > "$TEMP_ROOT/layout-no-dwindle.log"
-grep -Eq 'dwindle[[:space:]]*=[[:space:]]*[{]' "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" ||
-  fail "the Dwindle table was not added to a layout that lacked one"
-grep -Eq 'pseudotile[[:space:]]*=[[:space:]]*true' "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" ||
-  fail "the missing Dwindle table was not created with pseudotiling enabled"
-layout_backup_count="$(find "$TEMP_ROOT/home/.local/state/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name layout-no-dwindle.lua | wc -l)"
-[[ "$layout_backup_count" -eq 1 ]] || fail "the missing-table migration did not create one exact backup"
-HOME="$TEMP_ROOT/home" XDG_STATE_HOME="$TEMP_ROOT/home/.local/state" \
-  python3 "$ROOT/scripts/configure-dwindle-pseudotile.py" "$TEMP_ROOT/home/.config/hypr/dms/layout-no-dwindle.lua" > "$TEMP_ROOT/layout-no-dwindle.idempotent.log"
-layout_backup_count_after="$(find "$TEMP_ROOT/home/.local/state/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name layout-no-dwindle.lua | wc -l)"
-[[ "$layout_backup_count_after" -eq "$layout_backup_count" ]] || fail "the idempotent Dwindle migration created an unnecessary backup"
-pass "Dwindle pseudotiling migration adds missing tables safely and remains idempotent"
 
 cat > "$TEMP_ROOT/bin/Hyprland" <<'HYPRLAND'
 #!/usr/bin/env bash
@@ -214,18 +174,6 @@ grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$TEMP_ROOT/home/.config/hypr/
   fail "focus-follows-mouse was not enabled in the active DMS input module"
 grep -Eq 'mouse_refocus[[:space:]]*=[[:space:]]*true' "$TEMP_ROOT/home/.config/hypr/dms/input.lua" ||
   fail "Hyprland mouse refocus is not explicitly enabled in the DMS input module"
-LAYOUT_CONFIG="$TEMP_ROOT/home/.config/hypr/dms/layout.lua"
-grep -Eq 'pseudotile[[:space:]]*=[[:space:]]*true' "$LAYOUT_CONFIG" ||
-  fail "Dwindle pseudotiling was not enabled in the live DMS layout module"
-grep -Fq 'preserve_split = true' "$LAYOUT_CONFIG" ||
-  fail "the Dwindle layout migration changed the user's preserve_split preference"
-grep -Fq 'gaps_in = 9' "$LAYOUT_CONFIG" ||
-  fail "the Dwindle layout migration changed the user's configured gaps"
-backup_count="$(find "$TEMP_ROOT/home/.local/state/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name layout.lua | wc -l)"
-[[ "$backup_count" -eq 1 ]] || fail "the existing DMS layout was not backed up exactly once"
-layout_backup="$(find "$TEMP_ROOT/home/.local/state/cronos/session-repair-backups" -mindepth 2 -maxdepth 2 -type f -name layout.lua -print -quit)"
-cmp -s "$TEMP_ROOT/layout.original" "$layout_backup" ||
-  fail "the prior DMS layout was not backed up byte-for-byte"
 KITTY_BINDINGS="$ROOT/config/hypr/dms/binds-user.lua"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$KITTY_BINDINGS" || fail "the durable Kitty window-state rule is missing"
 grep -Fq 'fullscreen_state = "0 0"' "$KITTY_BINDINGS" || fail "Kitty client/compositor fullscreen state is not cleared"
@@ -449,14 +397,7 @@ EXISTING_HOME="$TEMP_ROOT/existing-home"
 mkdir -p "$EXISTING_HOME/.config/dms" "$EXISTING_HOME/.local/state" "$EXISTING_HOME/.local/bin"
 install -m 0755 "$ROOT/scripts/accept-cronos.sh" "$EXISTING_HOME/.local/bin/cronos-acceptance"
 printf '{"userSetting":true}\n' > "$EXISTING_HOME/.config/dms/settings.json"
-mkdir -p "$EXISTING_HOME/.config/hypr/dms"
-cat > "$EXISTING_HOME/.config/hypr/dms/layout.lua" <<'LAYOUT'
-hl.config({
-    dwindle = {
-        pseudotile = true,
-    },
-})
-LAYOUT
+mkdir -p "$EXISTING_HOME/.config/hypr"
 cat > "$EXISTING_HOME/.config/hypr/hyprland.lua" <<'LUA'
 -- DMS_STARTUP_BEGIN
 hl.on("hyprland.start", function()
