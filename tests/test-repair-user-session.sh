@@ -274,7 +274,10 @@ grep -Fq "already current" "$TMP/repeat.log" || fail "repeat repair was not idem
 pass "repeat repair is idempotent"
 
 # The repair must preserve a customized Kitty file on subsequent runs.
-printf '\\n# Personal Kitty setting added after Cronos installation.\\nmap ctrl+shift+n new_os_window\\n' >> "$CONFIG/kitty/kitty.conf"
+cat >> "$CONFIG/kitty/kitty.conf" <<'CUSTOM_KITTY'
+# Personal Kitty setting added after Cronos installation.
+map ctrl+shift+n new_os_window
+CUSTOM_KITTY
 cp "$CONFIG/kitty/kitty.conf" "$TMP/kitty.custom.original"
 run_repair > "$TMP/custom-kitty.log"
 cmp -s "$TMP/kitty.custom.original" "$CONFIG/kitty/kitty.conf" ||
