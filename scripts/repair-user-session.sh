@@ -149,8 +149,10 @@ fi
 # Upgrade only the obsolete Cronos portions of the DMS binding file. DMS owns
 # Super+Return and Super+Q; retain all unrelated personal shortcuts.
 MIGRATOR="$ROOT/scripts/migrate-user-bindings.py"
+KITTY_RULE_MIGRATOR="$ROOT/scripts/migrate-kitty-window-rule.py"
 BINDS_DEST="$CONFIG_REAL/hypr/dms/binds-user.lua"
 [[ -f "$MIGRATOR" && ! -L "$MIGRATOR" ]] || fail "the safe binding migrator is missing."
+[[ -f "$KITTY_RULE_MIGRATOR" && ! -L "$KITTY_RULE_MIGRATOR" ]] || fail "the Kitty window-rule migrator is missing."
 binds_parent="$(realpath -m -- "$(dirname -- "$BINDS_DEST")")"
 case "$binds_parent/" in "$HOME_REAL/"*) ;; *) fail "bindings destination escapes HOME." ;; esac
 if [[ -L "$BINDS_DEST" || ( -e "$BINDS_DEST" && ! -f "$BINDS_DEST" ) ]]; then
@@ -164,15 +166,23 @@ elif [[ -f "$BINDS_DEST" ]]; then
     rm -f -- "$binds_tmp"
     fail "the safe binding migration could not parse the existing file; it was preserved."
   fi
+  binds_rules_tmp="$(mktemp "$(dirname -- "$BINDS_DEST")/.binds-user.lua.cronos-rules.XXXXXXXX")" ||
+    { rm -f -- "$binds_tmp"; fail "could not stage the Kitty window-rule migration."; }
+  if ! python3 "$KITTY_RULE_MIGRATOR" "$binds_tmp" > "$binds_rules_tmp"; then
+    rm -f -- "$binds_tmp" "$binds_rules_tmp"
+    fail "the safe Kitty window-rule migration failed; the original user file was preserved."
+  fi
+  mv -fT -- "$binds_rules_tmp" "$binds_tmp" ||
+    { rm -f -- "$binds_tmp" "$binds_rules_tmp"; fail "could not finalize the Kitty window-rule migration."; }
   if ! cmp -s -- "$BINDS_DEST" "$binds_tmp"; then
     backup_file "$BINDS_DEST"
     mode="$(stat -c %a -- "$BINDS_DEST")"
     chmod "$mode" -- "$binds_tmp"
     mv -fT -- "$binds_tmp" "$BINDS_DEST"
-    say "Migrated invalid Escape key names and obsolete Cronos-owned shortcuts; unrelated bindings were preserved."
+    say "Migrated Cronos terminal shortcuts and Kitty tiling rules; unrelated personal bindings were preserved."
   else
     rm -f -- "$binds_tmp"
-    say "No obsolete Cronos shortcuts were found; the user bindings were preserved."
+    say "Cronos user bindings and Kitty window rules are already current."
   fi
 else
   say "No pre-existing DMS user bindings file was present; the canonical defaults will be deployed by Cronos."
