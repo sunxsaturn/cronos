@@ -80,7 +80,7 @@ profile = json.loads(pathlib.Path(sys.argv[1]).read_text())
 catalog = pathlib.Path(sys.argv[2])
 assert profile["configVersion"] == 7
 assert profile["wallpaperCyclingEnabled"] is True
-assert profile["wallpaperCyclingRandom"] is False
+assert profile["wallpaperCyclingRandom"] is True
 assert profile["wallpaperCyclingMode"] == "interval"
 assert profile["wallpaperCyclingInterval"] == 60
 assert profile["wallpaperCyclingFolderPath"] == str(catalog)
@@ -88,11 +88,11 @@ assert pathlib.Path(profile["wallpaperPath"]).is_symlink()
 assert pathlib.Path(profile["wallpaperPath"]).name == "001.jpg"
 assert pathlib.Path(profile["wallpaperPath"]).parent == catalog
 PY
-grep -q 'sequential wallpaper rotation every 60 seconds' "$TMP/configure.log" ||
-  fail "60-second sequential rotation was not reported"
+grep -q 'random wallpaper rotation every 60 seconds' "$TMP/configure.log" ||
+  fail "60-second random rotation was not reported"
 grep -q 'created 48 symlinks' "$TMP/configure.log" ||
   fail "the complete local source collection was not linked"
-pass "all 48 source images and DMS 60-second sequential rotation are configured"
+pass "all 48 source images and DMS 60-second random rotation are configured"
 pass "catalogue links to source files; original images remain in place"
 
 # A second setup run must not change or replace the user's DMS state.
