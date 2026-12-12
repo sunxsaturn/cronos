@@ -116,21 +116,21 @@ jobs:
         shell: bash
         run: |
           set -u
-          printf '%s\\n' '=== CRONOS HOST HEALTH (sanitized) ==='
+          printf '%s\n' '=== CRONOS HOST HEALTH (sanitized) ==='
           failed_count() {
             local scope="$1" output
             if [[ "$scope" == user ]]; then
               output="$(systemctl --user --failed --no-legend --plain 2>/dev/null)" || {
-                printf 'FAILED_USER_UNITS=unavailable\\n'
+                printf 'FAILED_USER_UNITS=unavailable\n'
                 return
               }
             else
               output="$(systemctl --failed --no-legend --plain 2>/dev/null)" || {
-                printf 'FAILED_SYSTEM_UNITS=unavailable\\n'
+                printf 'FAILED_SYSTEM_UNITS=unavailable\n'
                 return
               }
             fi
-            printf '%s=%s\\n' "FAILED_${scope^^}_UNITS" "$(awk 'NF { count++ } END { print count+0 }' <<<"$output")"
+            printf '%s=%s\n' "FAILED_${scope^^}_UNITS" "$(awk 'NF { count++ } END { print count+0 }' <<<"$output")"
           }
           unit_state() {
             local scope="$1" unit="$2" key state result
@@ -142,7 +142,7 @@ jobs:
               state="$(systemctl show "$unit" --property=ActiveState --value 2>/dev/null || true)"
               result="$(systemctl show "$unit" --property=Result --value 2>/dev/null || true)"
             fi
-            printf '%s_%s_ACTIVE=%s RESULT=%s\\n' "${scope^^}" "$key" "${state:-missing}" "${result:-unknown}"
+            printf '%s_%s_ACTIVE=%s RESULT=%s\n' "${scope^^}" "$key" "${state:-missing}" "${result:-unknown}"
           }
           failed_count system
           failed_count user
@@ -154,9 +154,9 @@ jobs:
           done
           marker="$HOME/.local/state/cronos/installer/completed/complete.done"
           if [[ -f "$marker" && ! -L "$marker" ]]; then
-            printf '%s\\n' 'FIRST_LOGIN_ACCEPTANCE=complete'
+            printf '%s\n' 'FIRST_LOGIN_ACCEPTANCE=complete'
           else
-            printf '%s\\n' 'FIRST_LOGIN_ACCEPTANCE=pending'
+            printf '%s\n' 'FIRST_LOGIN_ACCEPTANCE=pending'
           fi
 
           # Import only the compositor variables needed by Hyprland IPC.
@@ -170,16 +170,16 @@ jobs:
           if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -n "${WAYLAND_DISPLAY:-}" ]]; then
             config_errors="$(hyprctl configerrors 2>/dev/null || true)"
             if [[ -z "$config_errors" ]] || grep -Eiq 'no config errors|no errors' <<<"$config_errors"; then
-              printf '%s\\n' 'HYPRLAND_CONFIG=clean'
+              printf '%s\n' 'HYPRLAND_CONFIG=clean'
             else
               error_lines="$(awk 'NF { count++ } END { print count+0 }' <<<"$config_errors")"
-              printf 'HYPRLAND_CONFIG=errors:%s\\n' "$error_lines"
+              printf 'HYPRLAND_CONFIG=errors:%s\n' "$error_lines"
             fi
             focus="$(hyprctl getoption input:follow_mouse 2>/dev/null | awk '/int:/ {print $2; exit}')"
             layout="$(hyprctl getoption input:kb_layout 2>/dev/null | awk -F 'str: ' '/str:/ {print $2; exit}')"
             variant="$(hyprctl getoption input:kb_variant 2>/dev/null | awk -F 'str: ' '/str:/ {print $2; exit}')"
-            printf 'FOCUS_FOLLOWS_MOUSE=%s\\n' "${focus:-unavailable}"
-            printf 'KEYBOARD_LAYOUT=%s VARIANT=%s\\n' "${layout:-unavailable}" "${variant:-unavailable}"
+            printf 'FOCUS_FOLLOWS_MOUSE=%s\n' "${focus:-unavailable}"
+            printf 'KEYBOARD_LAYOUT=%s VARIANT=%s\n' "${layout:-unavailable}" "${variant:-unavailable}"
             monitors="$(hyprctl -j monitors 2>/dev/null || true)"
             python3 - "$monitors" <<'PY'
           import json, sys
@@ -201,9 +201,9 @@ jobs:
               print("MONITOR_STATUS=unavailable")
           PY
           else
-            printf '%s\\n' 'HYPRLAND_SESSION=not-detected'
+            printf '%s\n' 'HYPRLAND_SESSION=not-detected'
           fi
-          printf '%s\\n' '=== END SANITIZED HOST HEALTH ==='
+          printf '%s\n' '=== END SANITIZED HOST HEALTH ==='
 
 
       - name: Recover the known interrupted installer marker (manual opt-in only)
