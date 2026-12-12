@@ -1,1 +1,1 @@
-apply Kitty normal-window launch fix from b419f6da9bc0c80fbe276fb6b1c2ee1c81a2992e
+apply explicit normal Kitty Super+Return binding from b419f6da9bc0c80fbe276fb6b1c2ee1c81a2992e; preserve customized window rules
