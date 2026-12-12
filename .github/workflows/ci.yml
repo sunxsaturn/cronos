@@ -160,7 +160,7 @@ jobs:
           fi
 
           python3 - "$HOME" "${USER:-}" "${XDG_STATE_HOME:-$HOME/.local/state}/cronos/acceptance/acceptance.log" "$HOME/.config/hypr/hyprland.lua" "$HOME/.config/hypr/dms/input.lua" <<'PY'
-          import pathlib, re, sys
+          import pathlib, sys
           home, username, log_name, *config_names = sys.argv[1:]
           log = pathlib.Path(log_name)
           if log.is_file() and not log.is_symlink():
@@ -176,7 +176,7 @@ jobs:
                   print("ACCEPTANCE_LOG=unreadable")
           else:
               print("ACCEPTANCE_LOG=missing")
-          key_pattern = re.compile(r"^(?:require\\s*\\(\\s*['\"]dms\\.input['\"]|(?:follow_mouse|mouse_refocus|kb_layout|kb_variant)\\s*=)")
+          input_keys = ("follow_mouse", "mouse_refocus", "kb_layout", "kb_variant")
           for label, name in zip(("HYPRLAND_MAIN", "DMS_INPUT"), config_names):
               path = pathlib.Path(name)
               if not path.is_file() or path.is_symlink():
@@ -186,7 +186,7 @@ jobs:
                   matches = []
                   for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
                       candidate = raw.split("--", 1)[0].strip()
-                      if key_pattern.search(candidate):
+                      if candidate.startswith('require("dms.input")') or any(candidate.startswith(key) for key in input_keys):
                           matches.append(candidate[:180])
                   print(label + "_CONFIG=" + (" | ".join(matches) if matches else "no-managed-input-lines"))
               except OSError:
