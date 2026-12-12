@@ -2,7 +2,8 @@ name: cronos CI
 
 # This public repository uses the owner's persistent physical Arch machine.
 # Never execute pull-request code on it. Routine CI is repository-only; any
-# operation that changes the desktop is an explicit workflow_dispatch opt-in.
+# live desktop changes require an explicit workflow_dispatch opt-in or a trusted
+# owner push whose commit message contains [cronos-deploy].
 on:
   push:
     branches: [main]
@@ -250,12 +251,12 @@ jobs:
           printf '%s\n' '=== END SANITIZED HOST HEALTH ==='
 
 
-      - name: Recover the known interrupted installer marker (manual opt-in only)
-        if: github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true
+      - name: Recover the known interrupted installer marker (explicit opt-in only)
+        if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[cronos-deploy]')))
         run: bash scripts/migrate-legacy-runtime-marker.sh
 
-      - name: Opt-in live desktop maintenance and graphical acceptance
-        if: github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true
+      - name: Apply one-time live desktop maintenance and graphical acceptance
+        if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[cronos-deploy]')))
         run: |
           set -Eeuo pipefail
           MARKER="$HOME/.local/state/cronos/acceptance/legacy-helper-recovered.done"

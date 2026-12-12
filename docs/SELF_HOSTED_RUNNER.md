@@ -4,7 +4,7 @@ The owner's physical Arch Linux x86_64 machine is the **only permitted CI runner
 
 ## Current status
 
-The runner was active and executed owner-machine CI run [#878](https://github.com/sunxsaturn/cronos/actions/runs/48892088911) successfully on **2026-12-11 at 22:47 UTC**. That is evidence the runner was registered and available at that time; it is not a live status guarantee. Do not re-register an already working runner. The setup script recognizes a valid existing registration and only enables/starts its user service.
+The runner executed owner-machine CI run [#959](https://github.com/sunxsaturn/cronos/actions/runs/48912500336) successfully on **2026-12-11 at 22:24 BRT**. Its job also confirmed the runner service was active and both system and user failed-unit counts were zero. Do not re-register an already working runner. The setup script recognizes a valid existing registration and only enables/starts its user service.
 
 Check its current local service state with:
 
@@ -31,7 +31,7 @@ The setup script rejects symlinked path components under HOME, downloads the lat
 - Runner files are installed in `~/.local/share/cronos/actions-runner`; the service unit is installed in `~/.config/systemd/user/cronos-actions-runner.service`.
 - The runner executes as the signed-in desktop user. Jobs can read and modify files accessible to that account. This is **not** a sandbox: `NoNewPrivileges=yes` prevents privilege-gaining execution paths but does not isolate the runner from the user's home directory or desktop session.
 - GitHub warns that persistent self-hosted runners can be compromised by untrusted workflow code and recommends extreme caution when using them for public repositories. Cronos therefore has no `pull_request` or `pull_request_target` trigger, restricts the job to `main`, and sets the workflow token to `contents: read`. Manual dispatch is also restricted to `main`.
-- Ordinary pushes run repository checks only. Live installer-state migration and desktop repair/acceptance are behind the explicit boolean `workflow_dispatch` input `repair_live_desktop`, which defaults to `false`. Enabling it may update managed user files, reload Hyprland, start user services, and write acceptance state.
+- Ordinary pushes run repository checks only. Live installer-state migration and desktop repair/acceptance require either the explicit boolean `workflow_dispatch` input `repair_live_desktop=true` or a trusted push to `main` whose commit message contains `[cronos-deploy]`. The deploy steps run only after syntax validation and the complete automated test suite succeed. They may update recognized Cronos-managed user files (with private backups), reload Hyprland, start user services, and write acceptance state.
 - Keep repository write access limited to trusted maintainers. Anyone able to push executable workflow code to `main` can run code with the runner user's permissions. Do not store secrets, personal access tokens, private SSH keys, or other credentials in the runner account; do not treat the user service restrictions as a security boundary.
 - The runner service uses `NoNewPrivileges=yes` and a private umask. Routine CI tests are expected to use temporary directories and mocks; they must not install packages, change disks, or alter the live desktop.
 - The user service starts with the user's systemd session. It remains online while that user service manager is running; availability after logout depends on user lingering. Keep the desktop powered on and the user manager active while CI work is expected.
