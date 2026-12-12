@@ -118,6 +118,81 @@ jobs:
         run: |
           set -u
           printf '%s\n' '=== CRONOS HOST HEALTH (sanitized) ==='
+          if command -v lsblk >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+            python3 - <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          excluded_fs = {
+              "swap", "crypto_luks", "lvm2_member", "linux_raid_member",
+              "isw_raid_member", "zfs_member", "bcache", "drbd",
+          }
+          ignored_types = {"loop", "rom"}
+          try:
+              completed = subprocess.run(
+                  ["lsblk", "--json", "--paths", "--output",
+                   "PATH,TYPE,FSTYPE,MOUNTPOINTS,RM"],
+                  check=True, capture_output=True, text=True,
+              )
+              tree = json.loads(completed.stdout).get("blockdevices", [])
+          except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+              print("BLOCK_FS_MOUNT_CHECK=UNAVAILABLE")
+              sys.exit(0)
+
+          rows = []
+          seen = set()
+
+          def visit(node):
+              path = str(node.get("path") or "")
+              kind = str(node.get("type") or "").lower()
+              fs = str(node.get("fstype") or "").strip().lower()
+              mounts = node.get("mountpoints") or []
+              if isinstance(mounts, str):
+                  mounts = [mounts]
+              mounts = [str(item) for item in mounts if item]
+              if path and path not in seen:
+                  seen.add(path)
+                  if fs and fs not in excluded_fs and kind not in ignored_types:
+                      removable = str(node.get("rm", "0")).lower() in {"1", "true", "yes"}
+                      if "/" in mounts:
+                          role = "root"
+                      elif any(item == "/boot" or item.startswith("/boot/") for item in mounts):
+                          role = "boot"
+                      elif mounts:
+                          role = "data-or-system"
+                      else:
+                          role = "unmounted"
+                      rows.append({
+                          "fs": fs, "mounts": mounts,
+                          "removable": removable, "role": role,
+                      })
+              for child in node.get("children") or []:
+                  visit(child)
+
+          for item in tree:
+              visit(item)
+
+          print("BLOCK_FS_COUNT={}".format(len(rows)))
+          unmounted = 0
+          for index, row in enumerate(rows, 1):
+              mounted = bool(row["mounts"])
+              unmounted += not mounted
+              prefix = "BLOCK_FS_{}".format(index)
+              print("{}_ROLE={}".format(prefix, row["role"]))
+              print("{}_TYPE={}".format(prefix, row["fs"]))
+              print("{}_REMOVABLE={}".format(prefix, "yes" if row["removable"] else "no"))
+              print("{}_MOUNTED={}".format(prefix, "yes" if mounted else "no"))
+              print("{}_MOUNTPOINT_COUNT={}".format(prefix, len(row["mounts"])))
+          print("BLOCK_FS_UNMOUNTED_COUNT={}".format(unmounted))
+          if not rows:
+              print("BLOCK_FS_MOUNT_CHECK=NO_FILESYSTEMS_FOUND")
+          else:
+              print("BLOCK_FS_MOUNT_CHECK={}".format("FAIL" if unmounted else "PASS"))
+          PY
+          else
+            printf 'BLOCK_FS_MOUNT_CHECK=UNAVAILABLE\n'
+          fi
           failed_count() {
             local scope="$1" output
             if [[ "$scope" == user ]]; then
