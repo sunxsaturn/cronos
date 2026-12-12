@@ -1,26 +1,21 @@
 -- Cronos-only shortcuts for DMS 2.1 + Hyprland 0.57+.
--- DMS owns Super+Q, Super+Arrow focus, Super+X/A/V/M/N and its standard
--- media keys. Cronos overrides both DMS terminal shortcuts so every Kitty
--- launch explicitly requests a normal (non-fullscreen, non-maximized) OS window.
+-- Keep this file limited to user-owned overrides; DMS continues to own its
+-- standard window navigation, panel, launcher and power-menu bindings.
 
 local home = os.getenv("HOME") or ""
 local screenshot_command = home .. "/.local/bin/cronos-screenshot"
 
--- Replace DMS's default terminal binding. Pin the Kitty OS-window startup
--- state in a fresh Kitty process instead of inheriting a prior OS window.
+-- Normal tiled Kitty windows. The window-state guard below prevents clients
+-- from reopening fullscreen/maximized after the first OS window.
 hl.unbind("SUPER + Return")
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal"), {
     description = "Open a normal Kitty window",
 })
+-- Super+T is intentionally unbound in the live DMS profile.
 hl.unbind("SUPER + T")
-hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal"), {
-    description = "Open a normal Kitty window",
-})
 
 -- DMS regenerates windowrules.lua from its graphical editor. Keep this
 -- mandatory Kitty rule in Cronos-owned binds-user.lua so DMS cannot replace it.
--- Keep Kitty in ordinary Dwindle tiling: it fills its assigned tile
--- instead of preserving its requested size as a pseudotiled window.
 hl.window_rule({
     name = "cronos-kitty-window-state-guard",
     match = { class = "^(kitty)$" },
@@ -32,26 +27,35 @@ hl.window_rule({
     suppress_event = "fullscreen maximize fullscreenoutput",
 })
 
+-- Region screenshot: save the PNG and copy the exact same image to clipboard.
+hl.unbind("SUPER + PRINT")
 hl.bind("SUPER + PRINT", hl.dsp.exec_cmd(screenshot_command), {
     description = "Capture a region, save PNG, and copy it",
 })
+
+-- DMS quick-access shortcuts from the current user profile.
+hl.unbind("CTRL + ALT + F")
 hl.bind("CTRL + ALT + F", hl.dsp.exec_cmd("firefox"), {
     description = "Open Firefox",
 })
+hl.unbind("CTRL + ALT + N")
 hl.bind("CTRL + ALT + N", hl.dsp.exec_cmd("dms ipc call notifications toggle"), {
     description = "Open DMS notification center",
 })
+hl.unbind("CTRL + ALT + W")
 hl.bind("CTRL + ALT + W", hl.dsp.exec_cmd("dms ipc call dash toggle wallpaper"), {
     description = "Open DMS wallpaper dashboard",
 })
+hl.unbind("CTRL + ALT + S")
 hl.bind("CTRL + ALT + S", hl.dsp.exec_cmd("dms ipc call settings focusOrToggle"), {
     description = "Open DMS settings",
 })
+hl.unbind("CTRL + ALT + Escape")
 hl.bind("CTRL + ALT + Escape", hl.dsp.exec_cmd("dms ipc call processlist focusOrToggle"), {
     description = "Open DMS process monitor",
 })
 
--- Replace DMS's native media handlers before binding the approved 5% volume steps.
+-- Keep the user's media controls and five-percent volume increments.
 hl.unbind("XF86AudioPrev")
 hl.unbind("XF86AudioPlay")
 hl.unbind("XF86AudioNext")
