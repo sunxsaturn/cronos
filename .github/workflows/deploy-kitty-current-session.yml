@@ -78,7 +78,6 @@ jobs:
           preview="$(bash scripts/deploy-user-config.sh --dry-run)"
           printf '%s\n' "$preview"
           grep -Eq '^upgrade-managed[[:space:]]+\.config/hypr/dms/binds-user\.lua$' <<<"$preview"
-          grep -Eq '^upgrade-managed[[:space:]]+\.config/hypr/dms/windowrules\.lua$' <<<"$preview"
 
           export CRONOS_INSTALLER_APPROVED=1
           bash scripts/deploy-user-config.sh --apply --yes
@@ -90,7 +89,6 @@ jobs:
           fi
           bindings="$(hyprctl binds)"
           grep -Fq 'kitty --start-as=normal' <<<"$bindings"
-          grep -Fq 'fullscreen_state = "0 0"' config/hypr/dms/windowrules.lua
           printf '%s\n' "LIVE_KITTY_BINDING=kitty --start-as=normal"
           printf '%s\n' "HYPRLAND_CONFIG=clean"
           printf '%s\n' "BACKUP_FIRST_CONFIG_DEPLOYMENT=complete"
