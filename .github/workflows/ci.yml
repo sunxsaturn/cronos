@@ -183,11 +183,21 @@ jobs:
                   print(label + "_CONFIG=missing")
                   continue
               try:
+                  content = path.read_text(encoding="utf-8", errors="replace")
+                  print(label + "_CONFIG_BYTES=" + str(path.stat().st_size))
                   matches = []
-                  for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                  for line_number, raw in enumerate(content.splitlines(), 1):
                       candidate = raw.split("--", 1)[0].strip()
-                      if candidate.startswith('require("dms.input")') or any(candidate.startswith(key) for key in input_keys):
-                          matches.append(candidate[:180])
+                      if 'require("dms.input")' in candidate:
+                          matches.append(str(line_number) + ":require(dms.input)")
+                      for key in input_keys:
+                          position = candidate.find(key)
+                          if position < 0:
+                              continue
+                          tail = candidate[position + len(key):].lstrip()
+                          if tail.startswith("="):
+                              value = tail[1:].strip().split(",", 1)[0].split("}", 1)[0].strip()
+                              matches.append(str(line_number) + ":" + key + "=" + value[:80])
                   print(label + "_CONFIG=" + (" | ".join(matches) if matches else "no-managed-input-lines"))
               except OSError:
                   print(label + "_CONFIG=unreadable")
