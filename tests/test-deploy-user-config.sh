@@ -124,9 +124,13 @@ pass "apply safely upgrades exact prior Cronos defaults with private backups and
 KITTY_UPGRADE_HOME="$TEMP_ROOT/kitty-upgrade-home"
 mkdir -p "$KITTY_UPGRADE_HOME/.config/hypr/dms"
 sed \
+  -e 's/-- Kitty starts as a normal tiled window, including subsequent OS windows./-- Kitty starts as a normal tiled window. Fullscreen remains available manually./' \
+  -e '/-- Keep both the compositor and client fullscreen states clear, and ignore/d' \
+  -e '/-- app-originated fullscreen\/maximize requests. Manual compositor shortcuts/d' \
+  -e '/-- remain available./d' \
+  -e '/fullscreen_state = "0 0",/d' \
   -e '/maximize = false,/d' \
-  -e "/Ignore Kitty.s own fullscreen\/maximize requests/d" \
-  -e '/suppress_event = "fullscreen maximize"/d' \
+  -e '/suppress_event = "fullscreen maximize fullscreenoutput"/d' \
   "$ROOT/config/hypr/dms/windowrules.lua" > "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua"
 kitty_legacy_blob="$( { printf 'blob %s\0' "$(stat -c %s "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua")"; cat "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua"; } | sha1sum | awk '{print $1}')"
 [[ "$kitty_legacy_blob" == 5298fbfe1f3f79da792b129db3dad8c3c7ce9c11 ]] || fail "the previous Kitty window-rule fixture does not match its exact shipped Cronos hash"
