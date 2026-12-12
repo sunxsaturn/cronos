@@ -46,47 +46,15 @@ The full approved choices and implementation boundaries are recorded in [the pro
 
 Local data disks are discovered by filesystem UUID and prepared for safe, failure-tolerant boot mounting; removable media is handled separately through Thunar/UDisks2 when inserted. The storage helper is preview-first and preserves existing filesystems and mount configuration.
 
-## Installation command (development/pre-release)
+## Install Cronos (development/pre-release)
+
+Run this single command from a terminal as your regular user on a minimal Arch Linux x86_64 installation:
 
 ```bash
-bash -c '
-set -Eeuo pipefail
-if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1 || ! command -v python >/dev/null 2>&1; then
-  command -v pacman >/dev/null 2>&1 || { printf "Pacman is unavailable; cannot bootstrap Cronos prerequisites.\n" >&2; exit 1; }
-  [[ -r /etc/pacman.d/mirrorlist ]] || { printf "The official Arch mirrorlist is missing.\n" >&2; exit 1; }
-  bootstrap_conf="$(mktemp /tmp/cronos-bootstrap-pacman.XXXXXXXX)"
-  trap '\''rm -f -- "$bootstrap_conf"'\'' EXIT
-  cat > "$bootstrap_conf" <<PACMAN
-[options]
-Architecture = auto
-SigLevel = Required DatabaseOptional
-LocalFileSigLevel = Optional
-
-[core]
-Include = /etc/pacman.d/mirrorlist
-
-[extra]
-Include = /etc/pacman.d/mirrorlist
-
-[multilib]
-Include = /etc/pacman.d/mirrorlist
-PACMAN
-  chmod 0644 "$bootstrap_conf"
-  printf "Automatically bootstrapping curl/tar/Python from official Arch repositories; administrator authentication may request your password.\n"
-  if command -v sudo >/dev/null 2>&1 && sudo -v; then
-    sudo pacman --config "$bootstrap_conf" --sync --refresh --sysupgrade --needed --noconfirm curl tar python
-  elif command -v su >/dev/null 2>&1; then
-    su -c "pacman --config '$bootstrap_conf' --sync --refresh --sysupgrade --needed --noconfirm curl tar python" root
-  else
-    printf "Neither sudo nor su is available.\n" >&2
-    exit 1
-  fi
-fi
 curl -fsSL https://raw.githubusercontent.com/sunxsaturn/cronos/main/install.sh | bash
-'
 ```
 
-The documented one-command wrapper bootstraps curl, tar and Python when needed from official Arch repositories with automatic package confirmations. The public installer can bootstrap tar/Python itself, then resolves the main-branch commit, requires the latest CI attempt for that exact commit to pass, downloads the archive by immutable SHA, and runs the staged installer in automatic-confirmation mode. Administrator authentication may still request a password; safety and preflight checks remain active. A failed run automatically resumes the same SHA even if main has advanced. No packages need to be manually installed beforehand beyond the minimal Arch base, working internet, official mirrorlist, Pacman and a root-authentication path.
+This is the one canonical installation command for every Cronos installation. `curl` must already be available to retrieve the installer; the installer automatically bootstraps `tar` and Python from the official Arch repositories when needed. It resolves `main` to an immutable commit SHA, requires a successful owner-machine CI run for that exact commit, downloads the archive by SHA, and runs the staged installer with the fixed installation plan. Administrator authentication may still request your password. Safety and preflight checks remain active; the installer does not reboot or format disks.
 
 Before changing services, storage, firewall, SDDM or desktop files, Cronos creates and verifies a root-only Timeshift RSYNC restore point. It excludes /home, /root, /mnt and /media, and leaves scheduled snapshots disabled. This protects subsequent system configuration, not the earlier package-manager transaction, personal files or the physical disk. No automatic restore is attempted.
 
