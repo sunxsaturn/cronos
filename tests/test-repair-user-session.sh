@@ -170,7 +170,7 @@ grep -Fq 'hl.unbind("SUPER + T")' "$TMP/cronos-kitty-bind.fixed.lua" ||
 ! grep -Fq 'hl.bind("SUPER + T"' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the legacy Cronos migration unexpectedly bound Super+T"
 python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.fixed.lua" > "$TMP/cronos-kitty-bind.second-bindings.lua"
-python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-bind.second-bindings.lua" > "$TMP/cronos-kitty-bind.idempotent.lua"
+CRONOS_INSTALLER_APPROVED=1 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-bind.second-bindings.lua" > "$TMP/cronos-kitty-bind.idempotent.lua"
 cmp -s "$TMP/cronos-kitty-bind.fixed.lua" "$TMP/cronos-kitty-bind.idempotent.lua" ||
   fail "the combined shortcut and Kitty rule migration is not idempotent"
 cat > "$TMP/cronos-kitty-guard-pseudo.lua" <<'OLD_RULE'
@@ -187,12 +187,12 @@ hl.window_rule({
     suppress_event = "fullscreen maximize fullscreenoutput",
 })
 OLD_RULE
-python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-guard-pseudo.lua" > "$TMP/cronos-kitty-guard-fixed.lua"
+CRONOS_INSTALLER_APPROVED=1 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-guard-pseudo.lua" > "$TMP/cronos-kitty-guard-fixed.lua"
 grep -Fq 'pseudo = false' "$TMP/cronos-kitty-guard-fixed.lua" ||
   fail "an existing pseudotiled Kitty rule was not migrated to ordinary tiling"
 ! grep -Fq 'pseudo = true' "$TMP/cronos-kitty-guard-fixed.lua" ||
   fail "the old Kitty pseudotiling effect remains after migration"
-python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-guard-fixed.lua" > "$TMP/cronos-kitty-guard-idempotent.lua"
+CRONOS_INSTALLER_APPROVED=1 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-guard-fixed.lua" > "$TMP/cronos-kitty-guard-idempotent.lua"
 cmp -s "$TMP/cronos-kitty-guard-fixed.lua" "$TMP/cronos-kitty-guard-idempotent.lua" ||
   fail "the legacy pseudotiling migration is not idempotent"
 pass "legacy Kitty pseudotiling is migrated to ordinary tiling idempotently"
@@ -210,14 +210,14 @@ hl.bind("CTRL + ALT + Z", hl.dsp.exec_cmd("true"), {
     description = "personal shortcut preserved",
 })
 OLD_DWINDLE
-python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-dwindle-override.lua" > "$TMP/cronos-dwindle-override-fixed.lua"
+CRONOS_INSTALLER_APPROVED=1 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-dwindle-override.lua" > "$TMP/cronos-dwindle-override-fixed.lua"
 ! grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$TMP/cronos-dwindle-override-fixed.lua" ||
   fail "the obsolete managed Dwindle override block was not removed"
 ! grep -Fq 'pseudotile = false' "$TMP/cronos-dwindle-override-fixed.lua" ||
   fail "the obsolete global Dwindle setting remains after migration"
 grep -Fq 'personal shortcut preserved' "$TMP/cronos-dwindle-override-fixed.lua" ||
   fail "the obsolete-setting migration removed an unrelated personal shortcut"
-python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-dwindle-override-fixed.lua" > "$TMP/cronos-dwindle-override-idempotent.lua"
+CRONOS_INSTALLER_APPROVED=1 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-dwindle-override-fixed.lua" > "$TMP/cronos-dwindle-override-idempotent.lua"
 cmp -s "$TMP/cronos-dwindle-override-fixed.lua" "$TMP/cronos-dwindle-override-idempotent.lua" ||
   fail "the obsolete Dwindle block cleanup is not idempotent"
 pass "the obsolete Cronos Dwindle block is removed while personal shortcuts are preserved"
