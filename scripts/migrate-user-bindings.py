@@ -219,7 +219,7 @@ def main() -> None:
     # Fail closed if any exact old binding survived transformation.
     if is_cronos_fragment and re.search(
         r'hl\.bind\s*\([^,\n]*(?:SUPER|mod)[^,\n]*(?:RETURN|ENTER)[^,\n]*,'
-        r'\s*hl\.dsp\.exec_cmd\s*\(\s*["\'](?:/usr/bin/)?kitty',
+        r'\s*hl\.dsp\.exec_cmd\s*\(\s*["\'](?:/usr/bin/)?kitty(?! --single-instance=no)',
         updated,
         re.IGNORECASE,
     ):
