@@ -158,6 +158,9 @@ grep -Fq 'pseudo = false' "$TMP/cronos-kitty-guard-fixed.lua" ||
   fail "an existing pseudotiled Kitty rule was not migrated to ordinary tiling"
 ! grep -Fq 'pseudo = true' "$TMP/cronos-kitty-guard-fixed.lua" ||
   fail "the old Kitty pseudotiling effect remains after migration"
+python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-guard-fixed.lua" > "$TMP/cronos-kitty-guard-idempotent.lua"
+cmp -s "$TMP/cronos-kitty-guard-fixed.lua" "$TMP/cronos-kitty-guard-idempotent.lua" ||
+  fail "the legacy pseudotiling migration is not idempotent"
 pass "legacy Kitty pseudotiling is migrated to ordinary tiling idempotently"
 
 cat > "$TMP/cronos-dwindle-override.lua" <<'OLD_DWINDLE'
