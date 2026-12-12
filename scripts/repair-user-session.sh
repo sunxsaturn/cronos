@@ -178,47 +178,6 @@ else
   say "No pre-existing DMS user bindings file was present; the canonical defaults will be deployed by Cronos."
 fi
 
-# Upgrade only the exact previous Cronos Kitty baseline. User-customized or
-# unrecognized Kitty configurations remain untouched; the terminal binding
-# independently forces --single-instance=no for the normal Cronos shortcut.
-KITTY_SOURCE="$ROOT/config/kitty/kitty.conf"
-KITTY_DEST="$CONFIG_REAL/kitty/kitty.conf"
-[[ -f "$KITTY_SOURCE" && ! -L "$KITTY_SOURCE" ]] ||
-  fail "the trusted Kitty baseline is missing or unsafe."
-kitty_parent="$(realpath -m -- "$(dirname -- "$KITTY_DEST")")"
-case "$kitty_parent/" in "$HOME_REAL/"*) ;; *) fail "Kitty config destination escapes HOME." ;; esac
-if [[ -L "$KITTY_DEST" || ( -e "$KITTY_DEST" && ! -f "$KITTY_DEST" ) ]]; then
-  fail "the Kitty config path is not a regular file; it was preserved."
-elif [[ -f "$KITTY_DEST" ]]; then
-  [[ "$(stat -c %u -- "$KITTY_DEST")" == "$(id -u)" &&
-     "$(stat -c %h -- "$KITTY_DEST")" == "1" ]] ||
-    fail "the Kitty config is not user-owned and single-linked; it was preserved."
-  if cmp -s -- "$KITTY_SOURCE" "$KITTY_DEST"; then
-    say "Kitty configuration is already current."
-  else
-    kitty_blob_sha="$(python3 - "$KITTY_DEST" <<'PY'
-import hashlib
-import pathlib
-import sys
-
-data = pathlib.Path(sys.argv[1]).read_bytes()
-print(hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest())
-PY
-)" || fail "could not identify the installed Kitty config safely."
-    if [[ "$kitty_blob_sha" == "e12997bbc0cef645a0ce262401464ce047f8f838" ]]; then
-      backup_file "$KITTY_DEST"
-      mode="$(stat -c %a -- "$KITTY_DEST")"
-      replace_file "$KITTY_SOURCE" "$KITTY_DEST" "$mode"
-      say "Upgraded the exact previous Cronos Kitty baseline to disable single-instance window reuse."
-    else
-      say "The existing Kitty configuration is customized or unrecognized; it was preserved."
-    fi
-  fi
-else
-  replace_file "$KITTY_SOURCE" "$KITTY_DEST" 0644
-  say "Installed the current Kitty baseline."
-fi
-
 # Enable focus-follows-mouse once through DMS's own input.lua include.
 # A private marker preserves any later choice made in DMS Settings.
 FOCUS_MIGRATOR="$ROOT/scripts/migrate-focus-follows-mouse.py"
