@@ -6,7 +6,7 @@ name: cronos CI
 # owner push whose commit message contains [cronos-deploy].
 on:
   push:
-    branches: [main]
+    branches: [main, dms-shortcuts-staging]
   workflow_dispatch:
     inputs:
       repair_live_desktop:
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   owner-machine:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dms-shortcuts-staging'
     name: Arch Linux — owner machine only
     runs-on: [self-hosted, linux, x64, cronos-arch]
     timeout-minutes: 20
