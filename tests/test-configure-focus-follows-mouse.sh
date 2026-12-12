@@ -47,7 +47,11 @@ grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$CONFIG/hypr/dms/input.lua" |
 grep -Fq 'mouse_refocus = true' "$CONFIG/hypr/dms/input.lua" || fail "first-run setup did not enable mouse refocus"
 grep -Fq 'kb_layout = "us"' "$CONFIG/hypr/dms/input.lua" || fail "US keyboard layout was not applied"
 grep -Fq 'kb_variant = "intl"' "$CONFIG/hypr/dms/input.lua" || fail "US-International dead-key variant was not applied"
-grep -Fqx 'focus-follows-mouse-default-v2' "$STATE/cronos/focus-follows-mouse-default.done" || fail "the v2 migration marker was not recorded"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$CONFIG/hypr/hyprland.lua" || fail "main Hyprland mouse focus remains disabled"
+grep -Fq 'mouse_refocus = true' "$CONFIG/hypr/hyprland.lua" || fail "main Hyprland mouse refocus is disabled"
+grep -Fq 'kb_layout = "us"' "$CONFIG/hypr/hyprland.lua" || fail "main Hyprland US layout was not applied"
+grep -Fq 'kb_variant = "intl"' "$CONFIG/hypr/hyprland.lua" || fail "main Hyprland intl variant was not applied"
+grep -Fqx 'focus-follows-mouse-default-v3' "$STATE/cronos/focus-follows-mouse-default.done" || fail "the v3 migration marker was not recorded"
 grep -Fqx 'require("dms.input")' "$CONFIG/hypr/hyprland.lua" ||
   fail "the DMS input module was not loaded"
 grep -Fqx 'require("dms.windowrules")' "$CONFIG/hypr/hyprland.lua" ||
@@ -125,7 +129,10 @@ grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$UPGRADE_CONFIG/hypr/dms/inpu
 grep -Fq 'mouse_refocus = true' "$UPGRADE_CONFIG/hypr/dms/input.lua" || fail "v1 migration did not enable mouse refocus"
 grep -Fq 'kb_layout = "us"' "$UPGRADE_CONFIG/hypr/dms/input.lua" || fail "v1 migration did not select US layout"
 grep -Fq 'kb_variant = "intl"' "$UPGRADE_CONFIG/hypr/dms/input.lua" || fail "v1 migration did not select US-International dead keys"
-grep -Fqx 'focus-follows-mouse-default-v2' "$UPGRADE_STATE/cronos/focus-follows-mouse-default.done" || fail "v1 marker was not upgraded to v2"
+grep -Fqx 'focus-follows-mouse-default-v3' "$UPGRADE_STATE/cronos/focus-follows-mouse-default.done" || fail "v1 marker was not upgraded to v3"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$UPGRADE_CONFIG/hypr/hyprland.lua" || fail "v1 main-config focus migration failed"
+grep -Fq 'kb_layout = "us"' "$UPGRADE_CONFIG/hypr/hyprland.lua" || fail "v1 main-config layout migration failed"
+grep -Fq 'kb_variant = "intl"' "$UPGRADE_CONFIG/hypr/hyprland.lua" || fail "v1 main-config variant migration failed"
 pass "old v1 installations migrate to US-International input defaults once"
 
 
@@ -156,10 +163,13 @@ HOME="$LEGACY_HOME" XDG_CONFIG_HOME="$LEGACY_CONFIG" XDG_STATE_HOME="$LEGACY_STA
   CRONOS_INSTALLER_APPROVED=1 python3 "$SCRIPT" --apply --yes > "$TMP/legacy-empty.log"
 cmp -s "$TMP/legacy-empty-input.original" "$LEGACY_CONFIG/hypr/dms/input.lua" ||
   fail "upgrading the legacy empty marker overwrote existing DMS GUI input choices"
-grep -Fqx 'focus-follows-mouse-default-v2' "$LEGACY_STATE/cronos/focus-follows-mouse-default.done" ||
-  fail "the legacy empty marker was not upgraded to v2"
+grep -Fqx 'focus-follows-mouse-default-v3' "$LEGACY_STATE/cronos/focus-follows-mouse-default.done" ||
+  fail "the legacy empty marker was not upgraded to v3"
 grep -Fqx 'require("dms.input")' "$LEGACY_CONFIG/hypr/hyprland.lua" ||
   fail "the legacy empty marker migration did not restore the DMS input include"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$LEGACY_CONFIG/hypr/hyprland.lua" || fail "legacy main-config focus migration failed"
+grep -Fq 'kb_layout = "us"' "$LEGACY_CONFIG/hypr/hyprland.lua" || fail "legacy main-config layout migration failed"
+grep -Fq 'kb_variant = "intl"' "$LEGACY_CONFIG/hypr/hyprland.lua" || fail "legacy main-config variant migration failed"
 pass "legacy zero-byte markers migrate safely without overwriting DMS GUI choices"
 
 
@@ -200,4 +210,8 @@ grep -Fq 'kb_variant = ""' "$MISSING_CONFIG/hypr/dms/input.lua" ||
   fail "filling missing focus defaults overwrote the explicit keyboard variant"
 grep -Fq 'sensitivity = 0.25' "$MISSING_CONFIG/hypr/dms/input.lua" ||
   fail "filling missing focus defaults overwrote the mouse sensitivity"
-pass "v2 migration restores only missing DMS input defaults and preserves explicit choices"
+grep -Fqx 'focus-follows-mouse-default-v3' "$MISSING_STATE/cronos/focus-follows-mouse-default.done" || fail "v2 marker was not upgraded to v3"
+grep -Eq 'follow_mouse[[:space:]]*=[[:space:]]*1' "$MISSING_CONFIG/hypr/hyprland.lua" || fail "v2 main-config focus migration failed"
+grep -Fq 'kb_layout = "us"' "$MISSING_CONFIG/hypr/hyprland.lua" || fail "v2 main-config layout migration failed"
+grep -Fq 'kb_variant = "intl"' "$MISSING_CONFIG/hypr/hyprland.lua" || fail "v2 main-config variant migration failed"
+pass "v2 migration repairs main input defaults and preserves explicit DMS-fragment choices"
