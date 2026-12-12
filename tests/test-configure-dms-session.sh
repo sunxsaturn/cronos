@@ -312,21 +312,49 @@ if not isinstance(bars, list) or len(bars) != 1:
 bar = bars[0]
 if bar.get("position") != 1:
     raise SystemExit("DMS bar is not positioned at the bottom")
-if bar.get("leftWidgets", [None])[0] != "powerMenuButton":
-    raise SystemExit("native DMS power menu is not the first left widget")
-if "launcherButton" not in bar.get("leftWidgets", []):
-    raise SystemExit("native DMS launcher is missing")
-if "clock" not in bar.get("centerWidgets", []):
-    raise SystemExit("center clock is missing")
-required = {
-    "music", "weather", "runningApps", "keyboard_layout_name", "capsLockIndicator",
-    "network_speed_monitor", "cpuUsage", "memUsage", "cpuTemp", "gpuTemp", "diskUsage",
-    "vpn", "idleInhibitor", "systemTray", "privacyIndicator", "clipboard", "notepadButton",
-    "colorPicker", "systemUpdate", "notificationButton", "battery", "controlCenterButton"
-}
-missing = required.difference(bar.get("rightWidgets", []))
-if missing:
-    raise SystemExit("missing native DMS widgets: " + ", ".join(sorted(missing)))
+if bar.get("leftWidgets") != [
+    "powerMenuButton", "launcherButton", "workspaceSwitcher", "runningApps",
+    {"enabled": True, "id": "weather"}, "network_speed_monitor"
+]:
+    raise SystemExit("DMS left-side widgets do not match the owner profile")
+if bar.get("centerWidgets") != ["clock"]:
+    raise SystemExit("DMS center must contain only the centered clock")
+if bar.get("rightWidgets") != [
+    "capsLockIndicator", "cpuUsage", "memUsage", "cpuTemp", "gpuTemp",
+    {"enabled": True, "id": "systemTray"}, "clipboard", "colorPicker",
+    "systemUpdate", "controlCenterButton"
+]:
+    raise SystemExit("DMS right-side widgets do not match the owner profile")
+for key, value in {
+    "fontScale": 1.58,
+    "iconScale": 1.93,
+    "barInsetPadding": 10,
+    "innerPadding": 8,
+    "spacing": 4,
+    "widgetPadding": 7,
+    "island": True,
+    "islandCompactThickness": 48,
+    "islandReserveThickness": 63,
+    "islandInteractionMode": "hybrid",
+    "islandMediaLyrics": True,
+    "islandNotch": False,
+    "islandPlacement": "free",
+    "hideOnFullscreen": False,
+    "showOnWindowsOpen": False,
+    "autoHide": False,
+}.items():
+    if bar.get(key) != value:
+        raise SystemExit(f"DMS bar setting mismatch for {key}: {bar.get(key)!r}")
+home_layout = bar.get("islandHomeLayout", [])
+if [(item.get("id"), item.get("enabled")) for item in home_layout] != [
+    ("media", True), ("clock", True), ("notifications", True), ("privacy", True),
+    ("workspaces", False), ("weather", False), ("status", False), ("volume", False),
+    ("brightness", False), ("keyboardLayout", False), ("tray", False)
+]:
+    raise SystemExit("DMS island home layout does not match the owner profile")
+dock_configs = settings.get("dockConfigs", [])
+if not isinstance(dock_configs, list) or len(dock_configs) != 1 or dock_configs[0].get("enabled") is not False:
+    raise SystemExit("DMS dock should remain disabled as in the owner profile")
 
 # DMS must be the wallpaper-derived accent engine, not a fixed stock theme.
 expected = {
@@ -340,27 +368,57 @@ expected = {
     "generateThemeAtStartup": True,
     "syncModeWithPortal": True,
     "terminalsAlwaysDark": True,
+    "terminalOpacity": 80,
+    "terminalPalette": "medium",
+    "clockFormat": "24h",
+    "showSeconds": True,
     "iconThemeDark": "Cronos-Papirus-Dark",
     "iconThemeLight": "Cronos-Papirus-Dark",
     "fontFamily": "JetBrainsMono Nerd Font",
     "monoFontFamily": "JetBrainsMono Nerd Font",
     "displayFontFamily": "JetBrainsMono Nerd Font",
+    "fontScale": 1.2,
+    "animationDuration": 900,
+    "blurEnabled": True,
+    "blurStrength": 56,
+    "blurBorderEnabled": True,
+    "blurBorderOpacity": 0.4,
+    "hyprlandBlurProportional": True,
+    "hyprlandGlowEnabled": True,
+    "hyprlandWobbleEnabled": True,
+    "hyprlandWindowOpacity": 81,
+    "fadeToDpmsEnabled": False,
+    "focusRingEnabled": True,
+    "focusRingWidth": 1.5,
+    "popupTransparency": 0.8,
+    "radiusStrength": 50,
+    "notificationPopupPosition": 3,
+    "powerMenuActions": ["reboot", "poweroff"],
 }
 for key, value in expected.items():
     if settings.get(key) != value:
-        raise SystemExit(f"DMS theme integration mismatch for {key}: {settings.get(key)!r}")
+        raise SystemExit(f"DMS preference mismatch for {key}: {settings.get(key)!r}")
 cursor = settings.get("cursorSettings", {})
 if cursor.get("theme") != "Cronos-Dynamic-Cursor" or cursor.get("size") != 24:
     raise SystemExit("DMS native cursor settings do not match the Cronos cursor theme")
-for key in ("matugenTemplateGtk", "matugenTemplateHyprland", "matugenTemplateQt6ct", "matugenTemplateQtengine", "matugenTemplateFirefox", "matugenTemplateKitty"):
+for key in (
+    "matugenTemplateGtk", "matugenTemplateHyprland", "matugenTemplateQt6ct",
+    "matugenTemplateQtengine", "matugenTemplateFirefox", "matugenTemplateKitty",
+    "matugenTemplateFcitx5", "matugenTemplateVesktop", "matugenTemplateVencord",
+    "matugenTemplateEquibop",
+):
     if settings.get(key) is not True:
         raise SystemExit(f"DMS Matugen integration is disabled: {key}")
+
 PY
 pass "fresh DMS profile enables the wallpaper-derived Dynamic theme, Matugen app templates, shared icon/cursor themes and shared Nerd Font"
 pass "fresh DMS profile enables native Power Menu, centered clock and built-in bar widgets"
 
 for entry in \
-  'hl.bind("SUPER + PRINT"' \
+  'local screenshot_command = home .. "/.local/bin/cronos-screenshot"' \
+  'hl.unbind("SUPER + PRINT")' \
+  'hl.bind("SUPER + PRINT", hl.dsp.exec_cmd(screenshot_command)' \
+  'hl.unbind("SUPER + T")' \
   'hl.bind("CTRL + ALT + F"' \
   'hl.bind("CTRL + ALT + N"' \
   'hl.bind("CTRL + ALT + W"' \
@@ -387,6 +445,9 @@ for conflict in \
 done
 if grep -Fq ' + ESC' "$ROOT/config/hypr/dms/binds-user.lua"; then
   fail "unsupported ESC keysym remains in the DMS user bindings"
+fi
+if grep -Fq 'hl.bind("SUPER + T"' "$ROOT/config/hypr/dms/binds-user.lua"; then
+  fail "Super+T must remain unbound, matching the live DMS profile"
 fi
 pass "Cronos-only shortcuts do not duplicate DMS's native terminal, navigation, panel or window actions"
 [[ -f "$TEMP_ROOT/home/.local/state/cronos/dms-safety-defaults.pending" ]] ||
