@@ -1,7 +1,7 @@
 -- Cronos-only shortcuts for DMS 2.1 + Hyprland 0.57+.
 -- DMS owns Super+Q, Super+Arrow focus, Super+X/A/V/M/N and its standard
--- media keys. Cronos owns Super+Return so every Kitty launch explicitly
--- requests a normal (non-fullscreen, non-maximized) OS window.
+-- media keys. Cronos overrides both DMS terminal shortcuts so every Kitty
+-- launch explicitly requests a normal (non-fullscreen, non-maximized) OS window.
 
 local home = os.getenv("HOME") or ""
 local screenshot_command = home .. "/.local/bin/cronos-screenshot"
@@ -10,6 +10,10 @@ local screenshot_command = home .. "/.local/bin/cronos-screenshot"
 -- state in a fresh Kitty process instead of inheriting a prior OS window.
 hl.unbind("SUPER + Return")
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal"), {
+    description = "Open a normal Kitty window",
+})
+hl.unbind("SUPER + T")
+hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --start-as=normal"), {
     description = "Open a normal Kitty window",
 })
 
