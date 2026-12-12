@@ -46,13 +46,6 @@ jobs:
       - name: Run the complete automated test suite
         run: bash scripts/accept-cronos.sh --automated
 
-      - name: Inventory live DMS user customizations (privacy-filtered)
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cronos-dms-inventory]')
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 scripts/inventory-dms-customizations.py
-
       - name: Collect read-only host diagnostics and encrypt privately
         shell: bash
         run: |
