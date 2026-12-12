@@ -106,7 +106,16 @@ GENERIC
 python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/dms-generated-binds.lua" > "$TMP/dms-generated-binds.fixed.lua"
 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/dms-generated-binds.fixed.lua" > "$TMP/dms-generated-binds.rule-migrated.lua"
 cmp -s "$TMP/dms-generated-binds.fixed.lua" "$TMP/dms-generated-binds.rule-migrated.lua" ||
-  fail "a generic DMS-generated file was changed by the Cronos Kitty rule migration"
+  fail "an unapproved Kitty rule migration changed a generic DMS-generated file"
+CRONOS_INSTALLER_APPROVED=1 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/dms-generated-binds.fixed.lua" > "$TMP/dms-generated-binds.kitty-approved.lua"
+grep -Fq 'name = "cronos-kitty-window-state-guard"' "$TMP/dms-generated-binds.kitty-approved.lua" ||
+  fail "the approved Cronos repair did not add the mandatory Kitty window-state rule"
+grep -Fq 'old-file-manager' "$TMP/dms-generated-binds.kitty-approved.lua" ||
+  fail "the approved Kitty rule migration removed unrelated personal bindings"
+CRONOS_INSTALLER_APPROVED=1 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/dms-generated-binds.kitty-approved.lua" > "$TMP/dms-generated-binds.kitty-idempotent.lua"
+cmp -s "$TMP/dms-generated-binds.kitty-approved.lua" "$TMP/dms-generated-binds.kitty-idempotent.lua" ||
+  fail "approved Kitty window-rule migration is not idempotent"
+pass "generic DMS bindings stay untouched without approval and gain the Kitty guard during approved Cronos repair"
 grep -Fq 'CTRL + ALT + Escape' "$TMP/dms-generated-binds.fixed.lua" ||
   fail "an invalid Escape keysym in a DMS-generated file without a Cronos header was not repaired"
 grep -Fq 'SUPER + RETURN' "$TMP/dms-generated-binds.fixed.lua" ||
