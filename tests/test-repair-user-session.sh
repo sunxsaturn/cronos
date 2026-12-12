@@ -105,6 +105,19 @@ grep -Fq 'SUPER + RETURN' "$TMP/dms-generated-binds.fixed.lua" ||
 ! grep -Fq ' + ESC' "$TMP/dms-generated-binds.fixed.lua" ||
   fail "an invalid ESC keysym remains in a DMS-generated file"
 pass "invalid Escape keysyms are repaired even when DMS-generated files have no Cronos header"
+
+cat > "$TMP/cronos-kitty-bind.lua" <<'LEGACY_KITTY'
+-- Cronos DMS user shortcut from the prior release.
+local mod = "SUPER"
+hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd("kitty --start-as=normal"), {
+    description = "Open a normal Kitty window",
+})
+LEGACY_KITTY
+python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.lua" > "$TMP/cronos-kitty-bind.fixed.lua"
+grep -Fq 'kitty --single-instance=no --start-as=normal' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the exact prior Cronos Super+Return Kitty command was not upgraded"
+pass "the prior Cronos Kitty shortcut is migrated to a fresh normal OS window"
+
 ! grep -Fq 'mod .. " + RETURN"' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the duplicate Super+Enter Kitty binding remains"
 ! grep -Fq 'hyprctl dispatch killactive' "$CONFIG/hypr/dms/binds-user.lua" ||
