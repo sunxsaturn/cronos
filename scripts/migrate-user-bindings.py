@@ -205,32 +205,32 @@ def main() -> None:
         )
 
     # The user explicitly requested these three shortcuts. DMS loads this
-    # user fragment after its stock binds.lua, so hl.unbind removes the stock
-    # actions before the requested app command is registered.
-    shortcut_lines = [
-        "-- USER_REQUESTED_SHORTCUTS_BEGIN",
-        'hl.unbind("SUPER + D")',
-        'hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call launcher toggleWith apps"), { description = "Open the application launcher" })',
-        'hl.unbind("SUPER + E")',
-        'hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar"), { description = "Open Thunar" })',
-        'hl.unbind("SUPER + R")',
-        'hl.bind("SUPER + R", hl.dsp.exec_cmd("firefox"), { description = "Open Firefox" })',
-        "-- USER_REQUESTED_SHORTCUTS_END",
+    # user fragment after its stock binds.lua, so each unbind/bind pair replaces
+    # the stock action and any older user action. Check the final line order
+    # rather than relying on comments, because DMS strips comments on save.
+    requested_pairs = [
+        (
+            'hl.unbind("SUPER + D")',
+            'hl.bind("SUPER + D", hl.dsp.exec_cmd("dms ipc call launcher toggleWith apps"), { description = "Open the application launcher" })',
+        ),
+        (
+            'hl.unbind("SUPER + E")',
+            'hl.bind("SUPER + E", hl.dsp.exec_cmd("thunar"), { description = "Open Thunar" })',
+        ),
+        (
+            'hl.unbind("SUPER + R")',
+            'hl.bind("SUPER + R", hl.dsp.exec_cmd("firefox"), { description = "Open Firefox" })',
+        ),
     ]
-    start_marker = shortcut_lines[0]
-    end_marker = shortcut_lines[-1]
-    start = updated.find(start_marker)
-    end = updated.find(end_marker)
-    if start != -1 or end != -1:
-        if start < 0 or end < start or updated.find(start_marker, start + len(start_marker)) != -1:
-            fail("the requested Super+D/E/R shortcut block is malformed; the original file was preserved.")
-        end_line = updated.find("\n", end)
-        updated = updated[:start] + (updated[end_line + 1:] if end_line >= 0 else "")
-
-    present_lines = {line.strip() for line in updated.splitlines()}
-    if not all(line in present_lines for line in shortcut_lines[1:-1]):
-        shortcut_block = "\n".join(shortcut_lines)
-        updated = updated.rstrip() + "\n\n" + shortcut_block + "\n"
+    current_lines = [line.strip() for line in updated.splitlines()]
+    missing_pairs = []
+    for unbind_line, bind_line in requested_pairs:
+        unbind_positions = [i for i, line in enumerate(current_lines) if line == unbind_line]
+        bind_positions = [i for i, line in enumerate(current_lines) if line == bind_line]
+        if not unbind_positions or not bind_positions or max(unbind_positions) > max(bind_positions):
+            missing_pairs.extend((unbind_line, bind_line))
+    if missing_pairs:
+        updated = updated.rstrip() + "\\n\\n" + "\\n".join(missing_pairs) + "\\n"
         print("Applied requested Super+D (app launcher), Super+E (Thunar) and Super+R (Firefox) shortcuts.", file=sys.stderr)
 
     # Fail closed if any exact old binding survived transformation.
