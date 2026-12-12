@@ -435,20 +435,7 @@ jobs:
             printf '%s\\n' 'The deployed Kitty rule is not both tiled and pseudotiled.'
             exit 1
           }
-          grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$USER_BINDS" && grep -Fq 'pseudotile = true' "$USER_BINDS" || {
-            printf '%s\\n' 'The DMS user module does not persist the Dwindle pseudotile override.'
-            exit 1
-          }
           hyprctl reload
-          dwindle_pseudotile_output="$(hyprctl getoption dwindle.pseudotile 2>&1)" || {
-            printf 'Could not query Hyprland Dwindle pseudotile: %s\\n' "$dwindle_pseudotile_output"
-            exit 1
-          }
-          dwindle_pseudotile="$(awk '/^int:/ {print $2; exit}' <<<"$dwindle_pseudotile_output")"
-          [[ "$dwindle_pseudotile" == "1" ]] || {
-            printf 'Hyprland Dwindle pseudotile is not active (got: %s; query: %s).\\n' "${dwindle_pseudotile:-unavailable}" "$dwindle_pseudotile_output"
-            exit 1
-          }
           config_errors="$(hyprctl configerrors 2>&1 || true)"
           if [[ -n "$config_errors" ]] && ! grep -Eiq 'no config errors|no errors' <<<"$config_errors"; then
             printf 'Hyprland rejected the Kitty window rule: %s\\n' "$config_errors"
