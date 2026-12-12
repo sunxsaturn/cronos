@@ -146,7 +146,7 @@ pass "the exact owner-machine pre-fix Kitty bindings and rules migrate with priv
 STATE_HOME="$TEMP_ROOT/kitty-state-guard-home"
 mkdir -p "$STATE_HOME/.config/hypr/dms"
 cp "$ROOT/tests/fixtures/legacy-binds-user-before-window-rule-fix.lua" "$STATE_HOME/.config/hypr/dms/binds-user.lua"
-state_guard_blob="$( { printf 'blob %s\\0' "$(stat -c %s "$STATE_HOME/.config/hypr/dms/binds-user.lua")"; cat "$STATE_HOME/.config/hypr/dms/binds-user.lua"; } | sha1sum | awk '{print $1}')"
+state_guard_blob="$( { printf 'blob %s\0' "$(stat -c %s "$STATE_HOME/.config/hypr/dms/binds-user.lua")"; cat "$STATE_HOME/.config/hypr/dms/binds-user.lua"; } | sha1sum | awk '{print $1}')"
 [[ "$state_guard_blob" == b6e48884105586eeccb15cb89c6423764a608592 ]] || fail "the current owner-machine binding fixture does not match its exact Git blob"
 HOME="$STATE_HOME" XDG_STATE_HOME="$STATE_HOME/.state" CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --dry-run > "$TEMP_ROOT/state-guard-dry-run.log"
 grep -q 'upgrade-managed.*config/hypr/dms/binds-user.lua' "$TEMP_ROOT/state-guard-dry-run.log" || fail "the exact owner-machine binding revision was not selected for safe upgrade"
