@@ -230,7 +230,7 @@ def main() -> None:
         if not unbind_positions or not bind_positions or max(unbind_positions) > max(bind_positions):
             missing_pairs.extend((unbind_line, bind_line))
     if missing_pairs:
-        updated = updated.rstrip() + "\\n\\n" + "\\n".join(missing_pairs) + "\\n"
+        updated = updated.rstrip() + "\n\n" + "\n".join(missing_pairs) + "\n"
         print("Applied requested Super+D (app launcher), Super+E (Thunar) and Super+R (Firefox) shortcuts.", file=sys.stderr)
 
     # Fail closed if any exact old binding survived transformation.
