@@ -148,7 +148,7 @@ def main() -> None:
 
     # Remove only the obsolete Cronos-managed Dwindle global pseudotile
     # block added by an earlier repair. Hyprland 0.57 removed that option;
-    # Kitty pseudotiling is now provided by the supported per-window rule.
+    # Ordinary tiling is enforced by the supported per-window rule.
     marker_begin = "-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN"
     marker_end = "-- CRONOS_DWINDLE_PSEUDOTILE_END"
     begin_count = source.count(marker_begin)
