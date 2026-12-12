@@ -180,7 +180,7 @@ def update_layout(source: str) -> tuple[str, bool]:
     if not dwindle_fields:
         updated = insert_field(
             source, tokens, root_open, root_close, root_fields,
-            "dwindle = {\n            pseudotile = true,\n        },",
+            "dwindle = {\n        pseudotile = true,\n    },",
         )
     else:
         field = dwindle_fields[0]
