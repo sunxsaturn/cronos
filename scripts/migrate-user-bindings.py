@@ -136,6 +136,20 @@ def main() -> None:
             and re.search(r"(?:RETURN|ENTER)", compact) is not None
             and launches_kitty
         )
+
+        # An earlier Cronos release explicitly requested normal startup but
+        # still allowed Kitty single-instance reuse. Upgrade only this exact
+        # Cronos-owned Super+Return invocation; personal shortcuts are retained.
+        kitty_normal_launch = (
+            is_cronos_fragment
+            and uses_super
+            and re.search(r"(?:RETURN|ENTER)", compact) is not None
+            and re.search(
+                r'hl\\.dsp\\.exec_cmd\\s*\\(\\s*["\\\'](?:/usr/bin/)?kitty --start-as=normal["\\\']\\s*\\)',
+                call,
+                re.IGNORECASE,
+            ) is not None
+        )
         normalized_key = compact.replace('"', '').replace("'", "")
         obsolete_close = (
             is_cronos_fragment
@@ -147,6 +161,26 @@ def main() -> None:
                 re.IGNORECASE,
             ) is not None
         )
+
+
+        if kitty_normal_launch:
+            command_match = re.search(
+                r'(["\\\'])(?:/usr/bin/)?kitty --start-as=normal(["\\\'])',
+                call,
+                re.IGNORECASE,
+            )
+            if command_match is None:
+                fail("could not locate the exact legacy Kitty command for migration.")
+            old_command = command_match.group(0)
+            quote = command_match.group(1)
+            executable = "/usr/bin/kitty" if old_command.startswith(quote + "/usr/bin/") else "kitty"
+            new_command = quote + executable + " --single-instance=no --start-as=normal" + quote
+            edits.append((
+                start + command_match.start(),
+                start + command_match.end(),
+                new_command,
+                "force independent normal Kitty OS windows",
+            ))
 
         if duplicate_terminal or obsolete_close:
             line_start = text.rfind("\n", 0, start) + 1
