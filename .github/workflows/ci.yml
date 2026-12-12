@@ -111,6 +111,100 @@ jobs:
         if: always()
         run: rm -rf -- "$RUNNER_TEMP/cronos-private-diagnostics-$GITHUB_RUN_ID"
 
+      - name: Publish privacy-safe host health summary
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          printf '%s\\n' '=== CRONOS HOST HEALTH (sanitized) ==='
+          failed_count() {
+            local scope="$1" output
+            if [[ "$scope" == user ]]; then
+              output="$(systemctl --user --failed --no-legend --plain 2>/dev/null)" || {
+                printf 'FAILED_USER_UNITS=unavailable\\n'
+                return
+              }
+            else
+              output="$(systemctl --failed --no-legend --plain 2>/dev/null)" || {
+                printf 'FAILED_SYSTEM_UNITS=unavailable\\n'
+                return
+              }
+            fi
+            printf '%s=%s\\n' "FAILED_${scope^^}_UNITS" "$(awk 'NF { count++ } END { print count+0 }' <<<"$output")"
+          }
+          unit_state() {
+            local scope="$1" unit="$2" key state result
+            key="${unit//./_}"
+            if [[ "$scope" == user ]]; then
+              state="$(systemctl --user show "$unit" --property=ActiveState --value 2>/dev/null || true)"
+              result="$(systemctl --user show "$unit" --property=Result --value 2>/dev/null || true)"
+            else
+              state="$(systemctl show "$unit" --property=ActiveState --value 2>/dev/null || true)"
+              result="$(systemctl show "$unit" --property=Result --value 2>/dev/null || true)"
+            fi
+            printf '%s_%s_ACTIVE=%s RESULT=%s\\n' "${scope^^}" "$key" "${state:-missing}" "${result:-unknown}"
+          }
+          failed_count system
+          failed_count user
+          for unit in NetworkManager.service bluetooth.service cronos-firewall.service sddm.service; do
+            unit_state system "$unit"
+          done
+          for unit in cronos-actions-runner.service dms.service cronos-dms-safety-defaults.service cronos-display-setup.service cronos-thunar-setup.service cronos-acceptance-session.service; do
+            unit_state user "$unit"
+          done
+          marker="$HOME/.local/state/cronos/installer/completed/complete.done"
+          if [[ -f "$marker" && ! -L "$marker" ]]; then
+            printf '%s\\n' 'FIRST_LOGIN_ACCEPTANCE=complete'
+          else
+            printf '%s\\n' 'FIRST_LOGIN_ACCEPTANCE=pending'
+          fi
+
+          # Import only the compositor variables needed by Hyprland IPC.
+          while IFS='=' read -r key value; do
+            case "$key" in
+              WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
+                export "$key=$value"
+                ;;
+            esac
+          done < <(systemctl --user show-environment 2>/dev/null || true)
+          if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -n "${WAYLAND_DISPLAY:-}" ]]; then
+            config_errors="$(hyprctl configerrors 2>/dev/null || true)"
+            if [[ -z "$config_errors" ]] || grep -Eiq 'no config errors|no errors' <<<"$config_errors"; then
+              printf '%s\\n' 'HYPRLAND_CONFIG=clean'
+            else
+              error_lines="$(awk 'NF { count++ } END { print count+0 }' <<<"$config_errors")"
+              printf 'HYPRLAND_CONFIG=errors:%s\\n' "$error_lines"
+            fi
+            focus="$(hyprctl getoption input:follow_mouse 2>/dev/null | awk '/int:/ {print $2; exit}')"
+            layout="$(hyprctl getoption input:kb_layout 2>/dev/null | awk -F 'str: ' '/str:/ {print $2; exit}')"
+            variant="$(hyprctl getoption input:kb_variant 2>/dev/null | awk -F 'str: ' '/str:/ {print $2; exit}')"
+            printf 'FOCUS_FOLLOWS_MOUSE=%s\\n' "${focus:-unavailable}"
+            printf 'KEYBOARD_LAYOUT=%s VARIANT=%s\\n' "${layout:-unavailable}" "${variant:-unavailable}"
+            monitors="$(hyprctl -j monitors 2>/dev/null || true)"
+            python3 - "$monitors" <<'PY'
+          import json, sys
+          try:
+              monitors = json.loads(sys.argv[1])
+              if not isinstance(monitors, list) or not monitors:
+                  raise ValueError("no active monitor")
+              for item in monitors:
+                  print(
+                      "MONITOR={name} MODE={width}x{height} REFRESH_HZ={refresh:.2f} SCALE={scale}".format(
+                          name=item.get("name", "unknown"),
+                          width=int(item.get("width", 0)),
+                          height=int(item.get("height", 0)),
+                          refresh=float(item.get("refreshRate", 0)),
+                          scale=item.get("scale", "unknown"),
+                      )
+                  )
+          except (ValueError, TypeError, json.JSONDecodeError):
+              print("MONITOR_STATUS=unavailable")
+          PY
+          else
+            printf '%s\\n' 'HYPRLAND_SESSION=not-detected'
+          fi
+          printf '%s\\n' '=== END SANITIZED HOST HEALTH ==='
+
 
       - name: Recover the known interrupted installer marker (manual opt-in only)
         if: github.event_name == 'workflow_dispatch' && inputs.repair_live_desktop == true
