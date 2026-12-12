@@ -123,8 +123,8 @@ grep -Fq 'name = "cronos-kitty-window-state-guard"' "$TMP/cronos-kitty-bind.fixe
   fail "an older Cronos profile did not receive the persistent Kitty window-state rule"
 grep -Fq 'tile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the migrated Kitty rule does not keep the window in the tiling tree"
-grep -Fq 'pseudo = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
-  fail "the migrated Kitty rule does not pseudotile a lone terminal"
+grep -Fq 'pseudo = false' "$TMP/cronos-kitty-bind.fixed.lua" ||
+  fail "the migrated Kitty rule does not use ordinary tiling"
 ! grep -Fq 'pseudotile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the migration emitted an unsupported global Dwindle pseudotile option"
 grep -Fq 'hl.unbind("SUPER + Return")' "$TMP/cronos-kitty-bind.fixed.lua" ||
@@ -139,7 +139,7 @@ python3 "$ROOT/scripts/migrate-user-bindings.py" "$TMP/cronos-kitty-bind.fixed.l
 python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-bind.second-bindings.lua" > "$TMP/cronos-kitty-bind.idempotent.lua"
 cmp -s "$TMP/cronos-kitty-bind.fixed.lua" "$TMP/cronos-kitty-bind.idempotent.lua" ||
   fail "the combined shortcut and Kitty rule migration is not idempotent"
-cat > "$TMP/cronos-kitty-guard-false.lua" <<'OLD_RULE'
+cat > "$TMP/cronos-kitty-guard-pseudo.lua" <<'OLD_RULE'
 -- Cronos old user config.
 hl.bind("CTRL + ALT + Z", hl.dsp.exec_cmd("true"), {})
 hl.window_rule({
@@ -149,16 +149,16 @@ hl.window_rule({
     fullscreen_state = "0 0",
     maximize = false,
     tile = true,
-    pseudo = false,
+    pseudo = true,
     suppress_event = "fullscreen maximize fullscreenoutput",
 })
 OLD_RULE
-python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-guard-false.lua" > "$TMP/cronos-kitty-guard-fixed.lua"
-grep -Fq 'pseudo = true' "$TMP/cronos-kitty-guard-fixed.lua" ||
-  fail "an existing Cronos Kitty rule with pseudo disabled was not upgraded"
-! grep -Fq 'pseudo = false' "$TMP/cronos-kitty-guard-fixed.lua" ||
-  fail "an existing Cronos Kitty rule still disables pseudotiling"
-pass "both DMS terminal shortcuts and the persistent Kitty pseudotile rule migrate idempotently"
+python3 "$ROOT/scripts/migrate-kitty-window-rule.py" "$TMP/cronos-kitty-guard-pseudo.lua" > "$TMP/cronos-kitty-guard-fixed.lua"
+grep -Fq 'pseudo = false' "$TMP/cronos-kitty-guard-fixed.lua" ||
+  fail "an existing pseudotiled Kitty rule was not migrated to ordinary tiling"
+! grep -Fq 'pseudo = true' "$TMP/cronos-kitty-guard-fixed.lua" ||
+  fail "the old Kitty pseudotiling effect remains after migration"
+pass "legacy Kitty pseudotiling is migrated to ordinary tiling idempotently"
 
 cat > "$TMP/cronos-dwindle-override.lua" <<'OLD_DWINDLE'
 -- Cronos DMS user file with the obsolete managed global override.
@@ -195,8 +195,8 @@ grep -Fq 'hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty --single-instance=no --sta
   fail "the migrated Super+T shortcut is not an isolated normal Kitty launch"
 grep -Fq 'name = "cronos-kitty-window-state-guard"' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the existing user profile did not receive the Kitty window-state rule"
-grep -Fq 'pseudo = true' "$CONFIG/hypr/dms/binds-user.lua" ||
-  fail "the existing user profile did not receive Kitty pseudotiling"
+grep -Fq 'pseudo = false' "$CONFIG/hypr/dms/binds-user.lua" ||
+  fail "the existing user profile did not receive ordinary Kitty tiling"
 ! grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$CONFIG/hypr/dms/binds-user.lua" ||
   fail "the existing user profile retained the obsolete Dwindle block"
 ! grep -Fq 'pseudotile = true' "$CONFIG/hypr/dms/binds-user.lua" ||
@@ -207,8 +207,8 @@ grep -Fq 'fullscreen = false' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the canonical Kitty window rule does not disable fullscreen"
 grep -Fq 'suppress_event = "fullscreen maximize fullscreenoutput"' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "the canonical Kitty window rule does not suppress fullscreen/maximize requests"
-grep -Fq 'pseudo = true' "$ROOT/config/hypr/dms/binds-user.lua" ||
-  fail "clean-install defaults do not pseudotile a lone Kitty window"
+grep -Fq 'pseudo = false' "$ROOT/config/hypr/dms/binds-user.lua" ||
+  fail "clean-install defaults do not use ordinary Kitty tiling"
 ! grep -Fq 'pseudotile = true' "$ROOT/config/hypr/dms/binds-user.lua" ||
   fail "clean-install defaults contain the removed global Dwindle option"
 ! grep -Fq 'pseudotile = true' "$ROOT/config/hypr/dms/layout.lua" ||
