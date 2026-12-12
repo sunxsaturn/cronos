@@ -157,7 +157,7 @@ grep -Fq 'sudo pacman --config "$BOOTSTRAP_CONF" --sync --refresh --sysupgrade -
   fail "the public bootstrap must automatically confirm the official tar/Python prerequisite transaction"
 ! grep -Fq 'documented Pacman wrapper' "$INSTALLER" ||
   fail "the public installer must not direct users to an alternate bootstrap command"
-grep -Fq 'curl must already be available' "$ROOT/README.md" ||
+grep -Fq 'must already be available because it retrieves the installer' "$ROOT/README.md" ||
   fail "README must disclose curl as a prerequisite to the one-line installer"
 
 grep -Fq 'Include = /etc/pacman.d/mirrorlist' "$INSTALLER" ||
