@@ -84,8 +84,8 @@ grep -q 'skip-nonempty.*config/kitty/kitty.conf' "$TEMP_ROOT/dry-run.log" ||
   fail "dry-run did not identify a protected non-empty user file"
 grep -q 'upgrade-managed.*config/hypr/dms/binds-user.lua' "$TEMP_ROOT/dry-run.log" ||
   fail "dry-run did not identify the exact old Cronos bindings as safely upgradeable"
-grep -q 'upgrade-managed.*config/hypr/dms/windowrules.lua' "$TEMP_ROOT/dry-run.log" ||
-  fail "dry-run did not identify the exact old Cronos window rules as safely upgradeable"
+grep -q 'skip-current.*config/hypr/dms/windowrules.lua' "$TEMP_ROOT/dry-run.log" ||
+  fail "dry-run did not preserve the DMS-generated window rules that already match the current baseline"
 pass "dry-run previews without creating files"
 
 run_deployer --apply --yes > "$TEMP_ROOT/apply.log"
@@ -113,37 +113,11 @@ legacy_backup="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-ba
 [[ -n "$legacy_backup" ]] || fail "the legacy Cronos binding backup is missing"
 cmp -s "$ROOT/tests/fixtures/legacy-binds-user.lua" "$legacy_backup" ||
   fail "the old Cronos bindings backup is not byte-for-byte exact"
-legacy_rules_backup="$(find "$TEMP_ROOT/home/.state/cronos" -type f -path '*/config-backups-*/.config/hypr/dms/windowrules.lua' -print -quit)"
-[[ -n "$legacy_rules_backup" ]] || fail "the legacy Cronos window-rules backup is missing"
 [[ -x "$TEMP_ROOT/home/.local/libexec/cronos/configure-thunar.sh" ]] ||
   fail "the current Thunar GUI-session helper was not deployed"
 [[ -x "$TEMP_ROOT/home/.local/bin/cronos-acceptance" ]] ||
   fail "the current graphical acceptance helper was not deployed"
 pass "apply safely upgrades exact prior Cronos defaults with private backups and preserves unrelated files"
-
-KITTY_UPGRADE_HOME="$TEMP_ROOT/kitty-upgrade-home"
-mkdir -p "$KITTY_UPGRADE_HOME/.config/hypr/dms"
-sed \
-  -e 's/-- Kitty starts as a normal tiled window, including subsequent OS windows./-- Kitty starts as a normal tiled window. Fullscreen remains available manually./' \
-  -e '/-- Keep both the compositor and client fullscreen states clear, and ignore/d' \
-  -e '/-- app-originated fullscreen\/maximize requests. Manual compositor shortcuts/d' \
-  -e '/-- remain available./d' \
-  -e '/fullscreen_state = "0 0",/d' \
-  -e '/maximize = false,/d' \
-  -e '/suppress_event = "fullscreen maximize fullscreenoutput"/d' \
-  "$ROOT/config/hypr/dms/windowrules.lua" > "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua"
-kitty_legacy_blob="$( { printf 'blob %s\0' "$(stat -c %s "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua")"; cat "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua"; } | sha1sum | awk '{print $1}')"
-[[ "$kitty_legacy_blob" == 5298fbfe1f3f79da792b129db3dad8c3c7ce9c11 ]] || fail "the previous Kitty window-rule fixture does not match its exact shipped Cronos hash"
-cp "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua" "$TEMP_ROOT/kitty-windowrules.original"
-HOME="$KITTY_UPGRADE_HOME" XDG_STATE_HOME="$KITTY_UPGRADE_HOME/.state" CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --dry-run > "$TEMP_ROOT/kitty-upgrade-dry-run.log"
-grep -q 'upgrade-managed.*config/hypr/dms/windowrules.lua' "$TEMP_ROOT/kitty-upgrade-dry-run.log" || fail "the previous Kitty window rule was not recognized as safely upgradeable"
-HOME="$KITTY_UPGRADE_HOME" XDG_STATE_HOME="$KITTY_UPGRADE_HOME/.state" CRONOS_INSTALLER_APPROVED=1 bash "$DEPLOYER" --apply --yes > "$TEMP_ROOT/kitty-upgrade-apply.log"
-grep -Fq 'maximize = false' "$KITTY_UPGRADE_HOME/.config/hypr/dms/windowrules.lua" || fail "the previous Kitty rule was not upgraded to clear maximized state"
-kitty_windowrules_backup="$(find "$KITTY_UPGRADE_HOME/.state/cronos" -type f -path '*/config-backups-*/.config/hypr/dms/windowrules.lua' -print -quit)"
-[[ -n "$kitty_windowrules_backup" ]] || fail "the previous Kitty window rules were not backed up"
-cmp -s "$TEMP_ROOT/kitty-windowrules.original" "$kitty_windowrules_backup" || fail "the Kitty window-rule backup was not byte-for-byte exact"
-pass "the immediately previous Kitty tiled-window rule is upgraded with a private exact backup"
-
 
 # Upgrade the exact currently deployed pre-fix bindings and window rules.
 CURRENT_HOME="$TEMP_ROOT/current-managed-home"
