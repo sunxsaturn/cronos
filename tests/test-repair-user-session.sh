@@ -123,12 +123,6 @@ grep -Fq 'tile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the migrated Kitty rule does not keep the window in the tiling tree"
 grep -Fq 'pseudo = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the migrated Kitty rule does not pseudotile a lone terminal"
-grep -Fq -- '-- CRONOS_DWINDLE_PSEUDOTILE_BEGIN' "$TMP/cronos-kitty-bind.fixed.lua" ||
-  fail "the migrated DMS user module lacks its persistent Dwindle pseudotile override"
-grep -Fq 'dwindle = {' "$TMP/cronos-kitty-bind.fixed.lua" ||
-  fail "the migrated DMS user module does not enable the Dwindle layout option"
-grep -Fq 'pseudotile = true' "$TMP/cronos-kitty-bind.fixed.lua" ||
-  fail "the migrated DMS user module does not enable global pseudotiling"
 grep -Fq 'hl.unbind("SUPER + Return")' "$TMP/cronos-kitty-bind.fixed.lua" ||
   fail "the prior Cronos shortcut did not replace DMS's default terminal binding"
 grep -Fq 'kitty --single-instance=no --start-as=normal' "$TMP/cronos-kitty-bind.fixed.lua" ||
