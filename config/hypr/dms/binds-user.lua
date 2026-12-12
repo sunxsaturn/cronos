@@ -2,9 +2,6 @@
 -- Keep this file limited to user-owned overrides; DMS continues to own its
 -- standard window navigation, panel, launcher and power-menu bindings.
 
-local home = os.getenv("HOME") or ""
-local screenshot_command = home .. "/.local/bin/cronos-screenshot"
-
 -- Normal tiled Kitty windows. The window-state guard below prevents clients
 -- from reopening fullscreen/maximized after the first OS window.
 hl.unbind("SUPER + Return")
@@ -29,7 +26,7 @@ hl.window_rule({
 
 -- Region screenshot: save the PNG and copy the exact same image to clipboard.
 hl.unbind("SUPER + PRINT")
-hl.bind("SUPER + PRINT", hl.dsp.exec_cmd(screenshot_command), {
+hl.bind("SUPER + PRINT", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/cronos-screenshot"), {
     description = "Capture a region, save PNG, and copy it",
 })
 
