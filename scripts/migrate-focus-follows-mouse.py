@@ -152,7 +152,13 @@ def input_tables(tokens: list[Token]) -> list[tuple[int, int, int]]:
 
 def indentation(source: str, position: int) -> tuple[int, str]:
     line_start = source.rfind("\n", 0, position) + 1
-    return line_start, source[line_start:position]
+    prefix = source[line_start:position]
+    # Return actual leading indentation only, not arbitrary Lua code before
+    # an inline table field. Reusing the full prefix inside a generated table
+    # can duplicate braces (e.g. hl.config({ input = { ... })) on one-line DMS
+    # configurations and leave the resulting Lua unbalanced.
+    indent = prefix[: len(prefix) - len(prefix.lstrip(" \\t"))]
+    return line_start, indent
 
 
 def normalize_legacy_linebreaks(source: str) -> str:
