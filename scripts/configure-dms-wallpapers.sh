@@ -158,7 +158,7 @@ profile = {
     "configVersion": 7,
     "wallpaperPath": initial_wallpaper,
     "wallpaperCyclingEnabled": True,
-    "wallpaperCyclingRandom": False,
+    "wallpaperCyclingRandom": True,
     "wallpaperCyclingRecursive": False,
     "wallpaperCyclingMode": "interval",
     "wallpaperCyclingInterval": 60,
@@ -184,6 +184,6 @@ temp_session=""
 session_created=1
 
 say "created $available symlinks for every supported image in the approved local library (originals untouched)."
-say "DMS will use sequential wallpaper rotation every 60 seconds."
+say "DMS will use random wallpaper rotation every 60 seconds."
 say "catalogue: $CATALOG"
 say "session: $SESSION"
